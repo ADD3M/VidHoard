@@ -22,7 +22,7 @@ cargo test -- --include-ignored             # also the live tests (under a minut
 cargo test real_downloads -- --ignored --nocapture   # one live test, printing each result
 ```
 
-The live tests need the internet. `programs_are_fetched_and_run` and `a_running_program_is_replaced` need nothing else, and GitHub runs them on every build. The other two need yt-dlp and FFmpeg on the PATH and download real YouTube videos, which GitHub's machines and most cloud machines can't reach. They use `%TEMP%\vidhoard-*` and delete that folder only if they pass. Run them after any change to `arguments`, `read_line`, `start` or `cancel`: the offline tests check the arguments' text, not whether yt-dlp accepts them.
+The live tests need the internet. `programs_are_fetched_and_run` and `a_running_program_is_replaced` need nothing else, and GitHub runs them on every build, together with `files_go_to_the_recycle_bin`. `real_downloads` and `cancelling_stops_everything_and_retrying_continues` need yt-dlp and FFmpeg on the PATH and download real YouTube videos, which GitHub's machines and most cloud machines can't reach. They use `%TEMP%\vidhoard-*` and delete that folder only if they pass. Run them after any change to `arguments`, `read_line`, `start` or `cancel`: the offline tests check the arguments' text, not whether yt-dlp accepts them.
 
 ### From Linux
 
@@ -44,6 +44,8 @@ CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=<wine script> cargo test --target x86_
 - `src/tools.rs`: fetches yt-dlp, FFmpeg and Deno, and finds the newest version of anything on GitHub. It draws nothing.
 - `src/github.rs`: the app's own GitHub page: replacing the app with a newer version, and problem reports. It draws nothing.
 - `src/clip.rs`: looks at a video before it's downloaded, for the "Save only a part" bar: its length, pictures and playing the part. It draws nothing. The bar itself is `look::range_bar`.
+- `src/pictures.rs`: the small pictures on the Downloads tab. It draws nothing.
+- `src/recycle.rs`: moves files to the Recycle Bin.
 - `src/one_window.rs`: keeps the app from being open twice, with a locked file in `%LOCALAPPDATA%\VidHoard`. A second start brings the first window to the front, which it finds by title and winit's window class.
 - `src/look.rs`: palette, fonts, window icon and reusable widgets. It knows nothing about downloads.
 - `src/languages.rs` and `src/languages.txt`: the app's own language. `t("English phrase")` looks up the translation.
@@ -58,6 +60,18 @@ CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=<wine script> cargo test --target x86_
 3. `Job::start` spawns yt-dlp plus two threads, one each for stdout and stderr. They write to `Arc<Mutex<State>>` and call `request_repaint`, which triggers `logic` again and so starts the next job.
 4. `State::finish` picks the final status. A non-zero exit is `Failed` even if some playlist items were saved. Success with no download progress means "Already in your folder", or "You've downloaded this before" if yt-dlp skipped it. Both set `had_already`, which shows "Download it again".
 5. Pausing ends yt-dlp just as cancelling does. Resuming is a `retry`, and yt-dlp continues from the partial file.
+
+### The Downloads tab is a library
+
+- **One entry is one file.** `App::sort_out` runs before every frame. It gives each video of a playlist its own entry (`Job::take_saved`), drops a playlist that has nothing left to tell, keeps only the newest entry for a file, and removes entries whose files were deleted.
+- "Delete" removes the entry and moves its files to the Recycle Bin. The owner asked for this. "Clear finished" only empties the list, and asks first.
+- `Job::own_files` decides what is deleted: the saved file, a video's `.srt` files, and what an unfinished download was writing (`State::unfinished`). Never a folder, a pattern, or anything another entry has. `deleting_only_touches_its_own_files` guards this, so extend it with any change.
+- `recycle` runs on its own thread, because Windows asks first on drives without a Recycle Bin. If the file is still there afterwards, the entry stays and says so. Tests replace `App::delete`.
+- `State::missing` means the file is gone. Its place is remembered, because it may be on a drive that comes back. `check_files` looks again whenever the tab or the window comes to the front.
+- Deleting doesn't take a video off yt-dlp's list of earlier downloads, so a playlist doesn't bring it back. Adding its link again offers "Download it again".
+- FFmpeg makes the pictures from the site's thumbnail, or from the saved file, and keeps them in `%LOCALAPPDATA%\VidHoard\pictures`. Only entries on screen get one. `keep_only` deletes those nobody needs.
+- YouTube lists many thumbnails that don't exist, and the biggest are the likeliest to be missing. `best_thumbnails` therefore starts with those of a known size.
+- Entries far out of sight aren't drawn. Their height is remembered instead.
 
 ### Kept between starts
 
@@ -85,9 +99,10 @@ eframe saves two separate things: the settings, and `Memory` under the key `memo
 | `@item` | playlist index, playlist count, title |
 | `@down` | bytes done, total bytes, speed, seconds left, video codec (`none` means it's the sound) |
 | `@step` | name of the post-processor now running |
+| `@about` | JSON with the creator, the video's own page and its thumbnails |
 | `@file` | final path of a saved file |
 
-Missing values arrive as empty text. The title is last because it may itself contain `|`. `--print` makes yt-dlp quiet, which is why `--progress` and `--no-quiet` are passed as well. `--no-quiet` also lets through yt-dlp's own messages. `read_line` ignores all but the one saying a video "has already been recorded in the archive".
+Missing values arrive as empty text. The title is last because it may itself contain `|`. `State::unfinished` also relies on yt-dlp's own `[download] Destination:` and `Writing video thumbnail` lines. `--print` makes yt-dlp quiet, which is why `--progress` and `--no-quiet` are passed as well. `--no-quiet` also lets through yt-dlp's own messages. `read_line` ignores all but those two and the one saying a video "has already been recorded in the archive".
 
 ### Settings are yt-dlp values
 
@@ -131,7 +146,7 @@ The settings are in `%APPDATA%\VidHoard\data\app.ron`:
 - A bar covering the whole video downloads it normally, and one that reaches the end has no end time, because sites round the length.
 - A loaded part may wait for minutes, and sites hang up on that. `-reconnect` makes FFmpeg carry on; without it, playing stops early.
 - If there's no preview, the times can still be typed. The bar also works without pictures.
-- `Clip` holds running programs, so it's dropped before the tools are updated, and playing stops on other tabs.
+- `Clip` holds running programs, so it's dropped before the tools are updated (`Pictures` is waited for), and playing stops on other tabs.
 - `pictures_and_playing_match_the_video` is an ignored test that needs FFmpeg but no internet.
 
 ### Languages
@@ -158,7 +173,7 @@ The settings are in `%APPDATA%\VidHoard\data\app.ron`:
 ## Things that will bite
 
 **Processes and locking**
-- `Job::state()` returns a mutex guard, and locking it twice on one thread hangs the app. `job_row` holds the guard while drawing, so it returns an `Action` for `downloads_page` to carry out. Never call `job.cancel()` or `job.retry()` from inside it.
+- `Job::state()` returns a mutex guard, and locking it twice on one thread hangs the app. `job_row` holds the guard while drawing, so it returns an `Action` for `downloads_page` to carry out. Never call `job.cancel()`, `job.retry()` or `job.delete()` from inside it.
 - Cancel must end the whole process tree (`taskkill /T`). yt-dlp starts Python and FFmpeg children that otherwise keep running.
 - `retry` replaces the `Arc<Mutex<State>>` instead of resetting it, so threads from the cancelled run can't write into the new one.
 - Two jobs for the same link never run at once. They share temporary file names and delete each other's thumbnails.

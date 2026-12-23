@@ -7,9 +7,12 @@ mod github;
 mod languages;
 mod look;
 mod one_window;
+mod pictures;
+mod recycle;
 mod tools;
 
 use std::{
+    collections::HashSet,
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::Command,
@@ -20,19 +23,21 @@ use std::{
 
 use clip::{Clip, Lookup};
 use download::{
-    Job, Part, Request, SavedJob, Settings, Status, hidden_command, is_lossless, parse_links,
-    write_time,
+    Delete, Job, Part, Request, SavedJob, Settings, State, Status, hidden_command, is_lossless,
+    parse_links, write_time,
 };
 use eframe::egui::{
     self, Align, Button, CentralPanel, Event, Frame, Id, Image, Label, Layout, Margin, Modal,
-    OpenUrl, Panel, Rect, RichText, Role, ScrollArea, Sense, Spinner, TextEdit, ThemePreference,
-    Ui, UserAttentionType, ViewportBuilder, ViewportCommand, WidgetInfo, vec2,
+    OpenUrl, Panel, Rect, RichText, Role, ScrollArea, Sense, Spinner, Stroke, StrokeKind, TextEdit,
+    TextureHandle, ThemePreference, Ui, UserAttentionType, Vec2, ViewportBuilder, ViewportCommand,
+    WidgetInfo, vec2,
 };
 use languages::t;
 use look::{
     button_setting, card, chips, dropdown, palette, primary_button, setting, strong, switch,
     toggles,
 };
+use pictures::{Pictures, Source};
 use serde::{Deserialize, Serialize};
 
 const APP_NAME: &str = "VidHoard";
@@ -236,6 +241,8 @@ fn main() -> eframe::Result {
                 .unwrap_or_default();
             let mut app = App::new(&cc.egui_ctx, settings, memory);
             app.records = eframe::storage_dir(APP_NAME);
+            app.pictures.folder = Some(tools::app_folder().join("pictures"));
+            app.pictures.keep_only(app.jobs.iter().map(picture_source));
             app.offer(copied_link());
             app.check_tools(&cc.egui_ctx);
             Ok(Box::new(app))
@@ -263,7 +270,7 @@ struct Memory {
 
 const MEMORY_KEY: &str = "memory";
 /// How many finished downloads are remembered. Unfinished ones always are.
-const REMEMBERED_JOBS: usize = 200;
+const REMEMBERED_JOBS: usize = 1000;
 
 /// The link on the clipboard, if that's all there is on it.
 fn copied_link() -> Option<String> {
@@ -305,6 +312,7 @@ impl Section {
 enum Question {
     Close,
     Reset,
+    ClearFinished,
 }
 
 #[derive(Clone, Default)]
@@ -445,6 +453,11 @@ struct App {
     jobs: Vec<Job>,
     /// The folder with yt-dlp's lists of earlier downloads.
     records: Option<PathBuf>,
+    pictures: Pictures,
+    /// How files are deleted. Tests have their own way.
+    delete: Delete,
+    /// Whether the Downloads tab was on screen, so its files are checked when it comes back.
+    was_looking: bool,
     was_busy: bool,
     tools: Arc<Mutex<Tools>>,
     updates: Arc<Mutex<Updates>>,
@@ -484,6 +497,9 @@ impl App {
             offered_link: memory.offered_link,
             jobs,
             records: None,
+            pictures: Pictures::default(),
+            delete: recycle::recycle,
+            was_looking: false,
             was_busy: false,
             tools: Arc::default(),
             updates: Arc::default(),
@@ -674,7 +690,53 @@ impl App {
         let running = |job: &Job| job.state().status == Status::Running;
         !updating
             && !matches!(tools.ytdlp, Tool::Checking)
-            && (self.to_update == [APP_NAME] || !self.jobs.iter().any(running))
+            && (self.to_update == [APP_NAME]
+                || !(self.pictures.is_busy() || self.jobs.iter().any(running)))
+    }
+
+    /// Keeps the list tidy: removes what was deleted, gives each video of a playlist its own
+    /// entry, and shows each file only once.
+    fn sort_out(&mut self) {
+        let before = self.jobs.len();
+        self.jobs.retain_mut(|job| !job.is_deleted());
+        let mut removed = self.jobs.len() < before;
+
+        let mut index = 0;
+        while index < self.jobs.len() {
+            // Newer ones are shown higher, so the playlist itself stays above its videos.
+            let saved = self.jobs[index].take_saved();
+            let count = saved.len();
+            self.jobs.splice(index..index, saved);
+            index += count;
+            if self.jobs[index].is_used_up() {
+                self.jobs.remove(index);
+            } else {
+                index += 1;
+            }
+        }
+
+        let saved = self.jobs.iter().filter(|job| job.was_just_saved()).count();
+        if saved > 0 {
+            let mut seen = HashSet::new();
+            let mut keep: Vec<bool> = self
+                .jobs
+                .iter()
+                .rev()
+                .map(|job| {
+                    let state = job.state();
+                    match state.files.first() {
+                        Some(file) if state.status == Status::Done => seen.insert(file.clone()),
+                        _ => true,
+                    }
+                })
+                .collect();
+            removed |= keep.contains(&false);
+            self.jobs.retain(|_| keep.pop().unwrap_or(true));
+        }
+        if removed {
+            self.pictures
+                .keep_only(self.jobs.iter().map(picture_source));
+        }
     }
 
     fn active_jobs(&self) -> usize {
@@ -1479,7 +1541,9 @@ impl App {
         page_title(
             ui,
             t("Downloads"),
-            t("Everything you've added. The list is still here when you open the app again."),
+            t(
+                "Your downloads, old and new. Deleting one here also moves its file to the Recycle Bin.",
+            ),
         );
         if self.jobs.is_empty() {
             card(ui, |ui| {
@@ -1502,10 +1566,11 @@ impl App {
                 let mut jobs = self.jobs.iter();
                 jobs.any(|job| wanted.contains(&job.state().status))
             };
-            let (failed, paused, active) = (
+            let (failed, paused, active, finished) = (
                 any(&[Status::Failed]),
                 any(&[Status::Paused]),
                 any(&[Status::Waiting, Status::Running]),
+                any(FINISHED),
             );
             if active && ui.button(t("Pause all")).clicked() {
                 // The waiting ones first, so none of them starts in between.
@@ -1521,31 +1586,56 @@ impl App {
             if failed && ui.button(t("Retry all failed")).clicked() {
                 self.retry_all(Status::Failed);
             }
-            if ui.button(t("Clear finished")).clicked() {
-                self.jobs
-                    .retain(|job| !matches!(job.state().status, Status::Done | Status::Cancelled));
+            if finished && ui.button(t("Clear finished")).clicked() {
+                self.question = Some(Question::ClearFinished);
             }
         });
         ui.add_space(4.0);
 
-        let (mut remove, mut report) = (None, None);
+        let ffmpeg_is_free = {
+            let tools = self.tools.lock().unwrap();
+            matches!(tools.ffmpeg, Tool::Found(_)) && !tools.updating && self.to_update.is_empty()
+        };
+        let (mut delete, mut report) = (None, None);
         // Newest first.
         for (index, job) in self.jobs.iter_mut().enumerate().rev() {
-            let action = ui.push_id((index, &job.request.url), |ui| {
-                card(ui, |ui| job_row(ui, job))
+            // What's far out of sight isn't drawn, or a long list would make the app slow.
+            let id = Id::unique(("height of download", job.number));
+            let place = ui.available_rect_before_wrap();
+            let known: Option<(f32, f32)> = ui.data(|data| data.get_temp(id));
+            let height = known.filter(|(width, _)| *width == place.width());
+            let row = |height| Rect::from_min_size(place.min, vec2(place.width(), height));
+            if let Some((_, height)) = height
+                && !ui.is_rect_visible(row(height))
+            {
+                ui.allocate_space(vec2(place.width(), height));
+                continue;
+            }
+            let picture = ui.is_rect_visible(row(90.0)).then(|| {
+                self.pictures
+                    .get(ui.ctx(), picture_source(job), ffmpeg_is_free)
             });
+            let action = ui.push_id(job.number, |ui| {
+                card(ui, |ui| job_row(ui, job, picture.flatten()))
+            });
+            let height = ui.cursor().top() - place.top() - ui.spacing().item_spacing.y;
+            ui.data_mut(|data| data.insert_temp(id, (place.width(), height)));
             match action.inner {
                 Some(Action::Cancel) => job.cancel(),
                 Some(Action::Pause) => job.pause(),
                 Some(Action::Retry) => job.retry(),
                 Some(Action::Again) => job.download_again(),
-                Some(Action::Remove) => remove = Some(index),
+                Some(Action::Delete) => delete = Some(index),
                 Some(Action::Report) => report = Some(job.state().errors.clone()),
                 None => {}
             }
         }
-        if let Some(index) = remove {
-            self.jobs.remove(index);
+        self.pictures.free_unused();
+        if let Some(index) = delete {
+            let others = self.jobs.iter().enumerate().filter(|(i, _)| *i != index);
+            let others = download::Files::of(others.map(|(_, job)| job));
+            self.jobs[index].delete(&others, self.delete, ui.ctx());
+            self.sort_out();
         }
         if let Some(errors) = report {
             self.report_problem(ui, &errors);
@@ -2030,6 +2120,12 @@ impl App {
                 t("Keep my settings"),
                 t("Reset settings"),
             ),
+            Question::ClearFinished => (
+                t("Clear finished downloads?"),
+                t("They disappear from this list, but the files stay in your folder."),
+                t("Keep the list"),
+                t("Clear finished"),
+            ),
         };
         let mut agreed = false;
         let modal = Modal::new(Id::unique("question"))
@@ -2062,6 +2158,12 @@ impl App {
                 self.settings = Settings::default();
                 self.apply_look(ui.ctx());
             }
+            Question::ClearFinished if agreed => {
+                self.jobs
+                    .retain(|job| !FINISHED.contains(&job.state().status));
+                self.pictures
+                    .keep_only(self.jobs.iter().map(picture_source));
+            }
             _ => {}
         }
     }
@@ -2075,8 +2177,16 @@ impl eframe::App for App {
             // Nobody expects to hear a video they can't see.
             clip.stop();
         }
+        self.sort_out();
         self.start_updates(ctx);
         self.start_waiting_jobs(ctx);
+        // The files may have been moved or deleted while someone was elsewhere.
+        let in_front = ctx.input(|i| i.viewport().focused != Some(false));
+        let looking = in_front && self.tab == Tab::Downloads;
+        if looking && !self.was_looking {
+            download::check_files(&self.jobs, ctx);
+        }
+        self.was_looking = looking;
         let busy = self.active_jobs() > 0;
         if self.was_busy && !busy && self.settings.flash_when_done {
             // Windows ignores this if the app is already in front.
@@ -2096,6 +2206,7 @@ impl eframe::App for App {
     }
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
+        self.sort_out();
         eframe::set_value(storage, eframe::APP_KEY, &self.settings);
         eframe::set_value(storage, MEMORY_KEY, &self.memory());
     }
@@ -2115,87 +2226,62 @@ enum Action {
     Retry,
     /// Download it even though it was downloaded before.
     Again,
-    Remove,
+    /// Remove it from the list, and its files from this PC.
+    Delete,
     Report,
 }
 
-fn job_row(ui: &mut Ui, job: &Job) -> Option<Action> {
+const FINISHED: &[Status] = &[Status::Done, Status::Cancelled];
+
+/// Where to get the picture for a download.
+fn picture_source(job: &Job) -> Source {
+    let state = job.state();
+    let is_there = state.status == Status::Done && !state.missing;
+    Source {
+        links: state.thumbnails.clone(),
+        file: state.files.first().filter(|_| is_there).cloned(),
+        audio: job.request.audio,
+    }
+}
+
+fn job_row(ui: &mut Ui, job: &Job, picture: Option<TextureHandle>) -> Option<Action> {
     let state = job.state();
     let mut action = None;
-    ui.horizontal(|ui| {
-        ui.label(look::symbol(if job.request.audio {
-            look::AUDIO
-        } else {
-            look::VIDEO
-        }));
-        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-            match state.status {
-                Status::Waiting | Status::Running => {
-                    if ui.button(t("Cancel")).clicked() {
-                        action = Some(Action::Cancel);
-                    }
-                    if ui.button(t("Pause")).clicked() {
-                        action = Some(Action::Pause);
-                    }
-                }
-                Status::Done => {
-                    if ui.button(t("Remove")).clicked() {
-                        action = Some(Action::Remove);
-                    }
-                    if let Some(file) = state.files.last() {
-                        if ui.button(t("Show in folder")).clicked() {
-                            show_in_folder(file);
-                        }
-                        if state.files.len() == 1 && ui.button(t("Play")).clicked() {
-                            open(file);
-                        }
-                    }
-                }
-                Status::Failed | Status::Cancelled | Status::Paused => {
-                    if ui.button(t("Remove")).clicked() {
-                        action = Some(Action::Remove);
-                    }
-                    let retry = match state.status {
-                        Status::Paused => t("Resume"),
-                        _ => t("Try again"),
-                    };
-                    if ui.button(retry).clicked() {
-                        action = Some(Action::Retry);
-                    }
-                }
+    let title = match state.title.as_str() {
+        "" => &job.request.url,
+        title => title,
+    };
+    let file = state.files.first();
+    let file = file.filter(|_| state.status == Status::Done && !state.missing);
+    ui.horizontal_top(|ui| {
+        // In a small window, long translations need the room for their buttons.
+        let small = ui.available_width() < 560.0;
+        if small {
+            ui.spacing_mut().button_padding.x = 10.0;
+        }
+        let size = vec2(160.0, 90.0) * if small { 0.8 } else { 1.0 };
+        if thumbnail(ui, size, job.request.audio, picture, file.is_some())
+            && let Some(file) = file
+        {
+            open(file);
+        }
+        ui.add_space(6.0);
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 4.0;
+            ui.add(Label::new(strong(title)).truncate());
+            if !state.creator.is_empty() {
+                ui.add(Label::new(RichText::new(&state.creator).weak()).truncate());
             }
-            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                let title = if state.title.is_empty() {
-                    &job.request.url
-                } else {
-                    &state.title
-                };
-                ui.add(Label::new(strong(title)).truncate());
-            });
+            status_line(ui, job, &state);
+            if state.status == Status::Running {
+                look::progress(ui, state.fraction);
+            }
+            ui.add_space(2.0);
+            if !job.is_being_deleted() {
+                ui.horizontal_wrapped(|ui| action = job_buttons(ui, &state, file));
+            }
         });
     });
-
-    let p = palette(ui);
-    let (text, colour) = match state.status {
-        Status::Waiting => (t("Waiting for its turn"), p.weak),
-        Status::Done => (state.activity.as_str(), p.accent),
-        Status::Failed => (state.activity.as_str(), p.bad),
-        Status::Running | Status::Cancelled | Status::Paused => (state.activity.as_str(), p.weak),
-    };
-    let text = match state.position.as_str() {
-        "" => text.to_owned(),
-        position => format!("{position}  ·  {text}"),
-    };
-    ui.colored_label(colour, text);
-    if state.status == Status::Running {
-        look::progress(ui, state.fraction);
-    }
-    if state.status == Status::Done
-        && state.had_already
-        && ui.link(t("Download it again")).clicked()
-    {
-        action = Some(Action::Again);
-    }
     if state.status == Status::Failed && !state.errors.is_empty() {
         ui.collapsing(t("Technical details"), |ui| {
             ui.label(RichText::new(state.errors.join("\n")).small().weak());
@@ -2207,7 +2293,102 @@ fn job_row(ui: &mut Ui, job: &Job) -> Option<Action> {
     action
 }
 
-/// The moment being played or chosen. Black until its first picture arrives.
+/// The picture of a download, with a sign for video or audio. Returns whether it was clicked.
+fn thumbnail(
+    ui: &mut Ui,
+    size: Vec2,
+    audio: bool,
+    picture: Option<TextureHandle>,
+    can_play: bool,
+) -> bool {
+    let sense = if can_play {
+        Sense::click()
+    } else {
+        Sense::hover()
+    };
+    let (rect, response) = ui.allocate_exact_size(size, sense);
+    let kind = if audio { t("Audio") } else { t("Video") };
+    response.widget_info(|| WidgetInfo::labeled(Role::Image, true, kind));
+    let p = palette(ui);
+    let symbol = if audio { look::AUDIO } else { look::VIDEO };
+    let Some(picture) = picture else {
+        ui.painter().rect_filled(rect, 8, p.control);
+        look::paint_symbol(ui, rect, symbol, 26.0, p.weak);
+        return response.clicked();
+    };
+    Image::new(&picture).corner_radius(8).paint_at(ui, rect);
+    // The dark corner keeps the sign visible on any picture.
+    let corner = Rect::from_min_size(rect.min + vec2(6.0, 6.0), vec2(26.0, 24.0));
+    ui.painter()
+        .rect_filled(corner, 6, clip::NO_PICTURE.gamma_multiply(0.65));
+    look::paint_symbol(ui, corner, symbol, 14.0, clip::ON_PICTURE);
+    if can_play && (response.hovered() || response.has_focus()) {
+        let edge = Stroke::new(2.0, p.accent);
+        ui.painter().rect_stroke(rect, 8, edge, StrokeKind::Outside);
+    }
+    response.clicked()
+}
+
+/// What a download is doing, or how it ended.
+fn status_line(ui: &mut Ui, job: &Job, state: &State) {
+    let p = palette(ui);
+    let (text, colour) = match state.status {
+        _ if job.is_being_deleted() => (t("Deleting…"), p.weak),
+        _ if job.not_deleted => (
+            t("The file wasn't deleted. If it's open in another app, close it and try again."),
+            p.bad,
+        ),
+        Status::Waiting => (t("Waiting for its turn"), p.weak),
+        Status::Done if state.missing => (t("The file has been moved or deleted."), p.weak),
+        Status::Done => (state.activity.as_str(), p.accent),
+        Status::Failed => (state.activity.as_str(), p.bad),
+        Status::Running | Status::Cancelled | Status::Paused => (state.activity.as_str(), p.weak),
+    };
+    let text = match state.position.as_str() {
+        "" => text.to_owned(),
+        position => format!("{position}  ·  {text}"),
+    };
+    ui.colored_label(colour, text);
+}
+
+fn job_buttons(ui: &mut Ui, state: &State, file: Option<&PathBuf>) -> Option<Action> {
+    let mut action = None;
+    let mut button = |ui: &mut Ui, label: &str, does: Action| {
+        if ui.button(label).clicked() {
+            action = Some(does);
+        }
+    };
+    match state.status {
+        Status::Waiting | Status::Running => {
+            button(ui, t("Pause"), Action::Pause);
+            button(ui, t("Cancel"), Action::Cancel);
+        }
+        Status::Done => {
+            if let Some(file) = file {
+                if ui.button(t("Play")).clicked() {
+                    open(file);
+                }
+                if ui.button(t("Show in folder")).clicked() {
+                    show_in_folder(file);
+                }
+            }
+            if state.had_already || state.missing {
+                button(ui, t("Download it again"), Action::Again);
+            }
+            button(ui, t("Delete"), Action::Delete);
+        }
+        Status::Failed | Status::Cancelled | Status::Paused => {
+            let retry = match state.status {
+                Status::Paused => t("Resume"),
+                _ => t("Try again"),
+            };
+            button(ui, retry, Action::Retry);
+            button(ui, t("Delete"), Action::Delete);
+        }
+    }
+    action
+}
+
 fn preview(ui: &mut Ui, clip: &Clip) {
     let [w, h] = clip::PICTURE.map(|side| side as f32);
     // As big as fits, but the bar below it should stay in view.
@@ -2539,6 +2720,100 @@ mod tests {
         assert!(ui.state().jobs[3].request.again);
     }
 
+    /// Deletes for good, because tests shouldn't fill anyone's Recycle Bin.
+    fn delete_for_good(files: &[PathBuf]) -> bool {
+        files.iter().all(|file| std::fs::remove_file(file).is_ok())
+    }
+
+    #[test]
+    fn deleting_removes_the_entry_and_its_file() {
+        let folder = std::env::temp_dir().join(format!("vidhoard-list-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        let mut ui = harness(Settings::default(), Memory::default());
+        ui.state_mut().tab = Tab::Downloads;
+        let add = |ui: &mut Harness<App>, name: &str, title: &str| {
+            let file = folder.join(name);
+            std::fs::write(&file, "x").unwrap();
+            add_job(ui, &format!("https://example.com/{title}"), Status::Done);
+            let job = ui.state().jobs.last().unwrap();
+            let mut state = job.state();
+            state.title = title.into();
+            state.creator = "Cat Channel".into();
+            state.files = vec![file.clone()];
+            file
+        };
+        let wait = |ui: &mut Harness<App>| {
+            for _ in 0..200 {
+                ui.step();
+                if !ui.state().jobs.iter().any(Job::is_being_deleted) {
+                    break;
+                }
+                thread::sleep(Duration::from_millis(10));
+            }
+            ui.run();
+        };
+
+        let dogs = add(&mut ui, "Dogs.mp4", "Dogs");
+        let cats = add(&mut ui, "Cats.mp4", "Cats");
+        ui.state_mut().delete = |_| false;
+        ui.run();
+        assert_eq!(ui.get_all_by_label("Cat Channel").count(), 2);
+        // The newest is at the top.
+        ui.get_all_by_label("Delete").next().unwrap().click();
+        wait(&mut ui);
+        ui.get_by_label_contains("The file wasn't deleted.");
+        assert!(cats.exists() && ui.state().jobs.len() == 2);
+
+        ui.state_mut().delete = delete_for_good;
+        ui.get_all_by_label("Delete").next().unwrap().click();
+        wait(&mut ui);
+        assert!(!cats.exists() && dogs.exists());
+        assert_eq!(ui.state().jobs.len(), 1);
+        assert_eq!(ui.state().jobs[0].state().title, "Dogs");
+
+        // Clearing the list is something else: the files stay.
+        click(&mut ui, "Clear finished");
+        click(&mut ui, "Keep the list");
+        assert_eq!(ui.state().jobs.len(), 1);
+        click(&mut ui, "Clear finished");
+        ui.get_all_by_label("Clear finished")
+            .last()
+            .unwrap()
+            .click();
+        ui.run();
+        assert!(ui.state().jobs.is_empty() && dogs.exists());
+
+        // A file someone deleted themselves can be downloaded again.
+        let gone = add(&mut ui, "Gone.mp4", "Gone");
+        std::fs::remove_file(gone).unwrap();
+        ui.state().jobs[0].state().check_file();
+        ui.run();
+        ui.get_by_label("The file has been moved or deleted.");
+        assert!(ui.query_by_label("Play").is_none());
+        click(&mut ui, "Download it again");
+        assert_eq!(statuses(&ui), [Status::Waiting]);
+        std::fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn a_long_list_is_drawn_only_where_it_is_seen() {
+        let mut ui = harness(Settings::default(), Memory::default());
+        ui.state_mut().tab = Tab::Downloads;
+        for index in 0..REMEMBERED_JOBS {
+            add_job(
+                &mut ui,
+                &format!("https://example.com/{index}"),
+                Status::Done,
+            );
+        }
+        ui.run();
+        ui.run();
+        let drawn = ui.query_all_by_label("Delete").count();
+        assert!((5..30).contains(&drawn), "{drawn}");
+        ui.get_by_label("https://example.com/999");
+        assert!(ui.query_by_label("https://example.com/5").is_none());
+    }
+
     #[test]
     fn late_checks_do_not_offer_what_was_just_updated() {
         let tools = Tools {
@@ -2761,7 +3036,7 @@ mod tests {
         ui.get_by_label("Cancel").click();
         ui.run();
         assert_eq!(ui.state().active_jobs(), 0);
-        ui.get_by_label("Remove").click();
+        ui.get_by_label("Delete").click();
         ui.run();
         assert!(ui.state().jobs.is_empty());
 

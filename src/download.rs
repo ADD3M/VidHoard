@@ -5,7 +5,11 @@ use std::{
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{
+        Arc, Mutex, MutexGuard,
+        atomic::{AtomicUsize, Ordering},
+        mpsc::{Receiver, channel},
+    },
     thread,
 };
 
@@ -352,6 +356,8 @@ fn arguments(request: &Request, has_mutagen: bool, records: Option<&Path>) -> Ve
         "before_dl:@item|%(playlist_index|)s|%(n_entries|)s|%(title)s",
         "--print",
         "after_move:@file|%(filepath)s",
+        "--print",
+        "before_dl:@about|%(.{uploader,channel,creator,webpage_url,thumbnails})j",
         "--progress-template",
         "download:@down|%(progress.downloaded_bytes|)s|%(progress.total_bytes,progress.total_bytes_estimate|)s|%(progress.speed|)s|%(progress.eta|)s|%(info.vcodec|)s",
         "--progress-template",
@@ -566,7 +572,30 @@ pub struct State {
     /// 0 to 1, or `None` when the size isn't known.
     #[serde(skip)]
     pub fraction: Option<f32>,
+    /// Who made it.
+    pub creator: String,
+    /// Addresses of the site's picture for it. The first is the best one to try.
+    pub thumbnails: Vec<String>,
+    /// The saved file. The videos of a playlist go to `saved` instead.
     pub files: Vec<PathBuf>,
+    /// What yt-dlp was writing, before any converting. Empty once everything is saved.
+    unfinished: Vec<PathBuf>,
+    /// Whether the link leads to several videos, and how many of them were taken from `saved`.
+    #[serde(skip)]
+    in_playlist: bool,
+    taken: usize,
+    /// The videos of a playlist that are ready to get their own place in the list.
+    #[serde(skip)]
+    saved: Vec<Saved>,
+    /// The page of the video being downloaded.
+    #[serde(skip)]
+    page: String,
+    /// The file was there the last time it was used, but isn't now.
+    #[serde(skip)]
+    pub missing: bool,
+    /// It has just been saved, so older entries for the same file can go.
+    #[serde(skip)]
+    just_saved: bool,
     pub errors: Vec<String>,
     /// Nothing new was saved, because it was downloaded before.
     pub had_already: bool,
@@ -581,8 +610,82 @@ pub struct State {
     found_part: Option<bool>,
     #[serde(skip)]
     received_data: bool,
+    /// The same, for only the video of a playlist that is being downloaded.
+    #[serde(skip)]
+    received_this: bool,
     #[serde(skip)]
     pid: u32,
+}
+
+/// One saved video of a playlist.
+#[derive(Clone)]
+struct Saved {
+    page: String,
+    state: State,
+}
+
+impl Saved {
+    /// When only the file is known.
+    fn from_file(file: PathBuf) -> Self {
+        let name = file.file_stem().unwrap_or_default().to_string_lossy();
+        let start = format!("{APP_NAME} - ");
+        Self {
+            page: String::new(),
+            state: State {
+                status: Status::Done,
+                title: name.strip_prefix(&start).unwrap_or(&name).to_owned(),
+                activity: t("Saved").into(),
+                files: vec![file],
+                just_saved: true,
+                ..State::default()
+            },
+        }
+    }
+}
+
+/// What yt-dlp says about a video in its `@about` line.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct About {
+    uploader: Option<String>,
+    channel: Option<String>,
+    creator: Option<String>,
+    webpage_url: Option<String>,
+    thumbnails: Option<Vec<Thumbnail>>,
+}
+
+#[derive(Deserialize)]
+struct Thumbnail {
+    url: String,
+    #[serde(default)]
+    width: Option<f64>,
+}
+
+/// The pictures worth trying, best first. yt-dlp lists the biggest last, but many of those are
+/// guesses that don't exist, and a small one is enough.
+fn best_thumbnails(mut all: Vec<Thumbnail>) -> Vec<String> {
+    all.retain(|picture| is_web_link(&picture.url));
+    let mut fitting: Vec<(f64, String)> = all
+        .iter()
+        .filter_map(|picture| Some((picture.width?, picture.url.clone())))
+        .filter(|(width, _)| *width >= 256.0)
+        .collect();
+    fitting.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut best: Vec<String> = fitting.into_iter().map(|(_, url)| url).take(2).collect();
+    for picture in all.into_iter().rev() {
+        if best.len() == 6 {
+            break;
+        }
+        if !best.contains(&picture.url) {
+            best.push(picture.url);
+        }
+    }
+    best
+}
+
+/// Sites say what these are, and none of them should be able to point at a file on this PC.
+fn is_web_link(link: &str) -> bool {
+    link.starts_with("https://") || link.starts_with("http://")
 }
 
 impl State {
@@ -604,6 +707,13 @@ impl State {
         }
         if let Some(file) = line.strip_prefix("[download] Destination: ") {
             self.destination = file.into();
+            self.add_unfinished(file);
+            return;
+        }
+        if let Some(rest) = line.strip_prefix("[info] Writing video thumbnail ")
+            && let Some((_, file)) = rest.split_once(" to: ")
+        {
+            self.add_unfinished(file);
             return;
         }
         let Some((kind, rest)) = line.split_once('|') else {
@@ -619,15 +729,28 @@ impl State {
                         .replace("{index}", index)
                         .replace("{count}", count),
                 };
+                self.in_playlist = !index.is_empty();
                 self.title = parts.next().unwrap_or("").to_owned();
+                self.creator.clear();
+                self.thumbnails.clear();
+                self.page.clear();
+                self.received_this = false;
                 self.activity = t("Starting…").into();
                 self.fraction = None;
+            }
+            "@about" => {
+                let about: About = serde_json::from_str(rest).unwrap_or_default();
+                let names = [about.uploader, about.channel, about.creator];
+                self.creator = names.into_iter().flatten().next().unwrap_or_default();
+                self.thumbnails = best_thumbnails(about.thumbnails.unwrap_or_default());
+                self.page = about.webpage_url.unwrap_or_default();
             }
             "@down" => {
                 let parts: Vec<&str> = rest.split('|').collect();
                 let number = |i: usize| parts.get(i).and_then(|p| p.parse::<f64>().ok());
                 // For a file that was there already, yt-dlp only gives the total.
                 self.received_data |= number(0).is_some();
+                self.received_this |= number(0).is_some();
                 let total = number(1).filter(|t| *t > 0.0);
                 self.fraction = number(0)
                     .zip(total)
@@ -659,9 +782,48 @@ impl State {
                 }
                 .into();
             }
-            "@file" => self.files.push(rest.into()),
+            "@file" if self.in_playlist => {
+                let activity = match self.received_this {
+                    true => t("Saved"),
+                    false => t("Already in your folder"),
+                };
+                self.unfinished.clear();
+                self.saved.push(Saved {
+                    page: std::mem::take(&mut self.page),
+                    state: State {
+                        status: Status::Done,
+                        title: self.title.clone(),
+                        activity: activity.into(),
+                        creator: self.creator.clone(),
+                        thumbnails: self.thumbnails.clone(),
+                        files: vec![rest.into()],
+                        had_already: !self.received_this,
+                        just_saved: true,
+                        ..State::default()
+                    },
+                });
+            }
+            "@file" => {
+                self.files.push(rest.into());
+                self.unfinished.clear();
+            }
             _ => {}
         }
+    }
+
+    fn add_unfinished(&mut self, file: &str) {
+        let file = PathBuf::from(file);
+        if !self.unfinished.contains(&file) {
+            self.unfinished.push(file);
+        }
+    }
+
+    /// Looks whether the saved file is still there. It may be on a drive that comes back later,
+    /// so its place isn't forgotten.
+    pub fn check_file(&mut self) {
+        self.missing = self.status == Status::Done
+            && !self.files.is_empty()
+            && !self.files.iter().any(|file| file.exists());
     }
 
     /// Handles FFmpeg's own progress, the only kind there is when saving a part of a video.
@@ -703,16 +865,18 @@ impl State {
             }
             return;
         }
-        if success && (!self.files.is_empty() || self.skipped > 0) {
+        let count = self.files.len() + self.saved.len() + self.taken;
+        if success && (count > 0 || self.skipped > 0) {
             self.status = Status::Done;
+            self.just_saved = true;
             self.had_already = !self.received_data;
-            self.activity = match (self.files.len(), self.received_data) {
+            self.activity = match (count, self.received_data) {
                 (0, _) => t("You've downloaded this before.").into(),
                 (1, true) => t("Saved").into(),
                 (1, false) => t("Already in your folder").into(),
                 (n, _) => t("Saved {n} files").replace("{n}", &n.to_string()),
             };
-            if self.skipped > 0 && !self.files.is_empty() {
+            if self.skipped > 0 && count > 0 {
                 let skipped = t("{n} skipped, because you've downloaded them before");
                 self.activity += "  ·  ";
                 self.activity += &skipped.replace("{n}", &self.skipped.to_string());
@@ -727,7 +891,7 @@ impl State {
             Some(error) => explain(error),
             None => t("Nothing was found to download at this link.").into(),
         };
-        self.activity = match self.files.len() {
+        self.activity = match count {
             0 => reason,
             n => format!(
                 "{} {reason}",
@@ -906,16 +1070,68 @@ impl SavedJob {
     }
 }
 
+/// Looks in the background which files are still there, because a drive may be slow to answer.
+pub fn check_files(jobs: &[Job], ctx: &egui::Context) {
+    let states: Vec<_> = jobs.iter().map(|job| job.state.clone()).collect();
+    let ctx = ctx.clone();
+    thread::spawn(move || {
+        for state in states {
+            let (done, files) = {
+                let state = state.lock().unwrap();
+                (state.status == Status::Done, state.files.clone())
+            };
+            let missing = done && !files.is_empty() && !files.iter().any(|file| file.exists());
+            let mut state = state.lock().unwrap();
+            if state.missing != missing && state.files == files {
+                state.missing = missing;
+                ctx.request_repaint();
+            }
+        }
+    });
+}
+
+/// The files that some downloads saved or were still writing.
+#[derive(Default)]
+pub struct Files {
+    saved: Vec<PathBuf>,
+    /// The same link added twice continues with the same half-finished files.
+    unfinished: Vec<PathBuf>,
+}
+
+impl Files {
+    pub fn of<'a>(jobs: impl Iterator<Item = &'a Job>) -> Self {
+        let mut all = Self::default();
+        for job in jobs {
+            let state = job.state();
+            all.saved.extend_from_slice(&state.files);
+            all.unfinished.extend_from_slice(&state.unfinished);
+        }
+        all
+    }
+}
+
+/// Deletes files, and says whether they are gone.
+pub type Delete = fn(&[PathBuf]) -> bool;
+
 pub struct Job {
     pub request: Request,
+    /// Tells it apart from the others while the app is open.
+    pub number: usize,
     state: Arc<Mutex<State>>,
+    deleting: Option<Receiver<bool>>,
+    /// The files couldn't be deleted.
+    pub not_deleted: bool,
 }
 
 impl Job {
     pub fn new(request: Request) -> Self {
+        static NEXT: AtomicUsize = AtomicUsize::new(0);
         Self {
             request,
+            number: NEXT.fetch_add(1, Ordering::Relaxed),
             state: Arc::default(),
+            deleting: None,
+            not_deleted: false,
         }
     }
 
@@ -935,17 +1151,137 @@ impl Job {
         if state.status == Status::Paused {
             state.activity = t("Paused").into();
         }
-        if !state.files.is_empty() {
-            state.files.retain(|file| file.exists());
-            if state.files.is_empty() && state.status == Status::Done {
-                state.activity = t("The file has been moved or deleted.").into();
-                state.had_already = true;
+        if state.status == Status::Done {
+            // Two entries for one file become one.
+            state.just_saved = true;
+            if state.files.len() > 1 {
+                // Before 1.2.0 was finished, a playlist was a single entry.
+                let files = std::mem::take(&mut state.files).into_iter();
+                state.saved = files.map(Saved::from_file).collect();
             }
         }
+        Self::with_state(request, state)
+    }
+
+    fn with_state(request: Request, state: State) -> Self {
         Self {
-            request,
             state: Arc::new(Mutex::new(state)),
+            ..Self::new(request)
         }
+    }
+
+    /// Takes the videos of a playlist that were saved since the last time, as entries of their
+    /// own.
+    pub fn take_saved(&self) -> Vec<Self> {
+        let saved = {
+            let mut state = self.state();
+            state.taken += state.saved.len();
+            std::mem::take(&mut state.saved)
+        };
+        let to_job = |saved: Saved| {
+            let mut request = self.request.clone();
+            if is_web_link(&saved.page) {
+                request.url = saved.page;
+            }
+            request.again = false;
+            Self::with_state(request, saved.state)
+        };
+        saved.into_iter().map(to_job).collect()
+    }
+
+    /// A playlist that has nothing more to tell, because each of its videos has its own entry.
+    pub fn is_used_up(&self) -> bool {
+        let state = self.state();
+        state.status == Status::Done && state.taken > 0 && state.skipped == 0
+    }
+
+    /// Whether it was saved since this was last asked.
+    pub fn was_just_saved(&self) -> bool {
+        std::mem::take(&mut self.state().just_saved)
+    }
+
+    /// Every file on this PC that belongs to this download alone, and to none of the others.
+    fn own_files(&self, others: &Files) -> Vec<PathBuf> {
+        let state = self.state();
+        let mut found = state.files.clone();
+        let names_near = |file: &Path| -> Vec<(String, PathBuf)> {
+            let folder = file.parent().and_then(|folder| folder.read_dir().ok());
+            let files = folder.into_iter().flatten().flatten();
+            files
+                .map(|file| (file.file_name().to_string_lossy().into_owned(), file.path()))
+                .collect()
+        };
+        let name = |file: &Path| {
+            file.file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned()
+        };
+        if !self.request.audio {
+            // Subtitles in their own files: "Cats.en.srt" belongs to "Cats.mp4".
+            for file in &state.files {
+                let stem = file.with_extension("");
+                let start = name(&stem) + ".";
+                let near = names_near(file).into_iter();
+                found.extend(near.filter_map(|(name, path)| {
+                    let language = name.strip_prefix(&start)?.strip_suffix(".srt")?;
+                    (!language.contains('.')).then_some(path)
+                }));
+            }
+        }
+        for file in &state.unfinished {
+            if others.unfinished.contains(file) {
+                continue;
+            }
+            let whole = name(file);
+            let near = names_near(file).into_iter();
+            found.extend(near.filter_map(|(name, path)| {
+                // Such as "Cats.f137.mp4.part", "….part-Frag3" and "….ytdl".
+                let rest = name.strip_prefix(&whole)?;
+                (rest.is_empty() || rest.starts_with(".part") || rest == ".ytdl").then_some(path)
+            }));
+        }
+        found.sort();
+        found.dedup();
+        // Never a folder, and nothing Windows could read as more than one file.
+        found.retain(|file| {
+            let one = !file.to_string_lossy().contains(['*', '?']);
+            one && file.is_absolute() && file.is_file() && !others.saved.contains(file)
+        });
+        found
+    }
+
+    /// Deletes its files. `is_deleted` tells when that's done, and then its entry can go too.
+    pub fn delete(&mut self, others: &Files, delete: Delete, ctx: &egui::Context) {
+        let files = self.own_files(others);
+        let (sender, receiver) = channel();
+        self.deleting = Some(receiver);
+        self.not_deleted = false;
+        if files.is_empty() {
+            let _ = sender.send(true);
+            return;
+        }
+        let ctx = ctx.clone();
+        // Windows may ask something first, or a slow drive may take a while.
+        thread::spawn(move || {
+            let _ = sender.send(delete(&files));
+            ctx.request_repaint();
+        });
+    }
+
+    pub fn is_being_deleted(&self) -> bool {
+        self.deleting.is_some()
+    }
+
+    /// Whether deleting has finished and worked. If it didn't work, `not_deleted` says so.
+    pub fn is_deleted(&mut self) -> bool {
+        let Some(result) = self.deleting.as_ref().and_then(|done| done.try_recv().ok()) else {
+            return false;
+        };
+        self.deleting = None;
+        self.not_deleted = !result;
+        self.state().check_file();
+        result
     }
 
     pub fn state(&self) -> MutexGuard<'_, State> {
@@ -1035,11 +1371,15 @@ impl Job {
     /// Puts the job back in the queue. yt-dlp continues from any partly downloaded file.
     pub fn retry(&mut self) {
         // A fresh state, so a cancelled run that is still shutting down can't write into this one.
-        let title = std::mem::take(&mut self.state().title);
+        let old = self.state().clone();
         self.state = Arc::new(Mutex::new(State {
-            title,
+            title: old.title,
+            creator: old.creator,
+            thumbnails: old.thumbnails,
+            unfinished: old.unfinished,
             ..State::default()
         }));
+        self.not_deleted = false;
     }
 
     /// Downloads it even though it was downloaded before.
@@ -1266,7 +1606,8 @@ mod tests {
         job.state().status = Status::Done;
         job.state().files = vec!["C:\\no such file.mp4".into()];
         let back = Job::restore(job.save());
-        assert!(back.state().files.is_empty() && back.state().had_already);
+        back.state().check_file();
+        assert!(back.state().missing && back.state().files.len() == 1);
 
         // Pausing something that waits needs no program to be ended.
         job.state().status = Status::Waiting;
@@ -1308,6 +1649,182 @@ mod tests {
         s.read_line("@file|C:\\x\\Cats | Dogs.mp4");
         s.finish(true, String::new());
         assert_eq!((s.status, s.activity.as_str()), (Status::Done, "Saved"));
+    }
+
+    #[test]
+    fn creators_and_pictures_are_understood() {
+        let mut s = State::default();
+        s.read_line("@item|||Cats");
+        s.read_line(
+            r#"@about|{"uploader": null, "channel": "Cat | Dog", "webpage_url": "https://a/1",
+            "thumbnails": [{"url": "https://a/s.jpg", "width": 120}, {"url": "file:///C:/x.jpg"},
+            {"url": "https://a/l.jpg", "width": 1920}, {"url": "https://a/m.jpg", "width": 336},
+            {"url": "https://a/guess.jpg"}]}"#
+                .replace('\n', "")
+                .as_str(),
+        );
+        assert_eq!(s.creator, "Cat | Dog");
+        let names: Vec<&str> = s.thumbnails.iter().map(|link| &link[10..]).collect();
+        assert_eq!(names, ["m.jpg", "l.jpg", "guess.jpg", "s.jpg"]);
+        // Some sites say nothing.
+        s.read_line("@item|||Dogs");
+        s.read_line(r#"@about|{}"#);
+        s.read_line("@about|NA");
+        assert!(s.creator.is_empty() && s.thumbnails.is_empty());
+    }
+
+    #[test]
+    fn each_video_of_a_playlist_gets_its_own_entry() {
+        let mut job = Job::new(request(&Settings::default(), false, "https://a.b/list"));
+        for (index, page) in [
+            (1, "https://a.b/1"),
+            (2, "file:///C:/x"),
+            (3, "https://a.b/3"),
+        ] {
+            let mut state = job.state();
+            state.read_line(&format!("@item|{index}|3|Video {index}"));
+            let about = format!(r#"{{"uploader": "Cats", "webpage_url": "{page}"}}"#);
+            state.read_line(&format!("@about|{about}"));
+            state.read_line(&format!("[download] Destination: C:\\{index}.f1.mp4"));
+            if index != 2 {
+                state.read_line("@down|1|2|||avc1");
+            }
+            state.read_line(&format!("@file|C:\\{index}.mp4"));
+            assert!(state.unfinished.is_empty());
+        }
+        let saved = job.take_saved();
+        assert!(job.take_saved().is_empty() && !job.is_used_up());
+        let about = |job: &Job| {
+            let state = job.state();
+            let file = state.files[0].to_string_lossy().into_owned();
+            (job.request.url.clone(), state.title.clone(), file)
+        };
+        let expected =
+            |url: &str, n: usize| (url.to_owned(), format!("Video {n}"), format!("C:\\{n}.mp4"));
+        let found: Vec<_> = saved.iter().map(about).collect();
+        // A page that isn't on the web is ignored.
+        let links = ["https://a.b/1", "https://a.b/list", "https://a.b/3"];
+        assert_eq!(found, [1, 2, 3].map(|n| expected(links[n - 1], n)));
+        assert!(!saved[0].state().had_already && saved[1].state().had_already);
+        assert_eq!(saved[0].state().creator, "Cats");
+        assert!(saved[0].was_just_saved() && !saved[0].was_just_saved());
+
+        job.state().finish(true, String::new());
+        assert_eq!(job.state().activity, "Saved 3 files");
+        assert!(job.is_used_up() && job.state().files.is_empty());
+        // If some were left out, it stays to say so.
+        job.state().skipped = 1;
+        assert!(!job.is_used_up());
+        job.retry();
+        assert_eq!(job.state().taken, 0);
+
+        // Lists from before each video had its own entry.
+        job.state().status = Status::Done;
+        job.state().files = vec!["C:\\VidHoard - A.mp4".into(), "C:\\B.mp4".into()];
+        let back = Job::restore(job.save());
+        let saved = back.take_saved();
+        assert!(back.is_used_up());
+        assert_eq!(saved[0].state().title, "A");
+        assert_eq!(saved[1].state().title, "B");
+    }
+
+    #[test]
+    fn deleting_only_touches_its_own_files() {
+        let folder = std::env::temp_dir().join(format!("vidhoard-own-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("VidHoard - Cats.en.srt.folder")).unwrap();
+        std::fs::create_dir_all(folder.join("a folder")).unwrap();
+        for name in [
+            "VidHoard - Cats.mp4",
+            "VidHoard - Cats.en.srt",
+            "VidHoard - Cats.pt-BR.srt",
+            "VidHoard - Cats.mp3",
+            "VidHoard - Cats.txt",
+            "VidHoard - Cats.part 2.en.srt",
+            "VidHoard - Cats 2.en.srt",
+            "VidHoard - Dogs.webp",
+            "VidHoard - Dogs.f137.mp4",
+            "VidHoard - Dogs.f140.mka.part",
+            "VidHoard - Dogs.f140.mka.ytdl",
+            "VidHoard - Dogs.f140.mka.part-Frag12.part",
+            "VidHoard - Dogs.f140.mka.txt",
+            "VidHoard - Dogs.mp4",
+        ] {
+            std::fs::write(folder.join(name), "x").unwrap();
+        }
+        let none = Files::default();
+        let names = |job: &Job, others: &Files| -> Vec<String> {
+            let files = job.own_files(others).into_iter();
+            let names = files.map(|file| file.file_name().unwrap().to_string_lossy().into_owned());
+            names
+                .map(|name| name.trim_start_matches("VidHoard - ").to_owned())
+                .collect()
+        };
+        let mut job = Job::new(request(&Settings::default(), false, "https://a.b/c"));
+        job.state().status = Status::Done;
+        job.state().files = vec![folder.join("VidHoard - Cats.mp4")];
+        assert_eq!(
+            names(&job, &none),
+            ["Cats.en.srt", "Cats.mp4", "Cats.pt-BR.srt"]
+        );
+        // The sound leaves the video's subtitles alone.
+        job.request.audio = true;
+        job.state().files = vec![folder.join("VidHoard - Cats.mp3")];
+        assert_eq!(names(&job, &none), ["Cats.mp3"]);
+
+        let job = Job::new(request(&Settings::default(), false, "https://a.b/c"));
+        let path = |name: &str| folder.join(name).to_string_lossy().into_owned();
+        for line in [
+            format!(
+                "[info] Writing video thumbnail 41 to: {}",
+                path("VidHoard - Dogs.webp")
+            ),
+            format!(
+                "[download] Destination: {}",
+                path("VidHoard - Dogs.f137.mp4")
+            ),
+            format!(
+                "[download] Destination: {}",
+                path("VidHoard - Dogs.f140.mka")
+            ),
+        ] {
+            job.state().read_line(&line);
+        }
+        let parts = [
+            "Dogs.f137.mp4",
+            "Dogs.f140.mka.part",
+            "Dogs.f140.mka.part-Frag12.part",
+            "Dogs.f140.mka.ytdl",
+            "Dogs.webp",
+        ];
+        assert_eq!(names(&job, &none), parts);
+        // They are still known after a restart or another try.
+        let mut job = Job::restore(job.save());
+        job.retry();
+        assert_eq!(names(&job, &none), parts);
+        let video = Job::new(request(&Settings::default(), false, "https://a.b/c"));
+        video.state().files = vec![folder.join("VidHoard - Dogs.webp")];
+        assert_eq!(names(&job, &Files::of([&video].into_iter())), parts[..4]);
+        // The same link was added again, and continues with these.
+        let line = format!(
+            "[download] Destination: {}",
+            path("VidHoard - Dogs.f140.mka")
+        );
+        video.state().read_line(&line);
+        assert_eq!(names(&job, &Files::of([&video].into_iter())), parts[..1]);
+
+        // Nothing that could mean a folder or several files.
+        for odd in [
+            path("a folder"),
+            path("*.mp4"),
+            path("?ats.mp4"),
+            "x.mp4".into(),
+            String::new(),
+        ] {
+            job.state().unfinished.clear();
+            job.state().files = vec![odd.into()];
+            assert!(names(&job, &none).is_empty());
+        }
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

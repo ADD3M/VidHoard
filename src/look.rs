@@ -3,9 +3,9 @@
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, Align, Button, Color32, ComboBox, CornerRadius, CursorIcon, EventFilter, FontData,
-    FontDefinitions, FontFamily, FontId, Frame, Key, Layout, Rect, Response, RichText, Role, Sense,
-    Stroke, TextStyle, TextureHandle, Theme, Ui, WidgetInfo, pos2, vec2,
+    self, Align, Align2, Button, Color32, ComboBox, CornerRadius, CursorIcon, EventFilter,
+    FontData, FontDefinitions, FontFamily, FontId, Frame, Key, Layout, Rect, Response, RichText,
+    Role, Sense, Stroke, TextStyle, TextureHandle, Theme, Ui, WidgetInfo, pos2, vec2,
 };
 
 #[derive(Clone, Copy)]
@@ -94,6 +94,18 @@ pub const SETTINGS: &str = "\u{E713}";
 
 pub fn symbol(character: &str) -> RichText {
     RichText::new(character).family(icons()).size(17.0)
+}
+
+/// Draws a symbol on top of something, without taking up any room.
+pub fn paint_symbol(ui: &Ui, place: Rect, character: &str, size: f32, colour: Color32) {
+    let font = FontId::new(size, icons());
+    ui.painter().text(
+        place.center(),
+        Align2::CENTER_CENTER,
+        character,
+        font,
+        colour,
+    );
 }
 
 pub fn install_fonts(ctx: &egui::Context) {

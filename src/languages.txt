@@ -124,15 +124,15 @@ ru: Только звук: музыка, подкасты, лекции и др�
 ja: 音声だけを保存します。音楽、ポッドキャスト、講演などに。
 zh: 只保存声音：音乐、播客、演讲等。
 
-Everything you've added. The list is still here when you open the app again.
-de: Alles, was du hinzugefügt hast. Die Liste ist auch beim nächsten Öffnen der App noch da.
-es: Todo lo que has añadido. La lista seguirá aquí cuando vuelvas a abrir la aplicación.
-fr: Tout ce que vous avez ajouté. La liste sera toujours là quand vous rouvrirez l'application.
-it: Tutto ciò che hai aggiunto. L'elenco sarà ancora qui quando riaprirai l'app.
-pt: Tudo o que você adicionou. A lista continua aqui quando você abrir o aplicativo de novo.
-ru: Всё, что вы добавили. Список сохранится до следующего запуска приложения.
-ja: 追加したものがすべて表示されます。リストは次にアプリを開いたときも残っています。
-zh: 您添加的所有内容。下次打开应用时，列表仍会保留。
+Your downloads, old and new. Deleting one here also moves its file to the Recycle Bin.
+de: Deine alten und neuen Downloads. Wenn du hier einen löschst, kommt auch seine Datei in den Papierkorb.
+es: Tus descargas, antiguas y nuevas. Al eliminar una aquí, su archivo también va a la papelera de reciclaje.
+fr: Vos téléchargements, anciens et nouveaux. En supprimer un ici place aussi son fichier dans la corbeille.
+it: I tuoi download, vecchi e nuovi. Se ne elimini uno qui, anche il suo file va nel Cestino.
+pt: Seus downloads, antigos e novos. Excluir um aqui também move o arquivo dele para a Lixeira.
+ru: Ваши загрузки, старые и новые. Если удалить загрузку здесь, её файл тоже попадёт в корзину.
+ja: これまでのダウンロードの一覧です。ここで削除すると、ファイルもごみ箱に移動します。
+zh: 您的所有下载，包括以前的。在这里删除时，文件也会移到回收站。
 
 Changes are saved automatically and apply to new downloads.
 de: Änderungen werden automatisch gespeichert und gelten für neue Downloads.
@@ -924,15 +924,65 @@ ru: Отменить
 ja: キャンセル
 zh: 取消
 
-Remove
-de: Entfernen
-es: Quitar
-fr: Retirer
-it: Rimuovi
-pt: Remover
-ru: Убрать
-ja: 消す
-zh: 移除
+Delete
+de: Löschen
+es: Eliminar
+fr: Supprimer
+it: Elimina
+pt: Excluir
+ru: Удалить
+ja: 削除
+zh: 删除
+
+Deleting…
+de: Wird gelöscht…
+es: Eliminando…
+fr: Suppression…
+it: Eliminazione…
+pt: Excluindo…
+ru: Удаление…
+ja: 削除しています…
+zh: 正在删除…
+
+The file wasn't deleted. If it's open in another app, close it and try again.
+de: Die Datei wurde nicht gelöscht. Falls sie in einer anderen App geöffnet ist, schließe sie und versuche es noch einmal.
+es: El archivo no se ha eliminado. Si está abierto en otra aplicación, ciérralo e inténtalo de nuevo.
+fr: Le fichier n'a pas été supprimé. S'il est ouvert dans une autre application, fermez-le et réessayez.
+it: Il file non è stato eliminato. Se è aperto in un'altra app, chiudilo e riprova.
+pt: O arquivo não foi excluído. Se ele estiver aberto em outro aplicativo, feche-o e tente de novo.
+ru: Файл не удалён. Если он открыт в другой программе, закройте его и попробуйте ещё раз.
+ja: ファイルは削除されませんでした。ほかのアプリで開いている場合は、閉じてからもう一度お試しください。
+zh: 文件没有被删除。如果它正在其他应用中打开，请关闭后重试。
+
+Clear finished downloads?
+de: Fertige Downloads aus der Liste entfernen?
+es: ¿Quitar las descargas terminadas?
+fr: Effacer les téléchargements terminés ?
+it: Rimuovere i download completati?
+pt: Limpar os downloads concluídos?
+ru: Убрать готовые загрузки?
+ja: 完了したダウンロードを一覧から消しますか？
+zh: 要清除已完成的下载吗？
+
+They disappear from this list, but the files stay in your folder.
+de: Sie verschwinden aus dieser Liste, aber die Dateien bleiben in deinem Ordner.
+es: Desaparecen de esta lista, pero los archivos se quedan en tu carpeta.
+fr: Ils disparaissent de cette liste, mais les fichiers restent dans votre dossier.
+it: Spariscono da questo elenco, ma i file restano nella tua cartella.
+pt: Eles somem desta lista, mas os arquivos continuam na sua pasta.
+ru: Они исчезнут из этого списка, но файлы останутся в вашей папке.
+ja: この一覧からは消えますが、ファイルはフォルダーに残ります。
+zh: 它们会从此列表中消失，但文件仍会留在您的文件夹中。
+
+Keep the list
+de: Liste behalten
+es: Conservar la lista
+fr: Garder la liste
+it: Mantieni l'elenco
+pt: Manter a lista
+ru: Оставить список
+ja: 一覧を残す
+zh: 保留列表
 
 Show in folder
 de: Im Ordner anzeigen

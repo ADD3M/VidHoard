@@ -74,10 +74,11 @@ jobs:
           if (-not (Test-Path "$env:APPDATA/VidHoard/data/app.ron")) { throw "Nothing was saved" }
 
       # Really fetches the tools, and replaces a running program the way the app updates itself.
+      # Also checks that deleted files are in the Recycle Bin.
       # It doesn't stop a release, because a site being down for a moment says nothing about the app.
       - name: Test with the internet
         continue-on-error: ${{ github.ref_type == 'tag' }}
-        run: cargo test --locked -- --ignored --nocapture programs_are_fetched_and_run a_running_program_is_replaced
+        run: cargo test --locked -- --ignored --nocapture programs_are_fetched_and_run a_running_program_is_replaced files_go_to_the_recycle_bin
 
       - name: Publish the release
         if: startsWith(github.ref, 'refs/tags/v')
