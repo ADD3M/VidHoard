@@ -780,8 +780,8 @@ impl App {
             if begin && let Some(length) = length {
                 // The times may have been typed before the video was found.
                 let (from, _) = self.times(length);
-                if let Some(clip) = &self.clip {
-                    clip.show(from);
+                if let Some(clip) = &mut self.clip {
+                    clip.show(from, false);
                 }
             }
         }
@@ -1130,6 +1130,7 @@ impl App {
             let old = self.times(length);
             let mut range = old;
             let clip = self.clip.as_mut().expect("its length is known");
+            clip.prepare(old.0, old.1, ui.ctx());
             if clip.has_pictures() {
                 preview(ui, clip);
             }
@@ -1139,7 +1140,7 @@ impl App {
                         clip.stop();
                     }
                 } else if ui.button(t("Play this part")).clicked() {
-                    clip.play(old.0, old.1);
+                    clip.play(old.0, old.1, ui.ctx());
                 }
                 ui.weak(download::duration((old.1 - old.0).round() as u64));
             });
@@ -1199,8 +1200,8 @@ impl App {
             clip.stop();
             let moved_end = before.0 == self.part_from;
             let (from, to) = self.times(length);
-            if let Some(clip) = &self.clip {
-                clip.show(if moved_end { to } else { from });
+            if let Some(clip) = &mut self.clip {
+                clip.show(if moved_end { to } else { from }, moved_end);
             }
         }
     }
@@ -2217,14 +2218,18 @@ fn preview(ui: &mut Ui, clip: &Clip) {
     let rect = Rect::from_center_size(rect.center(), vec2(width, place.y));
     response.widget_info(|| WidgetInfo::labeled(Role::Image, true, t("The part to save")));
     match &clip.picture {
-        Some(picture) => {
-            Image::new(picture).corner_radius(8).paint_at(ui, rect);
-        }
+        Some(picture) => Image::new(picture).corner_radius(8).paint_at(ui, rect),
         None => {
             ui.painter().rect_filled(rect, 8, clip::NO_PICTURE);
-            let middle = Rect::from_center_size(rect.center(), vec2(32.0, 32.0));
-            Spinner::new().paint_at(ui, middle);
         }
+    }
+    if clip.picture.is_none() || clip.is_loading() {
+        // The circle keeps it visible on any picture.
+        let dark = clip::NO_PICTURE.gamma_multiply(0.6);
+        let light = clip::ON_PICTURE;
+        ui.painter().circle_filled(rect.center(), 30.0, dark);
+        let middle = Rect::from_center_size(rect.center(), vec2(32.0, 32.0));
+        Spinner::new().color(light).paint_at(ui, middle);
     }
 }
 

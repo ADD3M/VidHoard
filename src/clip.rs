@@ -11,7 +11,7 @@ use std::{
         mpsc::{Receiver, SyncSender, TryRecvError, sync_channel},
     },
     thread,
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 use eframe::egui::{Color32, ColorImage, Context, TextureHandle, TextureOptions};
@@ -30,6 +30,8 @@ pub const STRIP: usize = 8;
 const STRIP_PICTURE: [usize; 2] = [240, 135];
 /// The preview is as smooth as the video, up to this.
 const MOST_PICTURES_PER_SECOND: f64 = 60.0;
+/// How long the part has to stay the same before it's made ready to play.
+const SETTLED: Duration = Duration::from_millis(300);
 const CHANNELS: ChannelCount = NonZero::new(2).unwrap();
 const SAMPLE_RATE: SampleRate = NonZero::new(44_100).unwrap();
 
@@ -59,6 +61,8 @@ pub struct Video {
     pub duration: f64,
     pictures_per_second: f64,
     picture: Option<Stream>,
+    /// A smaller version, which is quicker to take single pictures from.
+    small: Option<Stream>,
     sound: Option<Stream>,
 }
 
@@ -77,8 +81,15 @@ struct Shared {
     strip: Vec<(usize, ColorImage)>,
     still: Option<ColorImage>,
     /// The moment to show a picture of. Only the newest wish counts.
-    wanted: Option<f64>,
+    wanted: Option<Wish>,
     closed: bool,
+}
+
+#[derive(Clone, Copy)]
+struct Wish {
+    time: f64,
+    /// The small version is shown first, and then the good one.
+    then_sharp: bool,
 }
 
 /// A video that is being looked at.
@@ -88,7 +99,13 @@ pub struct Clip {
     pub picture: Option<TextureHandle>,
     /// The first picture was asked for.
     pub begun: bool,
+    /// Playing, or ready to.
     player: Option<Player>,
+    /// The part the player is for, and since when it's been that one.
+    part: (f64, f64),
+    part_since: Instant,
+    /// The picture is of the start of the part, so the player's first one is a sharper version.
+    at_start: bool,
 }
 
 impl Clip {
@@ -121,6 +138,9 @@ impl Clip {
             picture: None,
             begun: false,
             player: None,
+            part: (0.0, 0.0),
+            part_since: Instant::now(),
+            at_start: false,
         }
     }
 
@@ -131,6 +151,7 @@ impl Clip {
             duration,
             pictures_per_second: MOST_PICTURES_PER_SECOND,
             picture: None,
+            small: None,
             sound: None,
         }))
     }
@@ -156,28 +177,72 @@ impl Clip {
         matches!(&lock(&self.shared).lookup, Lookup::Found(video) if video.picture.is_some())
     }
 
-    /// Asks for a picture of this moment. It appears a little later.
-    pub fn show(&self, time: f64) {
-        lock(&self.shared).wanted = Some(time);
+    /// Asks for a picture of the start or the end of the part. It appears a little later.
+    pub fn show(&mut self, time: f64, is_end: bool) {
+        self.at_start = !is_end;
+        lock(&self.shared).wanted = Some(Wish {
+            time,
+            then_sharp: is_end,
+        });
         self.shared.1.notify_all();
     }
 
-    pub fn play(&mut self, from: f64, to: f64) {
-        // The older one has to stop first, or both would be heard.
-        self.player = None;
-        if let Lookup::Found(video) = self.lookup() {
-            self.player = Some(Player::start(&video, from, to));
+    /// Loads the beginning of the part, so it plays at once when asked. Called on every frame.
+    pub fn prepare(&mut self, from: f64, to: f64, ctx: &Context) {
+        if self.playing().is_some() {
+            return;
+        }
+        if self.part != (from, to) {
+            self.player = None;
+            self.part = (from, to);
+            self.part_since = Instant::now();
+        }
+        if self.player.is_none() {
+            // Someone may still be dragging.
+            match SETTLED.checked_sub(self.part_since.elapsed()) {
+                Some(rest) if !rest.is_zero() => ctx.request_repaint_after(rest),
+                _ => self.load(ctx),
+            }
         }
     }
 
+    fn load(&mut self, ctx: &Context) {
+        if let Lookup::Found(video) = self.lookup() {
+            self.player = Some(Player::load(&video, self.part.0, self.part.1, ctx));
+        }
+    }
+
+    pub fn play(&mut self, from: f64, to: f64, ctx: &Context) {
+        if self.part != (from, to) || self.playing().is_some() {
+            // The older one has to stop first, or both would be heard.
+            self.player = None;
+            self.part = (from, to);
+        }
+        if self.player.is_none() {
+            self.load(ctx);
+        }
+        if let Some(player) = &mut self.player {
+            player.play();
+        }
+        self.at_start = false;
+    }
+
+    /// Stops playing, and what was made ready to play.
     pub fn stop(&mut self) {
         self.player = None;
     }
 
     /// The moment being played, if any.
     pub fn playing(&self) -> Option<f64> {
-        let player = self.player.as_ref()?;
+        let player = self.player.as_ref().filter(|player| player.started)?;
         Some(player.from + player.clock())
+    }
+
+    /// Whether it should be playing, but is waiting for the site.
+    pub fn is_loading(&self) -> bool {
+        let player = self.player.as_ref().filter(|player| player.started);
+        // Shorter waits are normal, and would only make the sign for it flicker.
+        player.is_some_and(|player| player.moved.1.elapsed() > Duration::from_millis(250))
     }
 
     /// Takes over new pictures. Called before drawing.
@@ -191,8 +256,21 @@ impl Clip {
             self.strip[index] = Some(ctx.load_texture(name, image, TextureOptions::LINEAR));
         }
         let mut newest = still;
-        if let Some(player) = &mut self.player {
-            newest = player.next_picture().or(newest);
+        if let Some(player) = self.player.as_mut().filter(|player| !player.started) {
+            if self.at_start {
+                let had_one = player.held.is_some();
+                player.hold_next();
+                if had_one {
+                    // Whatever else arrives now is no better.
+                    newest = None;
+                } else if let Some(picture) = &player.held {
+                    newest = Some(picture.clone());
+                }
+            }
+        } else if let Some(player) = &mut self.player {
+            // A single picture that arrives late would only flash up.
+            let waiting = newest.filter(|_| player.shown == 0);
+            newest = player.next_picture().or(waiting);
             if player.is_over() {
                 self.player = None;
             }
@@ -232,8 +310,9 @@ fn look_up(link: &str, settings: &Settings) -> Result<Video, String> {
         "--playlist-items",
         "1",
         // Good enough to look at, without waiting for more. H.264 is the easiest to decode.
+        // After the comma is the smaller version, which is printed on a second line.
         "-f",
-        "bv*+ba/b",
+        "(bv*+ba/b),(bv*[height<=360]/bv*/b)",
         "-S",
         "res:720,fps,+hdr,vcodec:h264",
         "--print",
@@ -251,7 +330,8 @@ fn look_up(link: &str, settings: &Settings) -> Result<Video, String> {
         .output()
         .map_err(|error| error.to_string())?;
     let text = String::from_utf8_lossy(&output.stdout);
-    let Some(line) = text.lines().find(|line| line.starts_with('{')) else {
+    let mut lines = text.lines().filter(|line| line.starts_with('{'));
+    let Some(line) = lines.next() else {
         let errors = String::from_utf8_lossy(&output.stderr);
         let error = errors.lines().rfind(|line| line.starts_with("ERROR:"));
         return Err(match error {
@@ -260,6 +340,9 @@ fn look_up(link: &str, settings: &Settings) -> Result<Video, String> {
         });
     };
     let mut video = read_info(line)?;
+    let small = lines.next().and_then(|line| read_info(line).ok()?.picture);
+    // Some sites have only one version.
+    video.small = small.filter(|small| Some(small) != video.picture.as_ref());
     if video.duration <= 0.0 {
         // Links straight to a file don't come with a length.
         let stream = video.picture.as_ref().or(video.sound.as_ref());
@@ -300,6 +383,7 @@ fn read_info(line: &str) -> Result<Video, String> {
             MOST_PICTURES_PER_SECOND
         },
         picture,
+        small: None,
         sound,
     })
 }
@@ -324,6 +408,8 @@ fn ffmpeg(stream: &Stream, from: f64, length: Option<f64>) -> std::process::Comm
     if stream.url.starts_with("http") {
         // Gives up after 15 seconds of silence. Written in millionths of a second.
         command.args(["-rw_timeout", "15000000"]);
+        // A part that's ready to play may wait so long that the site hangs up.
+        command.args(["-reconnect", "1", "-reconnect_delay_max", "5"]);
         if !stream.headers.is_empty() {
             command.args(["-headers", &stream.headers]);
         }
@@ -362,10 +448,8 @@ fn read_length(text: &str) -> Option<f64> {
     parse_time(rest.split(',').next()?).filter(|length| *length > 0.0)
 }
 
-fn picture_at(video: &Video, time: f64, size: [usize; 2]) -> Option<ColorImage> {
-    // There's nothing to see at the very end.
-    let time = time.min(video.duration - 0.5).max(0.0);
-    let output = ffmpeg(video.picture.as_ref()?, time, None)
+fn picture_at(stream: &Stream, time: f64, size: [usize; 2]) -> Option<ColorImage> {
+    let output = ffmpeg(stream, time, None)
         .args(["-an", "-frames:v", "1", "-vf", &fit(size)])
         .args(["-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
         .output()
@@ -376,14 +460,24 @@ fn picture_at(video: &Video, time: f64, size: [usize; 2]) -> Option<ColorImage> 
 
 /// Fills the bar with pictures, one at a time. Moments the user asks for go first.
 fn take_pictures(video: &Video, shared: &(Mutex<Shared>, Condvar), ctx: &Context) {
-    if video.picture.is_none() {
+    let Some(good) = &video.picture else {
         return;
-    }
+    };
+    let take = |time: f64, size, sharp: bool| {
+        // There's nothing to see at the very end.
+        let time = time.min(video.duration - 0.5).max(0.0);
+        let small = video.small.as_ref().filter(|_| !sharp);
+        small
+            .and_then(|stream| picture_at(stream, time, size))
+            .or_else(|| picture_at(good, time, size))
+    };
     let (mut next, mut failed, mut worked) = (0, 0, false);
+    // The picture to take again from the good version, if nothing else is asked for.
+    let mut again = None;
     loop {
         let wanted = {
             let mut state = lock(shared);
-            while !state.closed && state.wanted.is_none() && next == STRIP {
+            while !state.closed && state.wanted.is_none() && again.is_none() && next == STRIP {
                 state = shared.1.wait(state).unwrap();
             }
             if state.closed {
@@ -391,19 +485,30 @@ fn take_pictures(video: &Video, shared: &(Mutex<Shared>, Condvar), ctx: &Context
             }
             state.wanted.take()
         };
-        let time = wanted.unwrap_or(video.duration * (next as f64 + 0.5) / STRIP as f64);
-        let size = match wanted {
-            Some(_) => PICTURE,
-            None => STRIP_PICTURE,
+        let sharp = wanted.is_none() && again.is_some();
+        let asked = match (wanted, again.take()) {
+            (Some(wish), _) => {
+                again = (wish.then_sharp && video.small.is_some()).then_some(wish.time);
+                Some(wish.time)
+            }
+            (None, time) => time,
         };
-        let image = picture_at(video, time, size);
+        let image = match asked {
+            Some(time) => take(time, PICTURE, sharp),
+            None => {
+                let time = video.duration * (next as f64 + 0.5) / STRIP as f64;
+                take(time, STRIP_PICTURE, false)
+            }
+        };
         if image.is_none() {
             failed += 1;
         }
         let mut state = lock(shared);
         if let Some(image) = image {
             worked = true;
-            match wanted {
+            match asked {
+                // Someone may have moved on while the sharp one was taken.
+                Some(_) if sharp && state.wanted.is_some() => {}
                 Some(_) => state.still = Some(image),
                 None => state.strip.push((next, image)),
             }
@@ -416,7 +521,7 @@ fn take_pictures(video: &Video, shared: &(Mutex<Shared>, Condvar), ctx: &Context
             return;
         }
         drop(state);
-        if wanted.is_none() {
+        if asked.is_none() {
             next += 1;
         }
         ctx.request_repaint();
@@ -433,6 +538,12 @@ struct Player {
     held: Option<ColorImage>,
     shown: u32,
     pictures_per_second: f64,
+    /// Until this is true, it only loads.
+    started: bool,
+    /// The moment reached, and when that was.
+    moved: (f64, Instant),
+    /// The sound that has been loaded, until it starts playing.
+    loaded_sound: Option<Receiver<Vec<f32>>>,
     sound: Option<Sound>,
     /// When there's no sound, or no more of it: the moment reached then, and when that was.
     silent_since: Option<(f64, Instant)>,
@@ -448,10 +559,9 @@ struct Sound {
 }
 
 impl Player {
-    fn start(video: &Video, from: f64, to: f64) -> Self {
+    fn load(video: &Video, from: f64, to: f64, ctx: &Context) -> Self {
         let length = to - from;
         let mut programs = Vec::new();
-        let ready = Arc::new(AtomicBool::new(false));
 
         let pictures = video.picture.as_ref().and_then(|stream| {
             let mut child = ffmpeg(stream, from, Some(length))
@@ -468,15 +578,22 @@ impl Player {
             programs.push(child);
             // Each takes almost 4 MB, so FFmpeg waits instead of filling the memory.
             let (sender, receiver) = sync_channel(24);
+            let ctx = ctx.clone();
             thread::spawn(move || {
-                in_pieces(output, PICTURE[0] * PICTURE[1] * 3, &sender, to_image);
+                in_pieces(
+                    output,
+                    PICTURE[0] * PICTURE[1] * 3,
+                    &sender,
+                    to_image,
+                    || {
+                        ctx.request_repaint();
+                    },
+                );
             });
             Some(receiver)
         });
 
-        let sound = video.sound.as_ref().and_then(|stream| {
-            let mut device = DeviceSinkBuilder::open_default_sink().ok()?;
-            device.log_on_drop(false);
+        let loaded_sound = video.sound.as_ref().and_then(|stream| {
             let mut child = ffmpeg(stream, from, Some(length))
                 .args(["-vn", "-f", "f32le", "-ac", "2", "-ar", "44100", "-"])
                 .stdout(Stdio::piped())
@@ -485,15 +602,8 @@ impl Player {
             let output = child.stdout.take()?;
             programs.push(child);
             let (sender, receiver) = sync_channel(64);
-            thread::spawn(move || in_pieces(output, 8192, &sender, to_samples));
-            let samples = Samples::new(receiver, ready.clone());
-            let sound = Sound {
-                played: samples.played.clone(),
-                ended: samples.ended.clone(),
-                _device: device,
-            };
-            sound._device.mixer().add(samples);
-            Some(sound)
+            thread::spawn(move || in_pieces(output, 8192, &sender, to_samples, || {}));
+            Some(receiver)
         });
 
         Self {
@@ -504,10 +614,31 @@ impl Player {
             held: None,
             shown: 0,
             pictures_per_second: video.pictures_per_second,
-            sound,
+            started: false,
+            moved: (0.0, Instant::now()),
+            loaded_sound,
+            sound: None,
             silent_since: None,
-            ready,
+            ready: Arc::default(),
         }
+    }
+
+    fn play(&mut self) {
+        self.started = true;
+        self.moved.1 = Instant::now();
+        // Only now, so other programs and headphones aren't disturbed by a part nobody plays.
+        self.sound = self.loaded_sound.take().and_then(|receiver| {
+            let mut device = DeviceSinkBuilder::open_default_sink().ok()?;
+            device.log_on_drop(false);
+            let samples = Samples::new(receiver, self.ready.clone());
+            let sound = Sound {
+                played: samples.played.clone(),
+                ended: samples.ended.clone(),
+                _device: device,
+            };
+            sound._device.mixer().add(samples);
+            Some(sound)
+        });
     }
 
     /// How many seconds have been played.
@@ -535,6 +666,9 @@ impl Player {
             }
         }
         let clock = self.clock();
+        if clock != self.moved.0 {
+            self.moved = (clock, Instant::now());
+        }
         let mut newest = None;
         while self.held.is_some() && self.next_moment() <= clock {
             newest = self.held.take();
@@ -600,11 +734,16 @@ fn in_pieces<T>(
     size: usize,
     sender: &SyncSender<T>,
     convert: fn(&[u8]) -> T,
+    first_arrived: impl FnOnce(),
 ) {
+    let mut first_arrived = Some(first_arrived);
     let mut piece = vec![0; size];
     while output.read_exact(&mut piece).is_ok() {
         if sender.send(convert(&piece)).is_err() {
             return;
+        }
+        if let Some(tell) = first_arrived.take() {
+            tell();
         }
     }
 }
@@ -689,11 +828,12 @@ impl Source for Samples {
 
 /// What the picture shows before there is one.
 pub const NO_PICTURE: Color32 = Color32::BLACK;
+/// For drawing on top of a picture.
+pub const ON_PICTURE: Color32 = Color32::WHITE;
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Duration;
 
     #[test]
     fn what_ytdlp_says_is_understood() {
@@ -769,19 +909,24 @@ mod tests {
         let video = Video {
             duration: 6.0,
             pictures_per_second: 25.0,
+            small: None,
             picture: stream.clone(),
-            sound: stream,
+            sound: stream.clone(),
         };
         let middle = |image: &ColorImage| {
             image.pixels()[PICTURE[0] * (PICTURE[1] / 2) + PICTURE[0] / 2].to_array()
         };
         let is_red = |image: &ColorImage| middle(image)[0] > 200 && middle(image)[2] < 60;
         let is_blue = |image: &ColorImage| middle(image)[2] > 200 && middle(image)[0] < 60;
-        assert!(is_red(&picture_at(&video, 0.0, PICTURE).unwrap()));
-        assert!(is_blue(&picture_at(&video, 4.0, PICTURE).unwrap()));
-        assert!(is_blue(&picture_at(&video, 6.0, PICTURE).unwrap()));
 
-        let mut player = Player::start(&video, 2.0, 4.0);
+        let look = |time| picture_at(stream.as_ref().unwrap(), time, PICTURE).unwrap();
+        assert!(is_red(&look(0.0)) && is_blue(&look(4.0)));
+
+        // It loads without playing, however long that takes.
+        let mut player = Player::load(&video, 2.0, 4.0, &Context::default());
+        thread::sleep(Duration::from_secs(1));
+        assert!(player.sound.is_none() && player.clock() == 0.0);
+        player.play();
         let (begin, mut seen) = (Instant::now(), Vec::new());
         while !player.is_over() && begin.elapsed() < Duration::from_secs(20) {
             if let Some(image) = player.next_picture() {

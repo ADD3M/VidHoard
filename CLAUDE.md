@@ -122,12 +122,14 @@ The settings are in `%APPDATA%\VidHoard\data\app.ron`:
 ### The bar for choosing a part
 
 1. `App::update_clip` opens a `Clip` once there is exactly one link that hasn't changed for 0.6 seconds. Another link closes it and clears the times.
-2. `clip::look_up` asks yt-dlp for the length and the addresses of a version of up to 720p and 60 pictures per second. FFmpeg reads those directly, with the headers yt-dlp gives.
-3. One thread takes the pictures: 8 along the bar, but moments the user asks for go first.
-4. `Player` runs one FFmpeg for the pictures and one for the sound, which goes through `rodio`. The number of samples heard is the clock, and the pictures follow it. Without a sound device, the time on the wall is the clock. If the pictures fall behind, the sound waits.
+2. `clip::look_up` asks yt-dlp for the length and the addresses of a version of up to 720p and 60 pictures per second, and of a smaller one (360p) for single pictures. FFmpeg reads those directly, with the headers yt-dlp gives.
+3. One thread takes the pictures: 8 along the bar, but moments the user asks for go first. They come from the small version. For the end of the part a sharp one follows, and for the start that's the player's first picture.
+4. `Clip::prepare` loads the part once it's been the same for 0.3 seconds, so Play starts at once. Pictures and sound wait in short queues, which makes FFmpeg wait too. The sound device is opened only when playing.
+5. `Player` runs one FFmpeg for the pictures and one for the sound, which goes through `rodio`. The number of samples heard is the clock, and the pictures follow it. Without a sound device, the time on the wall is the clock. If the pictures fall behind, the sound waits.
 
 - The boxes with the times are the truth. The bar reads and writes them, so typing and dragging always agree.
 - A bar covering the whole video downloads it normally, and one that reaches the end has no end time, because sites round the length.
+- A loaded part may wait for minutes, and sites hang up on that. `-reconnect` makes FFmpeg carry on; without it, playing stops early.
 - If there's no preview, the times can still be typed. The bar also works without pictures.
 - `Clip` holds running programs, so it's dropped before the tools are updated, and playing stops on other tabs.
 - `pictures_and_playing_match_the_video` is an ignored test that needs FFmpeg but no internet.
