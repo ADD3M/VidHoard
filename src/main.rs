@@ -1070,7 +1070,7 @@ impl App {
         switch(
             ui,
             t("Save only a part"),
-            t("For when you want one scene or song instead of the whole video."),
+            t("Choose one scene or song on a bar with pictures from the video."),
             &mut self.part,
         );
         self.update_clip(ui.ctx());
@@ -1103,6 +1103,21 @@ impl App {
                 if ui.button(t("Try again")).clicked() {
                     self.clip = None;
                 }
+            }
+            None if self.clip_link.is_some() => {
+                // The tools are being looked for or fetched, or couldn't be.
+                let tools = self.tools.lock().unwrap();
+                let missing = [&tools.ytdlp, &tools.ffmpeg]
+                    .into_iter()
+                    .any(|tool| matches!(tool, Tool::Missing));
+                hint(
+                    ui,
+                    if missing {
+                        t("There's no preview for this link, but you can still type the times.")
+                    } else {
+                        t("Looking up the link…")
+                    },
+                );
             }
             None if self.links.split_whitespace().nth(1).is_some() => hint(
                 ui,
@@ -2358,8 +2373,12 @@ mod tests {
         ui.state_mut().links = "https://example.com/a".into();
         ui.state_mut().part = true;
         ui.run();
-        // Without the tools nothing is looked up.
+        // Without the tools nothing is looked up, but it doesn't ask for a link that's there.
         assert!(ui.state().clip.is_none());
+        ui.get_by_label("Looking up the link…");
+        ui.state().tools.lock().unwrap().ffmpeg = Tool::Missing;
+        ui.run();
+        ui.get_by_label_contains("There's no preview");
         ui.state_mut().clip = Some(Clip::example(200.0));
         ui.run();
         let times = |ui: &Harness<'_, App>| {

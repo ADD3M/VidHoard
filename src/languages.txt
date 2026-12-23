@@ -278,15 +278,15 @@ ru: Сохранить только фрагмент
 ja: 一部分だけを保存
 zh: 只保存一部分
 
-For when you want one scene or song instead of the whole video.
-de: Wenn du nur eine Szene oder ein Lied möchtest statt des ganzen Videos.
-es: Para cuando quieres una escena o una canción en lugar del vídeo entero.
-fr: Quand vous voulez une scène ou une chanson plutôt que la vidéo entière.
-it: Per quando vuoi una scena o una canzone invece del video intero.
-pt: Para quando você quer uma cena ou música em vez do vídeo inteiro.
-ru: Если нужна одна сцена или песня, а не всё видео.
-ja: 動画全体ではなく、1つの場面や1曲だけが欲しいときに。
-zh: 适合只想要某个片段或某首歌，而不是整个视频的情况。
+Choose one scene or song on a bar with pictures from the video.
+de: Wähle eine Szene oder ein Lied auf einer Leiste mit Bildern aus dem Video.
+es: Elige una escena o una canción en una barra con imágenes del vídeo.
+fr: Choisissez une scène ou une chanson sur une barre avec des images de la vidéo.
+it: Scegli una scena o una canzone su una barra con immagini del video.
+pt: Escolha uma cena ou música em uma barra com imagens do vídeo.
+ru: Выберите сцену или песню на полосе с кадрами из видео.
+ja: 動画の画像が並んだバーで、場面や曲を選べます。
+zh: 在带有视频画面的滑动条上选择一个片段或一首歌。
 
 From
 de: Von
