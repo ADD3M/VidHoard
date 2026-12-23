@@ -308,15 +308,115 @@ ru: Конец
 ja: 終了
 zh: 结束
 
-Leave one empty to save from the start or to the end. Parts are saved without subtitles, and sponsors aren't cut out.
-de: Lass ein Feld leer, um ab dem Anfang oder bis zum Ende zu speichern. Ausschnitte werden ohne Untertitel gespeichert, und Werbung wird nicht herausgeschnitten.
-es: Deja uno vacío para guardar desde el principio o hasta el final. Las partes se guardan sin subtítulos y no se quitan los patrocinios.
-fr: Laissez un champ vide pour partir du début ou aller jusqu'à la fin. Les extraits sont enregistrés sans sous-titres, et les sponsors ne sont pas coupés.
-it: Lascia vuoto un campo per salvare dall'inizio o fino alla fine. Le parti vengono salvate senza sottotitoli e gli sponsor non vengono tagliati.
-pt: Deixe um campo vazio para salvar desde o início ou até o fim. Os trechos são salvos sem legendas, e os patrocínios não são cortados.
-ru: Оставьте одно поле пустым, чтобы сохранить с начала или до конца. Фрагменты сохраняются без субтитров, а реклама не вырезается.
-ja: 片方を空欄にすると、最初から、または最後まで保存します。一部分だけの場合、字幕は付かず、スポンサー部分もカットされません。
-zh: 留空其中一项，即可从头开始保存或保存到结尾。只保存一部分时不含字幕，也不会剪掉赞助内容。
+Leave one empty to save from the start or to the end.
+de: Lass ein Feld leer, um ab dem Anfang oder bis zum Ende zu speichern.
+es: Deja uno vacío para guardar desde el principio o hasta el final.
+fr: Laissez un champ vide pour partir du début ou aller jusqu'à la fin.
+it: Lascia vuoto un campo per salvare dall'inizio o fino alla fine.
+pt: Deixe um campo vazio para salvar desde o início ou até o fim.
+ru: Оставьте одно поле пустым, чтобы сохранить с начала или до конца.
+ja: 片方を空欄にすると、最初から、または最後まで保存します。
+zh: 留空其中一项，即可从头开始保存或保存到结尾。
+
+Parts are saved without subtitles, and sponsors aren't cut out.
+de: Ausschnitte werden ohne Untertitel gespeichert, und Werbung wird nicht herausgeschnitten.
+es: Las partes se guardan sin subtítulos y no se quitan los patrocinios.
+fr: Les extraits sont enregistrés sans sous-titres, et les sponsors ne sont pas coupés.
+it: Le parti vengono salvate senza sottotitoli e gli sponsor non vengono tagliati.
+pt: Os trechos são salvos sem legendas, e os patrocínios não são cortados.
+ru: Фрагменты сохраняются без субтитров, а реклама не вырезается.
+ja: 一部分だけの場合、字幕は付かず、スポンサー部分もカットされません。
+zh: 只保存一部分时不含字幕，也不会剪掉赞助内容。
+
+Drag the ends to choose what to save, or drag the middle to move it.
+de: Zieh an den Enden, um den Ausschnitt zu wählen, oder an der Mitte, um ihn zu verschieben.
+es: Arrastra los extremos para elegir qué guardar, o el centro para moverlo.
+fr: Faites glisser les bords pour choisir l'extrait, ou le milieu pour le déplacer.
+it: Trascina le estremità per scegliere cosa salvare, o il centro per spostarlo.
+pt: Arraste as pontas para escolher o que salvar, ou o meio para mover o trecho.
+ru: Тяните за края, чтобы выбрать фрагмент, или за середину, чтобы сдвинуть его.
+ja: 両端をドラッグして保存する範囲を選び、中央をドラッグして移動します。
+zh: 拖动两端选择要保存的部分，拖动中间可整体移动。
+
+Play this part
+de: Ausschnitt abspielen
+es: Reproducir esta parte
+fr: Lire cet extrait
+it: Riproduci questa parte
+pt: Reproduzir este trecho
+ru: Воспроизвести фрагмент
+ja: この部分を再生
+zh: 播放这一部分
+
+Stop
+de: Stopp
+es: Detener
+fr: Arrêter
+it: Ferma
+pt: Parar
+ru: Стоп
+ja: 停止
+zh: 停止
+
+The part to save
+de: Der Ausschnitt zum Speichern
+es: La parte que se guardará
+fr: L'extrait à enregistrer
+it: La parte da salvare
+pt: O trecho a salvar
+ru: Фрагмент для сохранения
+ja: 保存する部分
+zh: 要保存的部分
+
+Start of the part
+de: Anfang des Ausschnitts
+es: Inicio de la parte
+fr: Début de l'extrait
+it: Inizio della parte
+pt: Início do trecho
+ru: Начало фрагмента
+ja: 保存する部分の開始
+zh: 所选部分的开头
+
+End of the part
+de: Ende des Ausschnitts
+es: Final de la parte
+fr: Fin de l'extrait
+it: Fine della parte
+pt: Fim do trecho
+ru: Конец фрагмента
+ja: 保存する部分の終了
+zh: 所选部分的结尾
+
+Add a link above to see the video here.
+de: Füg oben einen Link ein, um das Video hier zu sehen.
+es: Añade un enlace arriba para ver el vídeo aquí.
+fr: Ajoutez un lien ci-dessus pour voir la vidéo ici.
+it: Aggiungi un link qui sopra per vedere il video qui.
+pt: Adicione um link acima para ver o vídeo aqui.
+ru: Добавьте ссылку выше, и видео появится здесь.
+ja: 上にリンクを追加すると、ここに動画が表示されます。
+zh: 在上方添加链接，即可在这里看到视频。
+
+With several links, the same times are used for each of them.
+de: Bei mehreren Links gelten dieselben Zeiten für jeden davon.
+es: Con varios enlaces, se usan los mismos tiempos para cada uno.
+fr: Avec plusieurs liens, les mêmes temps s'appliquent à chacun.
+it: Con più link, gli stessi tempi valgono per ognuno.
+pt: Com vários links, os mesmos tempos valem para cada um.
+ru: Если ссылок несколько, для каждой берётся одно и то же время.
+ja: リンクが複数あるときは、すべてに同じ時間が使われます。
+zh: 有多个链接时，每个链接都使用相同的时间。
+
+There's no preview for this link, but you can still type the times.
+de: Für diesen Link gibt es keine Vorschau, aber du kannst die Zeiten trotzdem eintippen.
+es: No hay vista previa para este enlace, pero puedes escribir los tiempos.
+fr: Pas d'aperçu pour ce lien, mais vous pouvez quand même saisir les temps.
+it: Non c'è un'anteprima per questo link, ma puoi comunque scrivere i tempi.
+pt: Não há prévia para este link, mas você ainda pode digitar os tempos.
+ru: Для этой ссылки нет предпросмотра, но время можно ввести вручную.
+ja: このリンクはプレビューできませんが、時間は入力できます。
+zh: 此链接无法预览，但您仍可以输入时间。
 
 Write times like 1:30 or 1:02:03.
 de: Schreibe Zeiten so: 1:30 oder 1:02:03.

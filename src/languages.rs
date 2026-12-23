@@ -70,6 +70,7 @@ mod tests {
             include_str!("main.rs"),
             include_str!("download.rs"),
             include_str!("tools.rs"),
+            include_str!("clip.rs"),
             include_str!("github.rs"),
         ] {
             for (position, _) in source.match_indices("t(") {

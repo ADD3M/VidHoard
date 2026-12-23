@@ -18,7 +18,7 @@ A simple Windows app for saving video and audio from YouTube and many other site
 
 - **Video** up to 4K and beyond, as MP4 or MKV, with subtitles in 18 languages.
 - **Audio** as MP3, M4A, Opus, FLAC or WAV, with cover art.
-- **Just a part:** save one scene or song by giving its start and end time.
+- **Just a part:** save one scene or song. Drag the ends of a bar with pictures from the video, and play your choice before you save it.
 - **Playlists**, several downloads at once, and pausing and resuming. Videos you've downloaded before are skipped, unless you ask for them again.
 - **A list that stays:** close the app whenever you like. Your downloads are still there next time, and unfinished ones wait for you to resume them.
 - **Your own way of working:** folders, file names, speed limits, dubbed sound, cutting out sponsors, light or dark look, eight colours and four text sizes.

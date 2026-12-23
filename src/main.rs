@@ -1,6 +1,7 @@
 // No console window behind the app in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod clip;
 mod download;
 mod github;
 mod languages;
@@ -14,15 +15,18 @@ use std::{
     process::Command,
     sync::{Arc, Mutex, atomic::Ordering},
     thread,
+    time::{Duration, Instant},
 };
 
+use clip::{Clip, Lookup};
 use download::{
     Job, Part, Request, SavedJob, Settings, Status, hidden_command, is_lossless, parse_links,
+    write_time,
 };
 use eframe::egui::{
-    self, Align, Button, CentralPanel, Event, Frame, Id, Label, Layout, Margin, Modal, OpenUrl,
-    Panel, RichText, ScrollArea, TextEdit, ThemePreference, Ui, UserAttentionType, ViewportBuilder,
-    ViewportCommand, vec2,
+    self, Align, Button, CentralPanel, Event, Frame, Id, Image, Label, Layout, Margin, Modal,
+    OpenUrl, Panel, Rect, RichText, Role, ScrollArea, Sense, Spinner, TextEdit, ThemePreference,
+    Ui, UserAttentionType, ViewportBuilder, ViewportCommand, WidgetInfo, vec2,
 };
 use languages::t;
 use look::{
@@ -431,6 +435,10 @@ struct App {
     part: bool,
     part_from: String,
     part_to: String,
+    /// The video to choose a part of, and the link it belongs to.
+    clip: Option<Clip>,
+    clip_link: Option<String>,
+    clip_link_since: Instant,
     /// A copied link to offer.
     copied_link: Option<String>,
     offered_link: String,
@@ -469,6 +477,9 @@ impl App {
             part: false,
             part_from: String::new(),
             part_to: String::new(),
+            clip: None,
+            clip_link: None,
+            clip_link_since: Instant::now(),
             copied_link: None,
             offered_link: memory.offered_link,
             jobs,
@@ -599,6 +610,8 @@ impl App {
             return;
         }
         let programs = std::mem::take(&mut self.to_update);
+        // It may be using the tools. It opens again by itself.
+        self.clip = None;
         let (tools, updates, ctx) = (self.tools.clone(), self.updates.clone(), ctx.clone());
         let ours = {
             let mut tools = tools.lock().unwrap();
@@ -697,16 +710,90 @@ impl App {
         }
     }
 
-    fn add_links(&mut self, audio: bool) {
-        let part = match self
-            .part
-            .then(|| Part::parse(&self.part_from, &self.part_to))
+    /// The part to save. `None` if the bar covers the whole video.
+    fn chosen_part(&self) -> Result<Option<Part>, &'static str> {
+        let part = Part::parse(&self.part_from, &self.part_to)?;
+        let Some(length) = self.clip.as_ref().and_then(Clip::duration) else {
+            return Ok(Some(part));
+        };
+        let (from, to) = self.times(length);
+        // Sites round the length, so the end of the bar means the very end of the video.
+        match (from <= 0.05, to >= length - 0.05) {
+            (true, true) => Ok(None),
+            (false, true) => Part::parse(&self.part_from, "").map(Some),
+            _ => Ok(Some(part)),
+        }
+    }
+
+    /// The times in the boxes, as far as they make sense for a video this long.
+    fn times(&self, length: f64) -> (f64, f64) {
+        let read = |text: &str, otherwise: f64| {
+            let time = download::parse_time(text.trim()).unwrap_or(otherwise);
+            time.clamp(0.0, length)
+        };
+        let (from, to) = (read(&self.part_from, 0.0), read(&self.part_to, length));
+        if from < to { (from, to) } else { (0.0, length) }
+    }
+
+    /// Looks up the video as soon as there's one link, and forgets it when the link changes.
+    fn update_clip(&mut self, ctx: &egui::Context) {
+        let link = match parse_links(&self.links) {
+            Ok(mut links) if self.part && links.len() == 1 => links.pop(),
+            _ => None,
+        };
+        if link != self.clip_link {
+            if self.clip.take().is_some() {
+                // They were for the other video.
+                self.part_from.clear();
+                self.part_to.clear();
+            }
+            self.clip_link = link;
+            self.clip_link_since = Instant::now();
+        }
+        let ready = {
+            let tools = self.tools.lock().unwrap();
+            let found = |tool: &Tool| matches!(tool, Tool::Found(_));
+            found(&tools.ytdlp) && found(&tools.ffmpeg) && !tools.updating
+        };
+        if let Some(link) = &self.clip_link
+            && self.clip.is_none()
+            && ready
         {
+            // Someone may still be typing it.
+            let pause = Duration::from_millis(600);
+            match pause.checked_sub(self.clip_link_since.elapsed()) {
+                Some(rest) => ctx.request_repaint_after(rest),
+                None => self.clip = Some(Clip::open(link, &self.settings, ctx)),
+            }
+        }
+        if let Some(clip) = &mut self.clip {
+            clip.update(ctx);
+            let length = clip.duration();
+            let begin = length.is_some() && !std::mem::replace(&mut clip.begun, length.is_some());
+            if let Some(length) = length
+                && self.part_from.is_empty()
+                && self.part_to.is_empty()
+            {
+                self.part_from = write_time(0.0);
+                self.part_to = write_time(length);
+            }
+            if begin && let Some(length) = length {
+                // The times may have been typed before the video was found.
+                let (from, _) = self.times(length);
+                if let Some(clip) = &self.clip {
+                    clip.show(from);
+                }
+            }
+        }
+    }
+
+    fn add_links(&mut self, audio: bool) {
+        let part = match self.part.then(|| self.chosen_part()) {
             Some(Err(problem)) => {
                 self.link_problem = problem.into();
                 return;
             }
-            Some(Ok(part)) => Some(part),
+            Some(Ok(part)) => part,
             None => None,
         };
         match parse_links(&self.links) {
@@ -725,6 +812,8 @@ impl App {
                 self.part = false;
                 self.part_from.clear();
                 self.part_to.clear();
+                self.clip = None;
+                self.clip_link = None;
                 self.links.clear();
                 self.link_problem.clear();
                 self.tab = Tab::Downloads;
@@ -984,34 +1073,120 @@ impl App {
             t("For when you want one scene or song instead of the whole video."),
             &mut self.part,
         );
+        self.update_clip(ui.ctx());
         if self.part {
-            // As high as the boxes, so the words are level with them.
-            let row = vec2(ui.available_width(), 37.0);
-            ui.allocate_ui_with_layout(row, Layout::left_to_right(Align::Center), |ui| {
-                for (label, text, example) in [
-                    (t("From"), &mut self.part_from, "1:30"),
-                    (t("To"), &mut self.part_to, "2:45"),
-                ] {
+            self.part_chooser(ui);
+        }
+        if before != (self.part, self.part_from.clone(), self.part_to.clone()) {
+            self.link_problem.clear();
+        }
+    }
+
+    fn part_chooser(&mut self, ui: &mut Ui) {
+        let before = (self.part_from.clone(), self.part_to.clone());
+        let lookup = self.clip.as_ref().map(Clip::lookup);
+        let length = self.clip.as_ref().and_then(Clip::duration);
+        match lookup {
+            Some(Lookup::Found(_)) => {}
+            Some(Lookup::Looking) => {
+                hint(ui, t("Looking up the link…"));
+                look::progress(ui, None);
+            }
+            Some(Lookup::Failed(problem)) => {
+                hint(
+                    ui,
+                    t("There's no preview for this link, but you can still type the times."),
+                );
+                if !problem.is_empty() {
+                    hint(ui, &problem);
+                }
+                if ui.button(t("Try again")).clicked() {
+                    self.clip = None;
+                }
+            }
+            None if self.links.split_whitespace().nth(1).is_some() => hint(
+                ui,
+                t("With several links, the same times are used for each of them."),
+            ),
+            None => hint(ui, t("Add a link above to see the video here.")),
+        }
+
+        if let Some(length) = length {
+            let old = self.times(length);
+            let mut range = old;
+            let clip = self.clip.as_mut().expect("its length is known");
+            if clip.has_pictures() {
+                preview(ui, clip);
+            }
+            ui.horizontal(|ui| {
+                if clip.playing().is_some() {
+                    if ui.button(t("Stop")).clicked() {
+                        clip.stop();
+                    }
+                } else if ui.button(t("Play this part")).clicked() {
+                    clip.play(old.0, old.1);
+                }
+                ui.weak(download::duration((old.1 - old.0).round() as u64));
+            });
+            let names = [
+                t("The part to save"),
+                t("Start of the part"),
+                t("End of the part"),
+            ];
+            look::range_bar(ui, names, &mut range, length, &clip.strip, clip.playing());
+            if range.0 != old.0 {
+                self.part_from = write_time(range.0);
+            }
+            if range.1 != old.1 {
+                self.part_to = write_time(range.1);
+            }
+            hint(
+                ui,
+                t("Drag the ends to choose what to save, or drag the middle to move it."),
+            );
+        }
+
+        ui.horizontal_wrapped(|ui| {
+            for (label, text, example) in [
+                (t("From"), &mut self.part_from, "1:30"),
+                (t("To"), &mut self.part_to, "2:45"),
+            ] {
+                // As high as the box, so the word is level with it.
+                let row = vec2(look::button_width(ui, label) + 100.0, 37.0);
+                ui.allocate_ui_with_layout(row, Layout::left_to_right(Align::Center), |ui| {
                     let label = ui.label(label);
                     ui.add(
                         TextEdit::singleline(text)
                             .hint_text(example)
-                            .desired_width(90.0)
+                            .desired_width(80.0)
                             .margin(8),
                     )
                     .labelled_by(label.id);
                     ui.add_space(8.0);
-                }
-            });
+                });
+            }
+        });
+        if length.is_none() {
             hint(
                 ui,
-                t(
-                    "Leave one empty to save from the start or to the end. Parts are saved without subtitles, and sponsors aren't cut out.",
-                ),
+                t("Leave one empty to save from the start or to the end."),
             );
         }
-        if before != (self.part, self.part_from.clone(), self.part_to.clone()) {
-            self.link_problem.clear();
+        hint(
+            ui,
+            t("Parts are saved without subtitles, and sponsors aren't cut out."),
+        );
+
+        if let (Some(length), Some(clip)) = (length, &mut self.clip)
+            && before != (self.part_from.clone(), self.part_to.clone())
+        {
+            // Shows the end that was moved. What was playing isn't the part any more.
+            clip.stop();
+            let moved_end = before.0 == self.part_from;
+            let (from, to) = self.times(length);
+            if let Some(clip) = &self.clip {
+                clip.show(if moved_end { to } else { from });
+            }
         }
     }
 
@@ -1878,6 +2053,12 @@ impl App {
 
 impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        if !matches!(self.tab, Tab::Video | Tab::Audio)
+            && let Some(clip) = &mut self.clip
+        {
+            // Nobody expects to hear a video they can't see.
+            clip.stop();
+        }
         self.start_updates(ctx);
         self.start_waiting_jobs(ctx);
         let busy = self.active_jobs() > 0;
@@ -1905,6 +2086,7 @@ impl eframe::App for App {
 
     fn on_exit(&mut self) {
         tools::stop();
+        self.clip = None;
         for job in &self.jobs {
             job.cancel();
         }
@@ -2007,6 +2189,26 @@ fn job_row(ui: &mut Ui, job: &Job) -> Option<Action> {
         });
     }
     action
+}
+
+/// The moment being played or chosen. Black until its first picture arrives.
+fn preview(ui: &mut Ui, clip: &Clip) {
+    let [w, h] = clip::PICTURE.map(|side| side as f32);
+    let width = ui.available_width().min(w);
+    let place = vec2(ui.available_width(), width * h / w);
+    let (rect, response) = ui.allocate_exact_size(place, Sense::hover());
+    let rect = Rect::from_center_size(rect.center(), vec2(width, place.y));
+    response.widget_info(|| WidgetInfo::labeled(Role::Image, true, t("The part to save")));
+    match &clip.picture {
+        Some(picture) => {
+            Image::new(picture).corner_radius(8).paint_at(ui, rect);
+        }
+        None => {
+            ui.painter().rect_filled(rect, 8, clip::NO_PICTURE);
+            let middle = Rect::from_center_size(rect.center(), vec2(32.0, 32.0));
+            Spinner::new().paint_at(ui, middle);
+        }
+    }
 }
 
 fn page_title(ui: &mut Ui, title: &str, explanation: &str) {
@@ -2148,6 +2350,87 @@ mod tests {
         let app = ui.state();
         assert_eq!(app.jobs[0].request.part, Part::parse("1:30", "2:45").ok());
         assert!(!app.part && app.part_from.is_empty() && app.part_to.is_empty());
+    }
+
+    #[test]
+    fn a_part_is_chosen_on_the_bar() {
+        let mut ui = harness(Settings::default(), Memory::default());
+        ui.state_mut().links = "https://example.com/a".into();
+        ui.state_mut().part = true;
+        ui.run();
+        // Without the tools nothing is looked up.
+        assert!(ui.state().clip.is_none());
+        ui.state_mut().clip = Some(Clip::example(200.0));
+        ui.run();
+        let times = |ui: &Harness<'_, App>| {
+            let app = ui.state();
+            (app.part_from.clone(), app.part_to.clone())
+        };
+        assert_eq!(times(&ui), ("0:00".into(), "3:20".into()));
+        assert_eq!(ui.state().chosen_part(), Ok(None), "all of it is no part");
+
+        let drag = |ui: &mut Harness<'_, App>, from: egui::Pos2, to: egui::Pos2| {
+            ui.event(Event::PointerMoved(from));
+            ui.run();
+            for (at, pressed) in [(from, true), (to, false)] {
+                ui.event(Event::PointerMoved(at));
+                ui.run();
+                ui.event(Event::PointerButton {
+                    pos: at,
+                    button: egui::PointerButton::Primary,
+                    pressed,
+                    modifiers: egui::Modifiers::default(),
+                });
+                ui.run();
+            }
+        };
+        let place = |ui: &Harness<'_, App>, name: &str| ui.get_by_label(name).rect();
+        let bar = place(&ui, "The part to save").shrink2(vec2(12.0, 0.0));
+        let at = |share: f32| egui::pos2(bar.left() + bar.width() * share, bar.center().y);
+
+        let start = place(&ui, "Start of the part").center();
+        drag(&mut ui, start, at(0.25) - vec2(6.0, 0.0));
+        let end = place(&ui, "End of the part").center();
+        drag(&mut ui, end, at(0.5) + vec2(6.0, 0.0));
+        let near = |ui: &Harness<'_, App>, from: f64, to: f64| {
+            let range = ui.state().times(200.0);
+            let near = |a: f64, b: f64| (a - b).abs() < 1.0;
+            assert!(near(range.0, from) && near(range.1, to), "{range:?}");
+        };
+        near(&ui, 50.0, 100.0);
+        // The middle moves all of it, but not past the end.
+        drag(&mut ui, at(0.375), at(0.625));
+        near(&ui, 100.0, 150.0);
+        drag(&mut ui, at(0.625), at(1.0));
+        near(&ui, 150.0, 200.0);
+        // Outside the part, the nearest end comes to the pointer.
+        drag(&mut ui, at(0.1), at(0.2));
+        near(&ui, 40.0, 200.0);
+        let part = ui.state().chosen_part().unwrap().unwrap();
+        let from = ui.state().part_from.clone();
+        assert_eq!(part, Part::parse(&from, "").unwrap(), "up to the very end");
+        // The start can't pass the end.
+        ui.state_mut().part_to = "1:00".into();
+        ui.run();
+        let start = place(&ui, "Start of the part").center();
+        drag(&mut ui, start, at(0.9));
+        near(&ui, 59.5, 60.0);
+
+        // Typing moves the bar, and nonsense is left for the Download button to explain.
+        ui.state_mut().part_from = "x".into();
+        ui.run();
+        assert!(ui.state().chosen_part().is_err());
+
+        ui.state_mut().clip = Some(Clip::failed("This video is private."));
+        ui.run();
+        ui.get_by_label("This video is private.");
+        // Another link has its own times.
+        ui.state_mut().links = "https://example.com/b".into();
+        ui.run();
+        assert!(ui.state().clip.is_none() && ui.state().part_from.is_empty());
+        ui.state_mut().links += " https://example.com/c";
+        ui.run();
+        ui.get_by_label_contains("With several links");
     }
 
     #[test]

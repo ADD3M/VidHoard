@@ -230,7 +230,7 @@ impl Part {
 }
 
 /// "1:02:03", "1:30", "90" or "1:30.5", in seconds.
-fn parse_time(text: &str) -> Option<f64> {
+pub fn parse_time(text: &str) -> Option<f64> {
     let parts: Vec<&str> = text.split(':').map(str::trim).collect();
     if parts.len() > 3 {
         return None;
@@ -252,6 +252,21 @@ fn parse_time(text: &str) -> Option<f64> {
         seconds = seconds * 60.0 + number;
     }
     Some(seconds)
+}
+
+/// The other way round, for the boxes: "1:30", "1:02:03" or "0:05.5".
+pub fn write_time(seconds: f64) -> String {
+    let tenths = (seconds * 10.0).round() as u64;
+    let (whole, tenth) = (tenths / 10, tenths % 10);
+    let (h, m, s) = (whole / 3600, whole / 60 % 60, whole % 60);
+    let mut text = match h {
+        0 => format!("{m}:{s:02}"),
+        h => format!("{h}:{m:02}:{s:02}"),
+    };
+    if tenth > 0 {
+        text += &format!(".{tenth}");
+    }
+    text
 }
 
 /// One link and how to download it.
@@ -487,20 +502,26 @@ fn arguments(request: &Request, has_mutagen: bool, records: Option<&Path>) -> Ve
             }
         }
     }
-    // One option per line: its name, then everything after the first space as its value.
-    for line in s.extra_options.lines().map(str::trim) {
-        if line.starts_with('-') {
-            match line.split_once(char::is_whitespace) {
-                Some((option, value)) => add(&[option, value.trim_start()]),
-                None => add(&[line]),
-            }
-        }
+    for option in extra_options(&s.extra_options) {
+        add(&[&option]);
     }
     // After the user's own options, so none of them can take the app's name out of file names.
     add(&[&format!("--output={name}")]);
     // Everything after "--" is a link, even if it starts with a dash.
     add(&["--", url]);
     args
+}
+
+/// One option per line: its name, then everything after the first space as its value.
+pub fn extra_options(text: &str) -> Vec<String> {
+    let lines = text.lines().map(str::trim);
+    lines
+        .filter(|line| line.starts_with('-'))
+        .flat_map(|line| match line.split_once(char::is_whitespace) {
+            Some((option, value)) => vec![option.to_owned(), value.trim_start().to_owned()],
+            None => vec![line.to_owned()],
+        })
+        .collect()
 }
 
 /// Splits pasted text into web links. The error is the first piece that isn't one.
@@ -725,7 +746,7 @@ pub fn size(bytes: f64) -> String {
     }
 }
 
-fn duration(seconds: u64) -> String {
+pub fn duration(seconds: u64) -> String {
     let (h, m, s) = (seconds / 3600, seconds / 60 % 60, seconds % 60);
     let words = match (h, m) {
         (0, 0) => t("{s} sec"),
@@ -739,7 +760,7 @@ fn duration(seconds: u64) -> String {
 }
 
 /// Turns yt-dlp's error into something a person can act on.
-fn explain(error: &str) -> String {
+pub fn explain(error: &str) -> String {
     let has = |needles: &[&str]| {
         let error = error.to_lowercase();
         needles.iter().any(|n| error.contains(n))
@@ -1155,6 +1176,17 @@ mod tests {
             ("", "0"),
         ] {
             assert!(Part::parse(from, to).is_err(), "{from} to {to}");
+        }
+
+        for (seconds, text) in [
+            (0.0, "0:00"),
+            (5.5, "0:05.5"),
+            (90.0, "1:30"),
+            (3723.0, "1:02:03"),
+            (59.99, "1:00"),
+        ] {
+            assert_eq!(write_time(seconds), text);
+            assert!((parse_time(text).unwrap() - seconds).abs() < 0.05);
         }
 
         let settings = Settings {

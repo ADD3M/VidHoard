@@ -3,9 +3,9 @@
 use std::sync::Arc;
 
 use eframe::egui::{
-    self, Align, Button, Color32, ComboBox, CornerRadius, CursorIcon, FontData, FontDefinitions,
-    FontFamily, FontId, Frame, Layout, Response, RichText, Role, Sense, Stroke, TextStyle, Theme,
-    Ui, WidgetInfo, pos2, vec2,
+    self, Align, Button, Color32, ComboBox, CornerRadius, CursorIcon, EventFilter, FontData,
+    FontDefinitions, FontFamily, FontId, Frame, Key, Layout, Rect, Response, RichText, Role, Sense,
+    Stroke, TextStyle, TextureHandle, Theme, Ui, WidgetInfo, pos2, vec2,
 };
 
 #[derive(Clone, Copy)]
@@ -332,6 +332,169 @@ pub fn switch(ui: &mut Ui, title: &str, explanation: &str, on: &mut bool) {
         ui.painter()
             .circle_filled(pos2(x, rect.center().y), 8.0, knob);
     });
+}
+
+#[derive(Clone, Copy)]
+enum Hold {
+    Start,
+    End,
+    /// How far into the part, in seconds.
+    Middle(f64),
+}
+
+/// A bar for choosing a part of something `length` long. The ends can be dragged, and so can the
+/// middle, which moves the whole part. `names` are those of the bar, its start and its end.
+pub fn range_bar(
+    ui: &mut Ui,
+    names: [&str; 3],
+    range: &mut (f64, f64),
+    length: f64,
+    pictures: &[Option<TextureHandle>],
+    playing: Option<f64>,
+) {
+    const HANDLE: f32 = 12.0;
+    // Tenths of a second would only flicker by on a long video.
+    let step = if length <= 600.0 { 0.1 } else { 1.0 };
+    let shortest = 0.5_f64.max(step).min(length);
+    let round = |time: f64| (time / step).round() * step;
+
+    let size = vec2(ui.available_width(), 52.0);
+    let (rect, bar) = ui.allocate_exact_size(size, Sense::click_and_drag());
+    bar.widget_info(|| WidgetInfo::labeled(Role::Group, true, names[0]));
+    // The handles are next to the part, not on it, so they never cover each other.
+    let track = rect.shrink2(vec2(HANDLE, 0.0));
+    let to_x = |time: f64| track.left() + track.width() * (time / length).clamp(0.0, 1.0) as f32;
+    let to_time = |x: f32| f64::from((x - track.left()) / track.width()) * length;
+    let handles = |range: &(f64, f64)| {
+        let (left, right) = (to_x(range.0), to_x(range.1));
+        let start = Rect::from_x_y_ranges(left - HANDLE..=left, rect.y_range());
+        let end = Rect::from_x_y_ranges(right..=right + HANDLE, rect.y_range());
+        [start, end]
+    };
+
+    if let Some(pointer) = bar.interact_pointer_pos() {
+        let time = to_time(pointer.x);
+        // What was taken hold of when the button went down: outside the part it's the nearest
+        // end, which comes to the pointer, and inside it's the whole part.
+        let hold = if ui.input(|i| i.pointer.primary_pressed()) {
+            let hold = match time {
+                time if time < range.0 => Hold::Start,
+                time if time > range.1 => Hold::End,
+                time => Hold::Middle(time - range.0),
+            };
+            ui.data_mut(|data| data.insert_temp(bar.id, hold));
+            Some(hold)
+        } else {
+            ui.data(|data| data.get_temp(bar.id))
+        };
+        match hold {
+            Some(Hold::Start) => range.0 = round(time).min(range.1 - shortest).max(0.0),
+            Some(Hold::End) => range.1 = round(time).max(range.0 + shortest).min(length),
+            Some(Hold::Middle(offset)) => {
+                let part = range.1 - range.0;
+                let start = round((time - offset).clamp(0.0, length - part));
+                *range = (start, (start + part).min(length));
+            }
+            None => {}
+        }
+    }
+
+    let mut drawn = handles(range);
+    for (index, handle) in drawn.iter_mut().enumerate() {
+        let id = bar.id.with(index);
+        let response = ui
+            .interact(handle.expand2(vec2(3.0, 0.0)), id, Sense::click_and_drag())
+            .on_hover_cursor(CursorIcon::ResizeHorizontal);
+        let mut change = 0.0;
+        if response.clicked() || response.drag_started() {
+            response.request_focus();
+        }
+        if response.has_focus() {
+            let arrows = EventFilter {
+                horizontal_arrows: true,
+                ..EventFilter::default()
+            };
+            ui.memory_mut(|memory| memory.set_focus_lock_filter(id, arrows));
+            change += ui.input(|i| {
+                i.num_presses(Key::ArrowRight) as f64 - i.num_presses(Key::ArrowLeft) as f64
+            });
+        }
+        let end = if index == 0 {
+            &mut range.0
+        } else {
+            &mut range.1
+        };
+        let mut time = *end + change;
+        if response.dragged()
+            && let Some(pointer) = response.interact_pointer_pos()
+        {
+            let middle = if index == 0 { HANDLE } else { -HANDLE } / 2.0;
+            time = round(to_time(pointer.x + middle));
+        }
+        if time != *end {
+            if index == 0 {
+                range.0 = time.min(range.1 - shortest).max(0.0);
+            } else {
+                range.1 = time.max(range.0 + shortest).min(length);
+            }
+        }
+        let value = if index == 0 { range.0 } else { range.1 };
+        response.widget_info(|| WidgetInfo::slider(true, value, names[index + 1]));
+        if response.has_focus() || response.hovered() || response.dragged() {
+            *handle = handle.expand2(vec2(0.0, 3.0));
+        }
+    }
+    let wide = drawn.map(|handle| handle.height() > rect.height());
+    drawn = handles(range);
+    for (handle, wide) in drawn.iter_mut().zip(wide) {
+        if wide {
+            *handle = handle.expand2(vec2(0.0, 3.0));
+        }
+    }
+
+    let p = palette(ui);
+    let painter = ui.painter();
+    painter.rect_filled(track, 4, p.control);
+    let width = track.width() / pictures.len().max(1) as f32;
+    for (index, picture) in pictures.iter().enumerate() {
+        if let Some(picture) = picture {
+            let left = track.left() + width * index as f32;
+            let place = Rect::from_min_size(pos2(left, track.top()), vec2(width, track.height()));
+            // Cuts off the sides or the top and bottom, instead of squeezing the picture.
+            let [w, h] = picture.resolution().map(|side| side as f32);
+            let shape = (place.width() / place.height()) / (w / h);
+            let shown = vec2(shape.min(1.0), (1.0 / shape).min(1.0));
+            let uv = Rect::from_center_size(pos2(0.5, 0.5), shown);
+            painter.image(picture.id(), place, uv, Color32::WHITE);
+        }
+    }
+    let [start, end] = drawn;
+    let part = Rect::from_x_y_ranges(start.right()..=end.left(), rect.y_range());
+    let dim = p.background.gamma_multiply(0.72);
+    for outside in [
+        track.with_max_x(part.left()),
+        track.with_min_x(part.right()),
+    ] {
+        painter.rect_filled(outside.expand2(vec2(0.5, 0.0)), 0, dim);
+    }
+    if pictures.iter().all(Option::is_none) {
+        painter.rect_filled(part, 0, p.accent.gamma_multiply(0.35));
+    }
+    painter.hline(part.x_range(), part.top() + 1.0, Stroke::new(2.0, p.accent));
+    painter.hline(
+        part.x_range(),
+        part.bottom() - 1.0,
+        Stroke::new(2.0, p.accent),
+    );
+    for handle in [start, end] {
+        painter.rect_filled(handle, 4, p.accent);
+        let grip = handle.center().y - 8.0..=handle.center().y + 8.0;
+        painter.vline(handle.center().x, grip, Stroke::new(2.0, p.on_accent));
+    }
+    if let Some(time) = playing {
+        let line = Stroke::new(3.0, p.text);
+        painter.vline(to_x(time), rect.y_range(), line);
+    }
 }
 
 /// A thin progress bar. With no known fraction, a block slides along to show it's still working.

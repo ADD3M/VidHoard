@@ -43,6 +43,7 @@ CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=<wine script> cargo test --target x86_
 - `src/download.rs`: everything about yt-dlp. `Settings`, building arguments, running the process, parsing its output, explaining errors. It draws nothing.
 - `src/tools.rs`: fetches yt-dlp, FFmpeg and Deno, and finds the newest version of anything on GitHub. It draws nothing.
 - `src/github.rs`: the app's own GitHub page: replacing the app with a newer version, and problem reports. It draws nothing.
+- `src/clip.rs`: looks at a video before it's downloaded, for the "Save only a part" bar: its length, pictures and playing the part. It draws nothing. The bar itself is `look::range_bar`.
 - `src/one_window.rs`: keeps the app from being open twice, with a locked file in `%LOCALAPPDATA%\VidHoard`. A second start brings the first window to the front, which it finds by title and winit's window class.
 - `src/look.rs`: palette, fonts, window icon and reusable widgets. It knows nothing about downloads.
 - `src/languages.rs` and `src/languages.txt`: the app's own language. `t("English phrase")` looks up the translation.
@@ -117,6 +118,19 @@ The settings are in `%APPDATA%\VidHoard\data\app.ron`:
 4. Tools the app fetched are fetched again. Any other yt-dlp gets `yt-dlp -U`.
 5. The app downloads `VidHoard.exe` to `%LOCALAPPDATA%\VidHoard\update.part` and checks it against `VidHoard.exe.sha256`. It then copies it next to itself as `.new`, renames itself to `.old` and puts the new one in its place, because Windows lets a running program be renamed but not overwritten. The next start deletes `.old`.
 6. "Do it now" sets `REOPEN` and closes. `main` opens the new version only after `run_native` returns, when everything has been saved.
+
+### The bar for choosing a part
+
+1. `App::update_clip` opens a `Clip` once there is exactly one link that hasn't changed for 0.6 seconds. Another link closes it and clears the times.
+2. `clip::look_up` asks yt-dlp for the length and the addresses of a small version (360p). FFmpeg reads those directly, with the headers yt-dlp gives.
+3. One thread takes the pictures: 8 along the bar, but moments the user asks for go first.
+4. `Player` runs one FFmpeg for the pictures and one for the sound, which goes through `rodio`. The number of samples heard is the clock, and the pictures follow it. Without a sound device, the time on the wall is the clock.
+
+- The boxes with the times are the truth. The bar reads and writes them, so typing and dragging always agree.
+- A bar covering the whole video downloads it normally, and one that reaches the end has no end time, because sites round the length.
+- If there's no preview, the times can still be typed. The bar also works without pictures.
+- `Clip` holds running programs, so it's dropped before the tools are updated, and playing stops on other tabs.
+- `pictures_and_playing_match_the_video` is an ignored test that needs FFmpeg but no internet.
 
 ### Languages
 
@@ -195,6 +209,7 @@ The settings, the default folders and the lists of earlier downloads come from W
 
 ## Known gaps
 
+- The preview was never tested against YouTube, and it doesn't use a proxy from the extra options or cookies when reading the video itself.
 - The whole path from one released version to the next has never run, because 1.2.0 is the first that can update itself.
 - Never tested against real sites: saving a part, skipping earlier downloads, browser sign-in (`--cookies-from-browser`), playlists beyond their first video, dubbed sound that really exists, and first starts behind a company proxy.
 - For a pip install of yt-dlp, the Update button only prints instructions.
