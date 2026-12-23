@@ -13,6 +13,7 @@ eframe = { version = "0.38.1", features = ["persistence"] }
 rfd = "0.18.0"
 serde = { version = "1.0.230", features = ["derive"] }
 sys-locale = "0.3"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 egui_kittest = { version = "0.38.1", features = ["eframe"] }

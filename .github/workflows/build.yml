@@ -58,6 +58,21 @@ jobs:
           path: *saved
           key: ${{ steps.saved.outputs.cache-primary-key }}
 
+      # Opens the real window, and checks that a second start gives way to the first.
+      - name: Open the app
+        continue-on-error: ${{ github.ref_type == 'tag' }}
+        run: |
+          $first = Start-Process ./VidHoard.exe -PassThru
+          foreach ($i in 1..30) { Start-Sleep 1; $first.Refresh(); if ($first.HasExited -or $first.MainWindowHandle -ne 0) { break } }
+          if ($first.HasExited -or $first.MainWindowHandle -eq 0) { throw "The app didn't open a window" }
+          $second = Start-Process ./VidHoard.exe -PassThru
+          if (-not $second.WaitForExit(15000)) { throw "The app can be open twice" }
+          $first.Refresh()
+          if ($first.HasExited) { throw "The first window closed" }
+          $first.CloseMainWindow() | Out-Null
+          if (-not $first.WaitForExit(15000)) { throw "The app didn't close" }
+          if (-not (Test-Path "$env:APPDATA/VidHoard/data/app.ron")) { throw "Nothing was saved" }
+
       # Really fetches the tools, and replaces a running program the way the app updates itself.
       # It doesn't stop a release, because a site being down for a moment says nothing about the app.
       - name: Test with the internet

@@ -43,6 +43,7 @@ CARGO_TARGET_X86_64_PC_WINDOWS_GNU_RUNNER=<wine script> cargo test --target x86_
 - `src/download.rs`: everything about yt-dlp. `Settings`, building arguments, running the process, parsing its output, explaining errors. It draws nothing.
 - `src/tools.rs`: fetches yt-dlp, FFmpeg and Deno, and finds the newest version of anything on GitHub. It draws nothing.
 - `src/github.rs`: the app's own GitHub page: replacing the app with a newer version, and problem reports. It draws nothing.
+- `src/one_window.rs`: keeps the app from being open twice, with a locked file in `%LOCALAPPDATA%\VidHoard`. A second start brings the first window to the front, which it finds by title and winit's window class.
 - `src/look.rs`: palette, fonts, window icon and reusable widgets. It knows nothing about downloads.
 - `src/languages.rs` and `src/languages.txt`: the app's own language. `t("English phrase")` looks up the translation.
 - `src/main.rs`: `App`, the four tabs, the five settings sections, the queue, and the tables of choices shown in pickers.

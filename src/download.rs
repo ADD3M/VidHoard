@@ -807,6 +807,8 @@ fn explain(error: &str) -> String {
         "http error 403",
         "requested format is not available",
         "unable to extract",
+        // What's left when FFmpeg can't get a part of a video.
+        "ffmpeg exited with code",
     ]) {
         t(
             "The site refused the download. yt-dlp may be out of date: update it in Settings, then try again.",
@@ -1288,6 +1290,7 @@ mod tests {
 
     #[test]
     fn failures_are_explained() {
+        assert!(explain("ERROR: ffmpeg exited with code 8").starts_with("The site refused"));
         let mut s = State::default();
         s.errors.push(
             "ERROR: [youtube] x: Private video. Sign in if you've been granted access".into(),

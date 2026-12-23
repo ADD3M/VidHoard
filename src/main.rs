@@ -5,6 +5,7 @@ mod download;
 mod github;
 mod languages;
 mod look;
+mod one_window;
 mod tools;
 
 use std::{
@@ -198,6 +199,10 @@ fn words_in_tables() -> impl Iterator<Item = &'static str> {
 
 fn main() -> eframe::Result {
     tools::add_to_path();
+    let Some(only_window) = one_window::claim(&tools::app_folder()) else {
+        // VidHoard was open already and is in front now.
+        return Ok(());
+    };
     let exe = std::env::current_exe().unwrap_or_default();
     github::clean_up(exe.clone());
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
@@ -234,6 +239,7 @@ fn main() -> eframe::Result {
     );
     // Only now has everything been saved, so the new version can read it.
     if github::REOPEN.load(Ordering::Relaxed) {
+        drop(only_window);
         let _ = Command::new(exe).spawn();
     }
     result
@@ -396,6 +402,19 @@ impl Updates {
         Ok(found)
     }
 
+    /// Keeps what a check found, except what was updated while it was still looking.
+    fn keep(&mut self, mut found: Vec<(&'static str, String)>, tools: &Tools) {
+        found.retain(|(program, newest)| {
+            let tool = match *program {
+                "yt-dlp" => &tools.ytdlp,
+                "deno" => &tools.deno,
+                _ => return true,
+            };
+            !matches!(tool, Tool::Found(version) if !tools::is_newer(newest, version))
+        });
+        self.found = found;
+    }
+
     fn names(&self) -> Vec<String> {
         let name = |(program, version): &(&str, String)| format!("{program} {version}");
         self.found.iter().map(name).collect()
@@ -538,7 +557,8 @@ impl App {
             if let Some(updates) = updates
                 && let Ok(newer) = Updates::find(&found)
             {
-                updates.lock().unwrap().found = newer;
+                let now = tools.lock().unwrap().clone();
+                updates.lock().unwrap().keep(newer, &now);
                 ctx.request_repaint();
             }
         });
@@ -555,8 +575,9 @@ impl App {
             updates.problem.clear();
         }
         thread::spawn(move || {
-            let tools = tools.lock().unwrap().clone();
-            let found = Updates::find(&tools);
+            let before = tools.lock().unwrap().clone();
+            let found = Updates::find(&before);
+            let now = tools.lock().unwrap().clone();
             let mut updates = updates.lock().unwrap();
             updates.checking = false;
             updates.result = match &found {
@@ -566,7 +587,7 @@ impl App {
             }
             .into();
             if let Ok(newer) = found {
-                updates.found = newer;
+                updates.keep(newer, &now);
             }
             ctx.request_repaint();
         });
@@ -2207,6 +2228,23 @@ mod tests {
         click(&mut ui, "Download it again");
         assert_eq!(statuses(&ui)[3], Waiting);
         assert!(ui.state().jobs[3].request.again);
+    }
+
+    #[test]
+    fn late_checks_do_not_offer_what_was_just_updated() {
+        let tools = Tools {
+            ytdlp: Tool::Found("2026.12.12".into()),
+            deno: Tool::Found("2.5.0".into()),
+            ..Tools::default()
+        };
+        let mut updates = Updates::default();
+        let found = [
+            (APP_NAME, "9.0.0"),
+            ("yt-dlp", "2026.12.12"),
+            ("deno", "2.6.0"),
+        ];
+        updates.keep(found.map(|(p, v)| (p, v.to_owned())).to_vec(), &tools);
+        assert_eq!(updates.names(), ["VidHoard 9.0.0", "deno 2.6.0"]);
     }
 
     #[test]
