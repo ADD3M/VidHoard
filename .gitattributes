@@ -1,0 +1,4 @@
+# The translation test needs these line endings, also on GitHub's Windows machines.
+* text=auto eol=lf
+*.png binary
+*.ico binary

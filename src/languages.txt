@@ -1,0 +1,2337 @@
+# Every phrase in the app, followed by its translations.
+# Corrections are welcome: change the text after the language code.
+# Keep words in {curly brackets} exactly as they are, because the app fills them in.
+
+# -- Tabs and pages --
+
+Video
+de: Video
+es: Vídeo
+fr: Vidéo
+it: Video
+pt: Vídeo
+ru: Видео
+ja: 動画
+zh: 视频
+
+Audio
+de: Audio
+es: Audio
+fr: Audio
+it: Audio
+pt: Áudio
+ru: Аудио
+ja: 音声
+zh: 音频
+
+Downloads
+de: Downloads
+es: Descargas
+fr: Téléchargements
+it: Download
+pt: Downloads
+ru: Загрузки
+ja: ダウンロード
+zh: 下载
+
+Settings
+de: Einstellungen
+es: Ajustes
+fr: Réglages
+it: Impostazioni
+pt: Configurações
+ru: Настройки
+ja: 設定
+zh: 设置
+
+General
+de: Allgemein
+es: General
+fr: Général
+it: Generali
+pt: Geral
+ru: Общие
+ja: 一般
+zh: 常规
+
+Languages
+de: Sprachen
+es: Idiomas
+fr: Langues
+it: Lingue
+pt: Idiomas
+ru: Языки
+ja: 言語
+zh: 语言
+
+Appearance
+de: Darstellung
+es: Apariencia
+fr: Apparence
+it: Aspetto
+pt: Aparência
+ru: Внешний вид
+ja: 外観
+zh: 外观
+
+Advanced
+de: Erweitert
+es: Avanzado
+fr: Avancé
+it: Avanzate
+pt: Avançado
+ru: Дополнительно
+ja: 詳細
+zh: 高级
+
+Download video
+de: Video herunterladen
+es: Descargar vídeo
+fr: Télécharger une vidéo
+it: Scarica video
+pt: Baixar vídeo
+ru: Скачать видео
+ja: 動画をダウンロード
+zh: 下载视频
+
+Paste a link, choose how you want it, and press Download.
+de: Link einfügen, Optionen wählen und auf „Herunterladen“ klicken.
+es: Pega un enlace, elige cómo lo quieres y pulsa Descargar.
+fr: Collez un lien, choisissez vos options et cliquez sur Télécharger.
+it: Incolla un link, scegli le opzioni e premi Scarica.
+pt: Cole um link, escolha como quer e clique em Baixar.
+ru: Вставьте ссылку, выберите параметры и нажмите «Скачать».
+ja: リンクを貼り付け、設定を選んで「ダウンロードする」を押してください。
+zh: 粘贴链接，选择选项，然后点击“开始下载”。
+
+Download audio
+de: Audio herunterladen
+es: Descargar audio
+fr: Télécharger l'audio
+it: Scarica audio
+pt: Baixar áudio
+ru: Скачать аудио
+ja: 音声をダウンロード
+zh: 下载音频
+
+Get just the sound: music, podcasts, talks and more.
+de: Nur den Ton: Musik, Podcasts, Vorträge und mehr.
+es: Solo el sonido: música, pódcasts, charlas y más.
+fr: Uniquement le son : musique, podcasts, conférences et plus.
+it: Solo l'audio: musica, podcast, conferenze e altro.
+pt: Só o som: músicas, podcasts, palestras e mais.
+ru: Только звук: музыка, подкасты, лекции и другое.
+ja: 音声だけを保存します。音楽、ポッドキャスト、講演などに。
+zh: 只保存声音：音乐、播客、演讲等。
+
+Everything you've added since opening the app.
+de: Alles, was du seit dem Öffnen der App hinzugefügt hast.
+es: Todo lo que has añadido desde que abriste la aplicación.
+fr: Tout ce que vous avez ajouté depuis l'ouverture de l'application.
+it: Tutto ciò che hai aggiunto da quando hai aperto l'app.
+pt: Tudo o que você adicionou desde que abriu o aplicativo.
+ru: Всё, что вы добавили с момента запуска приложения.
+ja: アプリを開いてから追加したものがすべて表示されます。
+zh: 打开应用后添加的所有内容。
+
+Changes are saved automatically and apply to new downloads.
+de: Änderungen werden automatisch gespeichert und gelten für neue Downloads.
+es: Los cambios se guardan solos y se aplican a las descargas nuevas.
+fr: Les changements sont enregistrés automatiquement et s'appliquent aux nouveaux téléchargements.
+it: Le modifiche si salvano da sole e valgono per i nuovi download.
+pt: As alterações são salvas automaticamente e valem para novos downloads.
+ru: Изменения сохраняются автоматически и действуют для новых загрузок.
+ja: 変更は自動的に保存され、次のダウンロードから反映されます。
+zh: 更改会自动保存，并应用于新的下载。
+
+# -- Adding links --
+
+Links
+de: Links
+es: Enlaces
+fr: Liens
+it: Link
+pt: Links
+ru: Ссылки
+ja: リンク
+zh: 链接
+
+One per line. Works with YouTube and many other sites.
+de: Einer pro Zeile. Funktioniert mit YouTube und vielen anderen Seiten.
+es: Uno por línea. Funciona con YouTube y muchos otros sitios.
+fr: Un par ligne. Fonctionne avec YouTube et de nombreux autres sites.
+it: Uno per riga. Funziona con YouTube e molti altri siti.
+pt: Um por linha. Funciona com o YouTube e muitos outros sites.
+ru: По одной в строке. Работает с YouTube и многими другими сайтами.
+ja: 1行に1つ。YouTubeなど多くのサイトに対応しています。
+zh: 每行一个。支持 YouTube 和许多其他网站。
+
+Paste
+de: Einfügen
+es: Pegar
+fr: Coller
+it: Incolla
+pt: Colar
+ru: Вставить
+ja: 貼り付け
+zh: 粘贴
+
+Paste a link first.
+de: Füge zuerst einen Link ein.
+es: Primero pega un enlace.
+fr: Collez d'abord un lien.
+it: Prima incolla un link.
+pt: Cole um link primeiro.
+ru: Сначала вставьте ссылку.
+ja: 先にリンクを貼り付けてください。
+zh: 请先粘贴链接。
+
+“{word}” isn't a web link. Links look like https://www.example.com/…
+de: „{word}“ ist kein Weblink. Links sehen so aus: https://www.example.com/…
+es: «{word}» no es un enlace web. Los enlaces son así: https://www.example.com/…
+fr: « {word} » n'est pas un lien web. Un lien ressemble à https://www.example.com/…
+it: “{word}” non è un link web. I link sono fatti così: https://www.example.com/…
+pt: “{word}” não é um link da web. Os links são assim: https://www.example.com/…
+ru: «{word}» — это не ссылка. Ссылки выглядят так: https://www.example.com/…
+ja: 「{word}」はウェブのリンクではありません。リンクは https://www.example.com/… のような形です。
+zh: “{word}”不是网页链接。链接的格式类似 https://www.example.com/…
+
+Download
+de: Herunterladen
+es: Descargar
+fr: Télécharger
+it: Scarica
+pt: Baixar
+ru: Скачать
+ja: ダウンロードする
+zh: 开始下载
+
+Save to
+de: Speichern in
+es: Guardar en
+fr: Enregistrer dans
+it: Salva in
+pt: Salvar em
+ru: Сохранять в
+ja: 保存先
+zh: 保存到
+
+Change…
+de: Ändern…
+es: Cambiar…
+fr: Modifier…
+it: Cambia…
+pt: Alterar…
+ru: Изменить…
+ja: 変更…
+zh: 更改…
+
+Choose where to save downloads
+de: Speicherort für Downloads wählen
+es: Elige dónde guardar las descargas
+fr: Choisissez où enregistrer les téléchargements
+it: Scegli dove salvare i download
+pt: Escolha onde salvar os downloads
+ru: Выберите, куда сохранять загрузки
+ja: ダウンロードの保存先を選択
+zh: 选择下载内容的保存位置
+
+# -- Video options --
+
+Quality
+de: Qualität
+es: Calidad
+fr: Qualité
+it: Qualità
+pt: Qualidade
+ru: Качество
+ja: 画質・音質
+zh: 质量
+
+Best available
+de: Beste verfügbare
+es: La mejor disponible
+fr: La meilleure disponible
+it: La migliore disponibile
+pt: Melhor disponível
+ru: Лучшее доступное
+ja: 最高画質
+zh: 最佳可用
+
+If a video isn't available in this quality, you get the closest one.
+de: Gibt es ein Video nicht in dieser Qualität, bekommst du die nächstliegende.
+es: Si un vídeo no está disponible en esta calidad, obtienes la más cercana.
+fr: Si une vidéo n'existe pas dans cette qualité, vous obtenez la plus proche.
+it: Se un video non è disponibile in questa qualità, ottieni la più vicina.
+pt: Se um vídeo não estiver disponível nesta qualidade, você recebe a mais próxima.
+ru: Если видео нет в этом качестве, будет выбрано ближайшее.
+ja: この画質がない場合は、最も近い画質になります。
+zh: 如果视频没有这种画质，将使用最接近的画质。
+
+File type
+de: Dateityp
+es: Tipo de archivo
+fr: Type de fichier
+it: Tipo di file
+pt: Tipo de arquivo
+ru: Тип файла
+ja: ファイルの種類
+zh: 文件类型
+
+Keeps the site's best picture and sound. Some phones and TVs can't play it.
+de: Behält das beste Bild und den besten Ton der Seite. Manche Handys und Fernseher können es nicht abspielen.
+es: Conserva la mejor imagen y sonido del sitio. Algunos móviles y televisores no pueden reproducirlo.
+fr: Garde la meilleure image et le meilleur son du site. Certains téléphones et téléviseurs ne peuvent pas le lire.
+it: Mantiene l'immagine e l'audio migliori del sito. Alcuni telefoni e TV non lo riproducono.
+pt: Mantém a melhor imagem e som do site. Alguns celulares e TVs não conseguem reproduzir.
+ru: Сохраняет лучшие изображение и звук сайта. Некоторые телефоны и телевизоры не могут его воспроизвести.
+ja: サイトの最高の映像と音声を保ちます。一部のスマホやテレビでは再生できません。
+zh: 保留网站最好的画面和声音。部分手机和电视无法播放。
+
+Plays on almost every phone, TV and computer.
+de: Läuft auf fast jedem Handy, Fernseher und Computer.
+es: Se reproduce en casi cualquier móvil, televisor y ordenador.
+fr: Se lit sur presque tous les téléphones, téléviseurs et ordinateurs.
+it: Si riproduce su quasi tutti i telefoni, le TV e i computer.
+pt: Funciona em quase todo celular, TV e computador.
+ru: Воспроизводится почти на любом телефоне, телевизоре и компьютере.
+ja: ほとんどのスマホ、テレビ、パソコンで再生できます。
+zh: 几乎可在所有手机、电视和电脑上播放。
+
+Include subtitles
+de: Untertitel hinzufügen
+es: Incluir subtítulos
+fr: Inclure les sous-titres
+it: Includi i sottotitoli
+pt: Incluir legendas
+ru: Добавить субтитры
+ja: 字幕を付ける
+zh: 包含字幕
+
+Adds subtitles you can turn on and off in your player.
+de: Fügt Untertitel hinzu, die du im Player ein- und ausschalten kannst.
+es: Añade subtítulos que puedes activar y desactivar en tu reproductor.
+fr: Ajoute des sous-titres que vous pouvez activer ou non dans votre lecteur.
+it: Aggiunge sottotitoli che puoi attivare e disattivare nel lettore.
+pt: Adiciona legendas que você pode ligar e desligar no player.
+ru: Добавляет субтитры, которые можно включать и выключать в плеере.
+ja: プレーヤーでオン・オフできる字幕を追加します。
+zh: 添加可在播放器中开关的字幕。
+
+None chosen, so no subtitles are added.
+de: Keine ausgewählt, daher werden keine Untertitel hinzugefügt.
+es: No hay ninguno elegido, así que no se añaden subtítulos.
+fr: Aucune choisie, donc aucun sous-titre n'est ajouté.
+it: Nessuna scelta, quindi non vengono aggiunti sottotitoli.
+pt: Nenhum escolhido, então nenhuma legenda é adicionada.
+ru: Ничего не выбрано, поэтому субтитры не добавляются.
+ja: 選択されていないため、字幕は追加されません。
+zh: 未选择语言，因此不会添加字幕。
+
+Subtitle languages
+de: Untertitelsprachen
+es: Idiomas de los subtítulos
+fr: Langues des sous-titres
+it: Lingue dei sottotitoli
+pt: Idiomas das legendas
+ru: Языки субтитров
+ja: 字幕の言語
+zh: 字幕语言
+
+Save subtitles as separate files
+de: Untertitel als eigene Dateien speichern
+es: Guardar los subtítulos en archivos aparte
+fr: Enregistrer les sous-titres dans des fichiers séparés
+it: Salva i sottotitoli in file separati
+pt: Salvar legendas em arquivos separados
+ru: Сохранять субтитры отдельными файлами
+ja: 字幕を別ファイルで保存
+zh: 将字幕保存为单独的文件
+
+Makes .srt files next to the video instead of putting subtitles inside it.
+de: Legt .srt-Dateien neben das Video, statt die Untertitel darin zu speichern.
+es: Crea archivos .srt junto al vídeo en lugar de meter los subtítulos dentro.
+fr: Crée des fichiers .srt à côté de la vidéo au lieu d'y intégrer les sous-titres.
+it: Crea file .srt accanto al video invece di inserire i sottotitoli al suo interno.
+pt: Cria arquivos .srt ao lado do vídeo em vez de colocar as legendas dentro dele.
+ru: Создаёт файлы .srt рядом с видео, а не встраивает субтитры в него.
+ja: 字幕を動画に入れず、動画の隣に .srt ファイルを作ります。
+zh: 在视频旁边生成 .srt 文件，而不是把字幕放进视频里。
+
+Allow automatic captions
+de: Automatische Untertitel erlauben
+es: Permitir subtítulos automáticos
+fr: Autoriser les sous-titres automatiques
+it: Consenti sottotitoli automatici
+pt: Permitir legendas automáticas
+ru: Разрешить автоматические субтитры
+ja: 自動字幕を許可
+zh: 允许自动字幕
+
+Uses computer-made captions when there are no proper subtitles. They can contain mistakes.
+de: Nutzt computererzeugte Untertitel, wenn es keine richtigen gibt. Sie können Fehler enthalten.
+es: Usa subtítulos hechos por ordenador cuando no hay otros. Pueden contener errores.
+fr: Utilise des sous-titres générés par ordinateur s'il n'y en a pas d'autres. Ils peuvent contenir des erreurs.
+it: Usa sottotitoli generati dal computer quando non ce ne sono altri. Possono contenere errori.
+pt: Usa legendas geradas por computador quando não há outras. Elas podem conter erros.
+ru: Использует созданные компьютером субтитры, если обычных нет. В них могут быть ошибки.
+ja: 通常の字幕がない場合に、自動生成の字幕を使います。間違いが含まれることがあります。
+zh: 没有正式字幕时使用自动生成的字幕，其中可能有错误。
+
+Use the video's thumbnail
+de: Vorschaubild des Videos verwenden
+es: Usar la miniatura del vídeo
+fr: Utiliser la miniature de la vidéo
+it: Usa la miniatura del video
+pt: Usar a miniatura do vídeo
+ru: Использовать обложку видео
+ja: 動画のサムネイルを使う
+zh: 使用视频封面
+
+Shows the thumbnail as the file's picture in your folders.
+de: Zeigt das Vorschaubild als Bild der Datei in deinen Ordnern.
+es: Muestra la miniatura como imagen del archivo en tus carpetas.
+fr: Affiche la miniature comme image du fichier dans vos dossiers.
+it: Mostra la miniatura come immagine del file nelle cartelle.
+pt: Mostra a miniatura como imagem do arquivo nas suas pastas.
+ru: Показывает обложку как значок файла в папках.
+ja: フォルダー内でサムネイルをファイルの画像として表示します。
+zh: 在文件夹中将封面显示为文件图片。
+
+Smoothness
+de: Flüssigkeit
+es: Fluidez
+fr: Fluidité
+it: Fluidità
+pt: Fluidez
+ru: Плавность
+ja: なめらかさ
+zh: 流畅度
+
+Smoothest
+de: Am flüssigsten
+es: La más fluida
+fr: La plus fluide
+it: La più fluida
+pt: Mais fluido
+ru: Самое плавное
+ja: 最もなめらか
+zh: 最流畅
+
+Up to 30 per second
+de: Bis zu 30 pro Sekunde
+es: Hasta 30 por segundo
+fr: Jusqu'à 30 par seconde
+it: Fino a 30 al secondo
+pt: Até 30 por segundo
+ru: До 30 кадров в секунду
+ja: 毎秒30コマまで
+zh: 每秒最多 30 帧
+
+Smoother video makes bigger files. This only matters if the site offers both.
+de: Flüssigeres Video braucht mehr Platz. Das zählt nur, wenn die Seite beides anbietet.
+es: Un vídeo más fluido ocupa más. Solo importa si el sitio ofrece ambas opciones.
+fr: Une vidéo plus fluide prend plus de place. Cela ne compte que si le site propose les deux.
+it: Un video più fluido occupa più spazio. Conta solo se il sito offre entrambe le versioni.
+pt: Vídeos mais fluidos geram arquivos maiores. Só importa se o site oferecer as duas opções.
+ru: Чем плавнее видео, тем больше файл. Это важно, только если сайт предлагает оба варианта.
+ja: なめらかな動画ほどファイルが大きくなります。サイトに両方ある場合のみ有効です。
+zh: 越流畅的视频文件越大。仅当网站同时提供两种版本时才有区别。
+
+Compatibility
+de: Kompatibilität
+es: Compatibilidad
+fr: Compatibilité
+it: Compatibilità
+pt: Compatibilidade
+ru: Совместимость
+ja: 互換性
+zh: 兼容性
+
+Works everywhere
+de: Läuft überall
+es: Funciona en todas partes
+fr: Fonctionne partout
+it: Funziona ovunque
+pt: Funciona em tudo
+ru: Работает везде
+ja: どこでも再生できる
+zh: 通用
+
+Smaller files
+de: Kleinere Dateien
+es: Archivos más pequeños
+fr: Fichiers plus petits
+it: File più piccoli
+pt: Arquivos menores
+ru: Файлы меньше
+ja: 小さいファイル
+zh: 文件更小
+
+Same quality in less space, but older phones, TVs and computers may not play it.
+de: Gleiche Qualität bei weniger Platz, aber ältere Handys, Fernseher und Computer spielen es eventuell nicht ab.
+es: La misma calidad en menos espacio, pero los móviles, televisores y ordenadores antiguos quizá no lo reproduzcan.
+fr: Même qualité en moins de place, mais les appareils plus anciens ne pourront peut-être pas la lire.
+it: Stessa qualità in meno spazio, ma telefoni, TV e computer meno recenti potrebbero non riprodurlo.
+pt: Mesma qualidade em menos espaço, mas celulares, TVs e computadores antigos podem não reproduzir.
+ru: То же качество при меньшем размере, но старые телефоны, телевизоры и компьютеры могут его не воспроизвести.
+ja: 同じ画質で容量を節約できますが、古いスマホ、テレビ、パソコンでは再生できないことがあります。
+zh: 画质相同但占用空间更小，较旧的手机、电视和电脑可能无法播放。
+
+The safe choice. Above 1080p, sites often only offer newer formats, so you may get one of those.
+de: Die sichere Wahl. Über 1080p bieten Seiten oft nur neuere Formate an, dann bekommst du eines davon.
+es: La opción segura. Por encima de 1080p, los sitios suelen ofrecer solo formatos nuevos, así que puede que recibas uno de ellos.
+fr: Le choix sûr. Au-delà de 1080p, les sites n'offrent souvent que des formats récents ; vous pourriez en recevoir un.
+it: La scelta sicura. Oltre i 1080p i siti offrono spesso solo formati più recenti, quindi potresti riceverne uno.
+pt: A escolha segura. Acima de 1080p, os sites muitas vezes só oferecem formatos novos, então você pode receber um deles.
+ru: Надёжный выбор. Выше 1080p сайты часто предлагают только новые форматы, поэтому вы можете получить один из них.
+ja: 安全な選択です。1080pを超えると新しい形式しかないことが多く、その場合は新しい形式になります。
+zh: 稳妥的选择。高于 1080p 时，网站通常只提供较新的格式，因此您可能会得到其中一种。
+
+# -- Audio options --
+
+Keep original
+de: Original behalten
+es: Mantener el original
+fr: Garder l'original
+it: Mantieni l'originale
+pt: Manter original
+ru: Оставить оригинал
+ja: 元のまま
+zh: 保留原格式
+
+Plays on everything. The safe choice.
+de: Läuft überall. Die sichere Wahl.
+es: Se reproduce en todo. La opción segura.
+fr: Se lit partout. Le choix sûr.
+it: Si riproduce ovunque. La scelta sicura.
+pt: Toca em tudo. A escolha segura.
+ru: Воспроизводится везде. Надёжный выбор.
+ja: 何でも再生できる、安全な選択です。
+zh: 所有设备都能播放，稳妥的选择。
+
+Good sound in a small file. Great for Apple devices.
+de: Guter Klang in einer kleinen Datei. Ideal für Apple-Geräte.
+es: Buen sonido en un archivo pequeño. Ideal para dispositivos Apple.
+fr: Bon son dans un petit fichier. Idéal pour les appareils Apple.
+it: Buon suono in un file piccolo. Ideale per i dispositivi Apple.
+pt: Bom som em um arquivo pequeno. Ótimo para aparelhos Apple.
+ru: Хороший звук в небольшом файле. Отлично подходит для устройств Apple.
+ja: 小さいファイルで良い音質。Apple製品に最適です。
+zh: 文件小、音质好，非常适合苹果设备。
+
+The best sound for its size, but some older players can't open it.
+de: Der beste Klang für die Größe, aber manche ältere Player können es nicht öffnen.
+es: El mejor sonido para su tamaño, pero algunos reproductores antiguos no pueden abrirlo.
+fr: Le meilleur son pour sa taille, mais certains anciens lecteurs ne peuvent pas l'ouvrir.
+it: Il suono migliore per le sue dimensioni, ma alcuni lettori vecchi non lo aprono.
+pt: O melhor som para o tamanho, mas alguns players antigos não conseguem abrir.
+ru: Лучший звук для своего размера, но некоторые старые плееры его не открывают.
+ja: サイズの割に最高の音質ですが、古いプレーヤーでは開けないことがあります。
+zh: 同等大小下音质最好，但一些旧播放器无法打开。
+
+A big file for editing or archiving. It won't sound better than the original.
+de: Eine große Datei zum Bearbeiten oder Archivieren. Sie klingt nicht besser als das Original.
+es: Un archivo grande para editar o archivar. No sonará mejor que el original.
+fr: Un gros fichier pour le montage ou l'archivage. Le son ne sera pas meilleur que l'original.
+it: Un file grande per modificare o archiviare. Non suonerà meglio dell'originale.
+pt: Um arquivo grande para editar ou arquivar. Não vai soar melhor que o original.
+ru: Большой файл для монтажа или архива. Звучать лучше оригинала он не будет.
+ja: 編集や保管向けの大きなファイルです。元の音より良くなることはありません。
+zh: 适合编辑或存档的大文件，音质不会比原始音频更好。
+
+A very big file for editing software. It can't hold cover art.
+de: Eine sehr große Datei für Bearbeitungsprogramme. Sie kann kein Cover enthalten.
+es: Un archivo muy grande para programas de edición. No puede llevar carátula.
+fr: Un très gros fichier pour les logiciels de montage. Il ne peut pas contenir de pochette.
+it: Un file molto grande per i programmi di montaggio. Non può contenere la copertina.
+pt: Um arquivo muito grande para programas de edição. Não pode ter capa.
+ru: Очень большой файл для программ монтажа. Обложку в него добавить нельзя.
+ja: 編集ソフト向けのとても大きなファイルです。カバー画像は入れられません。
+zh: 适合编辑软件的超大文件，无法包含封面。
+
+Saves the sound exactly as the site has it. Fastest, with nothing lost.
+de: Speichert den Ton genau so, wie die Seite ihn hat. Am schnellsten und ohne Verluste.
+es: Guarda el sonido tal como lo tiene el sitio. Lo más rápido y sin pérdidas.
+fr: Enregistre le son tel qu'il est sur le site. Le plus rapide, sans aucune perte.
+it: Salva l'audio esattamente com'è sul sito. Il più veloce, senza perdite.
+pt: Salva o som exatamente como está no site. Mais rápido e sem perdas.
+ru: Сохраняет звук точно таким, как на сайте. Быстрее всего и без потерь.
+ja: サイトの音声をそのまま保存します。最も速く、劣化もありません。
+zh: 完全按网站上的原样保存声音，速度最快且无损失。
+
+Best
+de: Beste
+es: La mejor
+fr: La meilleure
+it: La migliore
+pt: Melhor
+ru: Лучшее
+ja: 最高
+zh: 最佳
+
+Good (192 kbps)
+de: Gut (192 kbps)
+es: Buena (192 kbps)
+fr: Bonne (192 kbps)
+it: Buona (192 kbps)
+pt: Boa (192 kbps)
+ru: Хорошее (192 кбит/с)
+ja: 良い (192 kbps)
+zh: 良好 (192 kbps)
+
+Small file (128 kbps)
+de: Kleine Datei (128 kbps)
+es: Archivo pequeño (128 kbps)
+fr: Petit fichier (128 kbps)
+it: File piccolo (128 kbps)
+pt: Arquivo pequeno (128 kbps)
+ru: Маленький файл (128 кбит/с)
+ja: 小さいファイル (128 kbps)
+zh: 小文件 (128 kbps)
+
+Add cover art
+de: Cover hinzufügen
+es: Añadir carátula
+fr: Ajouter une pochette
+it: Aggiungi copertina
+pt: Adicionar capa
+ru: Добавить обложку
+ja: カバー画像を付ける
+zh: 添加封面
+
+Uses the video's thumbnail as the album picture.
+de: Nutzt das Vorschaubild des Videos als Albumbild.
+es: Usa la miniatura del vídeo como imagen del álbum.
+fr: Utilise la miniature de la vidéo comme image d'album.
+it: Usa la miniatura del video come immagine dell'album.
+pt: Usa a miniatura do vídeo como imagem do álbum.
+ru: Использует обложку видео как картинку альбома.
+ja: 動画のサムネイルをアルバム画像として使います。
+zh: 使用视频封面作为专辑图片。
+
+Your yt-dlp needs a free add-on to do this for anything but MP3. Open Terminal, paste this command and press Enter, then reopen this app. Until then, files are saved without a picture.
+de: Außer bei MP3 braucht dein yt-dlp dafür eine kostenlose Erweiterung. Öffne das Terminal, füge diesen Befehl ein, drücke Enter und starte die App neu. Bis dahin werden Dateien ohne Bild gespeichert.
+es: Salvo para MP3, tu yt-dlp necesita un complemento gratuito. Abre Terminal, pega este comando, pulsa Intro y vuelve a abrir la aplicación. Hasta entonces, los archivos se guardan sin imagen.
+fr: Sauf pour le MP3, votre yt-dlp a besoin d'un module gratuit. Ouvrez le Terminal, collez cette commande, appuyez sur Entrée, puis relancez l'application. D'ici là, les fichiers sont enregistrés sans image.
+it: Tranne che per gli MP3, il tuo yt-dlp ha bisogno di un componente gratuito. Apri il Terminale, incolla questo comando, premi Invio e riapri l'app. Fino ad allora i file vengono salvati senza immagine.
+pt: Exceto para MP3, seu yt-dlp precisa de um complemento gratuito. Abra o Terminal, cole este comando, pressione Enter e reabra o aplicativo. Até lá, os arquivos são salvos sem imagem.
+ru: Для всего, кроме MP3, вашему yt-dlp нужно бесплатное дополнение. Откройте Терминал, вставьте эту команду, нажмите Enter и перезапустите приложение. До этого файлы сохраняются без картинки.
+ja: MP3以外では、yt-dlpに無料の追加機能が必要です。ターミナルを開き、このコマンドを貼り付けてEnterを押し、アプリを開き直してください。それまでは画像なしで保存されます。
+zh: 除 MP3 外，您的 yt-dlp 需要一个免费的附加组件。打开终端，粘贴此命令并按回车，然后重新打开本应用。在此之前，文件将不带图片保存。
+
+# -- The list of downloads --
+
+Nothing here yet
+de: Noch nichts hier
+es: Aún no hay nada
+fr: Rien pour l'instant
+it: Ancora niente
+pt: Nada aqui ainda
+ru: Здесь пока пусто
+ja: まだ何もありません
+zh: 这里还没有内容
+
+Add a link on the Video or Audio tab and it will show up here.
+de: Füge im Bereich Video oder Audio einen Link hinzu, dann erscheint er hier.
+es: Añade un enlace en Vídeo o Audio y aparecerá aquí.
+fr: Ajoutez un lien dans l'onglet Vidéo ou Audio et il apparaîtra ici.
+it: Aggiungi un link nella scheda Video o Audio e apparirà qui.
+pt: Adicione um link na aba Vídeo ou Áudio e ele aparecerá aqui.
+ru: Добавьте ссылку на вкладке «Видео» или «Аудио», и она появится здесь.
+ja: 「動画」または「音声」タブでリンクを追加すると、ここに表示されます。
+zh: 在“视频”或“音频”标签页添加链接后，会显示在这里。
+
+Open folder
+de: Ordner öffnen
+es: Abrir carpeta
+fr: Ouvrir le dossier
+it: Apri cartella
+pt: Abrir pasta
+ru: Открыть папку
+ja: フォルダーを開く
+zh: 打开文件夹
+
+Clear finished
+de: Fertige entfernen
+es: Quitar terminadas
+fr: Effacer les terminés
+it: Rimuovi completati
+pt: Limpar concluídos
+ru: Убрать готовые
+ja: 完了分を消す
+zh: 清除已完成
+
+Cancel
+de: Abbrechen
+es: Cancelar
+fr: Annuler
+it: Annulla
+pt: Cancelar
+ru: Отменить
+ja: キャンセル
+zh: 取消
+
+Remove
+de: Entfernen
+es: Quitar
+fr: Retirer
+it: Rimuovi
+pt: Remover
+ru: Убрать
+ja: 消す
+zh: 移除
+
+Show in folder
+de: Im Ordner anzeigen
+es: Mostrar en la carpeta
+fr: Afficher dans le dossier
+it: Mostra nella cartella
+pt: Mostrar na pasta
+ru: Показать в папке
+ja: フォルダーで表示
+zh: 在文件夹中显示
+
+Play
+de: Abspielen
+es: Reproducir
+fr: Lire
+it: Riproduci
+pt: Reproduzir
+ru: Открыть
+ja: 再生
+zh: 播放
+
+Try again
+de: Erneut versuchen
+es: Reintentar
+fr: Réessayer
+it: Riprova
+pt: Tentar de novo
+ru: Повторить
+ja: もう一度
+zh: 重试
+
+Technical details
+de: Technische Details
+es: Detalles técnicos
+fr: Détails techniques
+it: Dettagli tecnici
+pt: Detalhes técnicos
+ru: Технические подробности
+ja: 技術的な詳細
+zh: 技术细节
+
+Waiting for its turn
+de: Wartet, bis es dran ist
+es: Esperando su turno
+fr: En attente de son tour
+it: In attesa del suo turno
+pt: Aguardando a vez
+ru: Ожидает своей очереди
+ja: 順番待ち
+zh: 排队等待中
+
+Looking up the link…
+de: Link wird geprüft…
+es: Comprobando el enlace…
+fr: Vérification du lien…
+it: Controllo del link…
+pt: Verificando o link…
+ru: Проверка ссылки…
+ja: リンクを確認中…
+zh: 正在查找链接…
+
+Starting…
+de: Startet…
+es: Empezando…
+fr: Démarrage…
+it: Avvio…
+pt: Iniciando…
+ru: Начинаем…
+ja: 開始中…
+zh: 正在开始…
+
+Downloading
+de: Wird heruntergeladen
+es: Descargando
+fr: Téléchargement
+it: Download in corso
+pt: Baixando
+ru: Скачивание
+ja: ダウンロード中
+zh: 正在下载
+
+Downloading sound
+de: Ton wird heruntergeladen
+es: Descargando el sonido
+fr: Téléchargement du son
+it: Download dell'audio
+pt: Baixando o som
+ru: Скачивание звука
+ja: 音声をダウンロード中
+zh: 正在下载声音
+
+Converting the sound…
+de: Ton wird umgewandelt…
+es: Convirtiendo el sonido…
+fr: Conversion du son…
+it: Conversione dell'audio…
+pt: Convertendo o som…
+ru: Преобразование звука…
+ja: 音声を変換中…
+zh: 正在转换声音…
+
+Joining picture and sound…
+de: Bild und Ton werden zusammengefügt…
+es: Uniendo imagen y sonido…
+fr: Assemblage de l'image et du son…
+it: Unione di video e audio…
+pt: Juntando imagem e som…
+ru: Соединение видео и звука…
+ja: 映像と音声を結合中…
+zh: 正在合并画面和声音…
+
+Cutting out sponsors…
+de: Werbung wird herausgeschnitten…
+es: Quitando patrocinios…
+fr: Suppression des sponsors…
+it: Rimozione degli sponsor…
+pt: Cortando patrocínios…
+ru: Вырезаем рекламу…
+ja: スポンサー部分をカット中…
+zh: 正在剪掉赞助内容…
+
+Finishing up…
+de: Wird abgeschlossen…
+es: Terminando…
+fr: Finalisation…
+it: Quasi finito…
+pt: Finalizando…
+ru: Завершаем…
+ja: 仕上げ中…
+zh: 即将完成…
+
+Saved
+de: Gespeichert
+es: Guardado
+fr: Enregistré
+it: Salvato
+pt: Salvo
+ru: Сохранено
+ja: 保存しました
+zh: 已保存
+
+Already in your folder
+de: Schon in deinem Ordner
+es: Ya está en tu carpeta
+fr: Déjà dans votre dossier
+it: Già nella tua cartella
+pt: Já está na sua pasta
+ru: Уже есть в вашей папке
+ja: すでにフォルダーにあります
+zh: 文件夹中已有
+
+Saved {n} files
+de: {n} Dateien gespeichert
+es: {n} archivos guardados
+fr: {n} fichiers enregistrés
+it: {n} file salvati
+pt: {n} arquivos salvos
+ru: Сохранено файлов: {n}
+ja: {n}個のファイルを保存しました
+zh: 已保存 {n} 个文件
+
+Saved {n}, but something went wrong with the rest.
+de: {n} gespeichert, aber beim Rest ging etwas schief.
+es: Se guardaron {n}, pero algo falló con el resto.
+fr: {n} enregistrés, mais un problème est survenu pour le reste.
+it: {n} salvati, ma qualcosa è andato storto con gli altri.
+pt: {n} salvos, mas algo deu errado com o restante.
+ru: Сохранено: {n}, но с остальными что-то пошло не так.
+ja: {n}個を保存しましたが、残りで問題が発生しました。
+zh: 已保存 {n} 个，但其余的出了问题。
+
+Cancelled
+de: Abgebrochen
+es: Cancelado
+fr: Annulé
+it: Annullato
+pt: Cancelado
+ru: Отменено
+ja: キャンセルしました
+zh: 已取消
+
+{index} of {count}
+de: {index} von {count}
+es: {index} de {count}
+fr: {index} sur {count}
+it: {index} di {count}
+pt: {index} de {count}
+ru: {index} из {count}
+ja: {index} / {count}
+zh: 第 {index} 个，共 {count} 个
+
+{time} left
+de: noch {time}
+es: quedan {time}
+fr: reste {time}
+it: mancano {time}
+pt: faltam {time}
+ru: осталось {time}
+ja: 残り {time}
+zh: 剩余 {time}
+
+{s} sec
+de: {s} Sek.
+es: {s} s
+fr: {s} s
+it: {s} s
+pt: {s} s
+ru: {s} с
+ja: {s}秒
+zh: {s} 秒
+
+{m} min {s} sec
+de: {m} Min. {s} Sek.
+es: {m} min {s} s
+fr: {m} min {s} s
+it: {m} min {s} s
+pt: {m} min {s} s
+ru: {m} мин {s} с
+ja: {m}分{s}秒
+zh: {m} 分 {s} 秒
+
+{h} hr {m} min
+de: {h} Std. {m} Min.
+es: {h} h {m} min
+fr: {h} h {m} min
+it: {h} h {m} min
+pt: {h} h {m} min
+ru: {h} ч {m} мин
+ja: {h}時間{m}分
+zh: {h} 小时 {m} 分钟
+
+# -- Problems --
+
+Nothing was found to download at this link.
+de: Unter diesem Link wurde nichts zum Herunterladen gefunden.
+es: No se encontró nada para descargar en este enlace.
+fr: Rien à télécharger n'a été trouvé à ce lien.
+it: Non è stato trovato nulla da scaricare a questo link.
+pt: Nada para baixar foi encontrado neste link.
+ru: По этой ссылке не найдено ничего для скачивания.
+ja: このリンクにはダウンロードできるものがありません。
+zh: 此链接没有可下载的内容。
+
+Couldn't start yt-dlp. See Settings for how to get it.
+de: yt-dlp konnte nicht gestartet werden. In den Einstellungen steht, wie du es bekommst.
+es: No se pudo iniciar yt-dlp. En Ajustes se explica cómo conseguirlo.
+fr: Impossible de lancer yt-dlp. Consultez les Réglages pour savoir comment l'obtenir.
+it: Impossibile avviare yt-dlp. Nelle Impostazioni trovi come ottenerlo.
+pt: Não foi possível iniciar o yt-dlp. Veja em Configurações como obtê-lo.
+ru: Не удалось запустить yt-dlp. Как его получить, написано в настройках.
+ja: yt-dlpを起動できませんでした。入手方法は「設定」をご覧ください。
+zh: 无法启动 yt-dlp。请在“设置”中查看获取方法。
+
+Couldn't read the sign-in from your browser. Close that browser completely and try again, or pick Firefox in Settings.
+de: Die Anmeldung konnte nicht aus deinem Browser gelesen werden. Schließe den Browser vollständig und versuche es erneut, oder wähle in den Einstellungen Firefox.
+es: No se pudo leer el inicio de sesión de tu navegador. Ciérralo por completo e inténtalo de nuevo, o elige Firefox en Ajustes.
+fr: Impossible de lire la connexion depuis votre navigateur. Fermez-le complètement et réessayez, ou choisissez Firefox dans les Réglages.
+it: Impossibile leggere l'accesso dal browser. Chiudilo del tutto e riprova, oppure scegli Firefox nelle Impostazioni.
+pt: Não foi possível ler o login do seu navegador. Feche-o completamente e tente de novo, ou escolha o Firefox em Configurações.
+ru: Не удалось прочитать данные входа из браузера. Полностью закройте его и повторите или выберите Firefox в настройках.
+ja: ブラウザのログイン情報を読み取れませんでした。ブラウザを完全に閉じてもう一度試すか、「設定」でFirefoxを選んでください。
+zh: 无法从浏览器读取登录信息。请完全关闭该浏览器后重试，或在“设置”中选择 Firefox。
+
+This site wants you to be signed in. In Settings, under Downloads, pick the browser you're signed in with, then try again.
+de: Diese Seite verlangt eine Anmeldung. Wähle in den Einstellungen unter „Downloads“ den Browser, in dem du angemeldet bist, und versuche es erneut.
+es: Este sitio requiere iniciar sesión. En Ajustes, en Descargas, elige el navegador donde tienes la sesión iniciada e inténtalo de nuevo.
+fr: Ce site demande d'être connecté. Dans les Réglages, sous Téléchargements, choisissez le navigateur où vous êtes connecté, puis réessayez.
+it: Questo sito richiede l'accesso. Nelle Impostazioni, sotto Download, scegli il browser in cui hai effettuato l'accesso e riprova.
+pt: Este site exige login. Em Configurações, em Downloads, escolha o navegador em que você está conectado e tente de novo.
+ru: Этот сайт требует входа. В настройках, в разделе «Загрузки», выберите браузер, в котором вы вошли, и повторите.
+ja: このサイトはログインが必要です。「設定」の「ダウンロード」で、ログイン済みのブラウザを選んでからもう一度試してください。
+zh: 此网站需要登录。请在“设置”的“下载”中选择您已登录的浏览器，然后重试。
+
+This video is private.
+de: Dieses Video ist privat.
+es: Este vídeo es privado.
+fr: Cette vidéo est privée.
+it: Questo video è privato.
+pt: Este vídeo é privado.
+ru: Это видео закрытое.
+ja: この動画は非公開です。
+zh: 此视频为私享视频。
+
+This video is blocked in your country.
+de: Dieses Video ist in deinem Land gesperrt.
+es: Este vídeo está bloqueado en tu país.
+fr: Cette vidéo est bloquée dans votre pays.
+it: Questo video è bloccato nel tuo Paese.
+pt: Este vídeo está bloqueado no seu país.
+ru: Это видео заблокировано в вашей стране.
+ja: この動画はお住まいの国では視聴できません。
+zh: 此视频在您所在的国家/地区被屏蔽。
+
+This video isn't available. It may have been removed, or the link may be wrong.
+de: Dieses Video ist nicht verfügbar. Es wurde vielleicht entfernt, oder der Link ist falsch.
+es: Este vídeo no está disponible. Puede que lo hayan eliminado o que el enlace sea incorrecto.
+fr: Cette vidéo n'est pas disponible. Elle a peut-être été supprimée, ou le lien est incorrect.
+it: Questo video non è disponibile. Forse è stato rimosso, o il link è sbagliato.
+pt: Este vídeo não está disponível. Pode ter sido removido ou o link pode estar errado.
+ru: Это видео недоступно. Возможно, его удалили или ссылка неверна.
+ja: この動画は利用できません。削除されたか、リンクが間違っている可能性があります。
+zh: 此视频不可用。可能已被删除，或链接有误。
+
+No video was found at this link, or the site isn't supported.
+de: Unter diesem Link wurde kein Video gefunden, oder die Seite wird nicht unterstützt.
+es: No se encontró ningún vídeo en este enlace o el sitio no es compatible.
+fr: Aucune vidéo trouvée à ce lien, ou le site n'est pas pris en charge.
+it: Nessun video trovato a questo link, oppure il sito non è supportato.
+pt: Nenhum vídeo foi encontrado neste link ou o site não é compatível.
+ru: По этой ссылке не найдено видео, или сайт не поддерживается.
+ja: このリンクに動画が見つからないか、対応していないサイトです。
+zh: 此链接没有找到视频，或不支持该网站。
+
+This video is copy-protected, so it can't be downloaded.
+de: Dieses Video ist kopiergeschützt und kann nicht heruntergeladen werden.
+es: Este vídeo está protegido contra copia, así que no se puede descargar.
+fr: Cette vidéo est protégée contre la copie et ne peut pas être téléchargée.
+it: Questo video è protetto dalla copia, quindi non si può scaricare.
+pt: Este vídeo é protegido contra cópia e não pode ser baixado.
+ru: Это видео защищено от копирования, скачать его нельзя.
+ja: この動画はコピー防止されているため、ダウンロードできません。
+zh: 此视频受版权保护技术限制，无法下载。
+
+FFmpeg is missing. It's needed to convert files. See Settings for how to get it.
+de: FFmpeg fehlt. Es wird zum Umwandeln von Dateien gebraucht. In den Einstellungen steht, wie du es bekommst.
+es: Falta FFmpeg. Se necesita para convertir archivos. En Ajustes se explica cómo conseguirlo.
+fr: FFmpeg est absent. Il est nécessaire pour convertir les fichiers. Consultez les Réglages pour savoir comment l'obtenir.
+it: Manca FFmpeg. Serve per convertire i file. Nelle Impostazioni trovi come ottenerlo.
+pt: O FFmpeg não foi encontrado. Ele é necessário para converter arquivos. Veja em Configurações como obtê-lo.
+ru: Не найден FFmpeg. Он нужен для преобразования файлов. Как его получить, написано в настройках.
+ja: FFmpegが見つかりません。ファイルの変換に必要です。入手方法は「設定」をご覧ください。
+zh: 缺少 FFmpeg。转换文件需要它。请在“设置”中查看获取方法。
+
+Your drive is full.
+de: Dein Laufwerk ist voll.
+es: Tu disco está lleno.
+fr: Votre disque est plein.
+it: Il disco è pieno.
+pt: Seu disco está cheio.
+ru: На диске нет места.
+ja: ドライブの空き容量がありません。
+zh: 磁盘已满。
+
+Windows won't allow saving there. Pick a different folder in Settings, or close the file if it's open.
+de: Windows erlaubt das Speichern dort nicht. Wähle in den Einstellungen einen anderen Ordner oder schließe die Datei, falls sie geöffnet ist.
+es: Windows no permite guardar ahí. Elige otra carpeta en Ajustes o cierra el archivo si está abierto.
+fr: Windows n'autorise pas l'enregistrement à cet endroit. Choisissez un autre dossier dans les Réglages, ou fermez le fichier s'il est ouvert.
+it: Windows non permette di salvare lì. Scegli un'altra cartella nelle Impostazioni o chiudi il file se è aperto.
+pt: O Windows não permite salvar nesse local. Escolha outra pasta em Configurações ou feche o arquivo se ele estiver aberto.
+ru: Windows не разрешает сохранять туда. Выберите другую папку в настройках или закройте файл, если он открыт.
+ja: Windowsがその場所への保存を許可していません。「設定」で別のフォルダーを選ぶか、ファイルを開いている場合は閉じてください。
+zh: Windows 不允许保存到该位置。请在“设置”中选择其他文件夹，如果文件已打开请将其关闭。
+
+Couldn't reach the site. Check your internet connection and try again.
+de: Die Seite ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.
+es: No se pudo acceder al sitio. Comprueba tu conexión a internet e inténtalo de nuevo.
+fr: Impossible de joindre le site. Vérifiez votre connexion internet et réessayez.
+it: Impossibile raggiungere il sito. Controlla la connessione a internet e riprova.
+pt: Não foi possível acessar o site. Verifique sua conexão com a internet e tente de novo.
+ru: Не удалось открыть сайт. Проверьте подключение к интернету и повторите.
+ja: サイトに接続できませんでした。インターネット接続を確認して、もう一度試してください。
+zh: 无法连接到该网站。请检查网络连接后重试。
+
+The site says you're downloading too much. Wait a while, then try again.
+de: Die Seite meldet zu viele Downloads. Warte eine Weile und versuche es dann erneut.
+es: El sitio dice que estás descargando demasiado. Espera un rato e inténtalo de nuevo.
+fr: Le site indique que vous téléchargez trop. Attendez un peu, puis réessayez.
+it: Il sito dice che stai scaricando troppo. Aspetta un po' e riprova.
+pt: O site diz que você está baixando demais. Espere um pouco e tente de novo.
+ru: Сайт сообщает, что вы скачиваете слишком много. Подождите немного и повторите.
+ja: サイトからダウンロードが多すぎると通知されました。しばらく待ってからもう一度試してください。
+zh: 网站提示您下载过于频繁。请稍等一会儿再试。
+
+There's nothing at this link. Check that it's correct.
+de: Unter diesem Link gibt es nichts. Prüfe, ob er stimmt.
+es: No hay nada en este enlace. Comprueba que sea correcto.
+fr: Il n'y a rien à ce lien. Vérifiez qu'il est correct.
+it: Non c'è nulla a questo link. Controlla che sia corretto.
+pt: Não há nada neste link. Verifique se está correto.
+ru: По этой ссылке ничего нет. Проверьте, правильная ли она.
+ja: このリンクには何もありません。正しいか確認してください。
+zh: 此链接没有内容。请检查链接是否正确。
+
+The site refused the download. yt-dlp may be out of date: update it in Settings, then try again.
+de: Die Seite hat den Download abgelehnt. Vielleicht ist yt-dlp veraltet: Aktualisiere es in den Einstellungen und versuche es erneut.
+es: El sitio rechazó la descarga. Puede que yt-dlp esté desactualizado: actualízalo en Ajustes e inténtalo de nuevo.
+fr: Le site a refusé le téléchargement. yt-dlp est peut-être obsolète : mettez-le à jour dans les Réglages, puis réessayez.
+it: Il sito ha rifiutato il download. Forse yt-dlp non è aggiornato: aggiornalo nelle Impostazioni e riprova.
+pt: O site recusou o download. O yt-dlp pode estar desatualizado: atualize-o em Configurações e tente de novo.
+ru: Сайт отклонил загрузку. Возможно, yt-dlp устарел: обновите его в настройках и повторите.
+ja: サイトがダウンロードを拒否しました。yt-dlpが古い可能性があります。「設定」で更新してからもう一度試してください。
+zh: 网站拒绝了下载。yt-dlp 可能已过期：请在“设置”中更新后重试。
+
+# -- Settings: General --
+
+Save downloads to
+de: Downloads speichern in
+es: Guardar las descargas en
+fr: Enregistrer les téléchargements dans
+it: Salva i download in
+pt: Salvar downloads em
+ru: Сохранять загрузки в
+ja: ダウンロードの保存先
+zh: 下载保存到
+
+Keep audio in its own folder
+de: Audio in eigenem Ordner speichern
+es: Guardar el audio en su propia carpeta
+fr: Mettre l'audio dans un dossier à part
+it: Tieni l'audio in una cartella a parte
+pt: Manter o áudio em uma pasta própria
+ru: Хранить аудио в отдельной папке
+ja: 音声を別のフォルダーに保存
+zh: 将音频保存在单独的文件夹
+
+Saves downloads from the Audio tab somewhere else.
+de: Speichert Downloads aus dem Bereich Audio an einem anderen Ort.
+es: Guarda en otro sitio las descargas de la pestaña Audio.
+fr: Enregistre ailleurs les téléchargements de l'onglet Audio.
+it: Salva altrove i download della scheda Audio.
+pt: Salva em outro lugar os downloads da aba Áudio.
+ru: Загрузки с вкладки «Аудио» сохраняются в другом месте.
+ja: 「音声」タブのダウンロードを別の場所に保存します。
+zh: 将“音频”标签页的下载保存到其他位置。
+
+Save audio to
+de: Audio speichern in
+es: Guardar el audio en
+fr: Enregistrer l'audio dans
+it: Salva l'audio in
+pt: Salvar áudio em
+ru: Сохранять аудио в
+ja: 音声の保存先
+zh: 音频保存到
+
+Sort into folders
+de: In Ordner sortieren
+es: Ordenar en carpetas
+fr: Ranger dans des dossiers
+it: Ordina in cartelle
+pt: Organizar em pastas
+ru: Раскладывать по папкам
+ja: フォルダーに分ける
+zh: 按文件夹分类
+
+Makes folders inside your download folder.
+de: Legt Ordner in deinem Download-Ordner an.
+es: Crea carpetas dentro de tu carpeta de descargas.
+fr: Crée des dossiers dans votre dossier de téléchargement.
+it: Crea cartelle dentro la tua cartella dei download.
+pt: Cria pastas dentro da sua pasta de downloads.
+ru: Создаёт папки внутри вашей папки загрузок.
+ja: 保存先フォルダーの中にフォルダーを作ります。
+zh: 在下载文件夹内创建子文件夹。
+
+Don't sort
+de: Nicht sortieren
+es: No ordenar
+fr: Ne pas ranger
+it: Non ordinare
+pt: Não organizar
+ru: Не раскладывать
+ja: 分けない
+zh: 不分类
+
+One per channel
+de: Einer pro Kanal
+es: Una por canal
+fr: Un par chaîne
+it: Una per canale
+pt: Uma por canal
+ru: По каналам
+ja: チャンネルごと
+zh: 按频道
+
+One per playlist
+de: Einer pro Playlist
+es: Una por lista
+fr: Un par playlist
+it: Una per playlist
+pt: Uma por playlist
+ru: По плейлистам
+ja: 再生リストごと
+zh: 按播放列表
+
+One per website
+de: Einer pro Website
+es: Una por sitio web
+fr: Un par site web
+it: Una per sito web
+pt: Uma por site
+ru: По сайтам
+ja: サイトごと
+zh: 按网站
+
+Name files by
+de: Dateien benennen nach
+es: Nombrar archivos por
+fr: Nommer les fichiers par
+it: Nome dei file
+pt: Nomear arquivos por
+ru: Называть файлы по
+ja: ファイル名
+zh: 文件命名方式
+
+Keeping the video ID stops two videos with the same title from clashing.
+de: Mit der Video-ID kommen sich zwei Videos mit gleichem Titel nicht in die Quere.
+es: Con el ID del vídeo, dos vídeos con el mismo título no chocan.
+fr: Garder l'ID évite que deux vidéos au même titre se gênent.
+it: Con l'ID del video, due video con lo stesso titolo non vanno in conflitto.
+pt: Manter o ID do vídeo evita conflito entre vídeos com o mesmo título.
+ru: С ID видео два ролика с одинаковым названием не помешают друг другу.
+ja: 動画IDを付けると、同じタイトルの動画が重なりません。
+zh: 保留视频 ID 可避免同名视频冲突。
+
+Title [video ID]
+de: Titel [Video-ID]
+es: Título [ID del vídeo]
+fr: Titre [ID de la vidéo]
+it: Titolo [ID video]
+pt: Título [ID do vídeo]
+ru: Название [ID видео]
+ja: タイトル [動画ID]
+zh: 标题 [视频 ID]
+
+Title
+de: Titel
+es: Título
+fr: Titre
+it: Titolo
+pt: Título
+ru: Название
+ja: タイトル
+zh: 标题
+
+Channel - Title
+de: Kanal - Titel
+es: Canal - Título
+fr: Chaîne - Titre
+it: Canale - Titolo
+pt: Canal - Título
+ru: Канал - Название
+ja: チャンネル - タイトル
+zh: 频道 - 标题
+
+Date - Title
+de: Datum - Titel
+es: Fecha - Título
+fr: Date - Titre
+it: Data - Titolo
+pt: Data - Título
+ru: Дата - Название
+ja: 日付 - タイトル
+zh: 日期 - 标题
+
+Playlist number - Title
+de: Playlist-Nummer - Titel
+es: N.º en la lista - Título
+fr: N° de playlist - Titre
+it: N. in playlist - Titolo
+pt: Nº na playlist - Título
+ru: Номер в плейлисте - Название
+ja: リスト番号 - タイトル
+zh: 播放列表序号 - 标题
+
+My own…
+de: Eigener…
+es: El mío propio…
+fr: Le mien…
+it: Personalizzato…
+pt: O meu próprio…
+ru: Свой вариант…
+ja: 自分で決める…
+zh: 自定义…
+
+Type your own name. These words are filled in for you:
+de: Gib einen eigenen Namen ein. Diese Wörter werden automatisch ersetzt:
+es: Escribe tu propio nombre. Estas palabras se rellenan solas:
+fr: Écrivez votre propre nom. Ces mots sont remplacés automatiquement :
+it: Scrivi il nome che vuoi. Queste parole vengono sostituite da sole:
+pt: Digite seu próprio nome. Estas palavras são preenchidas para você:
+ru: Введите своё имя файла. Эти слова подставятся автоматически:
+ja: 好きな名前を入力してください。次の語は自動で置き換わります：
+zh: 输入您自己的名称。以下词语会自动替换：
+
+Example: {name}
+de: Beispiel: {name}
+es: Ejemplo: {name}
+fr: Exemple : {name}
+it: Esempio: {name}
+pt: Exemplo: {name}
+ru: Пример: {name}
+ja: 例：{name}
+zh: 示例：{name}
+
+Save details inside the file
+de: Angaben in der Datei speichern
+es: Guardar los datos dentro del archivo
+fr: Enregistrer les infos dans le fichier
+it: Salva i dettagli nel file
+pt: Salvar detalhes dentro do arquivo
+ru: Сохранять сведения в файле
+ja: 詳細情報をファイルに保存
+zh: 将详细信息存入文件
+
+Adds the title, channel, date and chapters, so players can show them.
+de: Fügt Titel, Kanal, Datum und Kapitel hinzu, damit Player sie anzeigen können.
+es: Añade el título, el canal, la fecha y los capítulos para que los reproductores los muestren.
+fr: Ajoute le titre, la chaîne, la date et les chapitres pour que les lecteurs les affichent.
+it: Aggiunge titolo, canale, data e capitoli, così i lettori possono mostrarli.
+pt: Adiciona título, canal, data e capítulos para que os players possam mostrá-los.
+ru: Добавляет название, канал, дату и главы, чтобы плееры могли их показать.
+ja: タイトル、チャンネル、日付、チャプターを追加し、プレーヤーで表示できるようにします。
+zh: 添加标题、频道、日期和章节，方便播放器显示。
+
+Tell me when everything is done
+de: Bescheid geben, wenn alles fertig ist
+es: Avisarme cuando termine todo
+fr: Me prévenir quand tout est terminé
+it: Avvisami quando è tutto finito
+pt: Avisar quando tudo terminar
+ru: Сообщить, когда всё готово
+ja: すべて終わったら知らせる
+zh: 全部完成时通知我
+
+Flashes the app's button on the taskbar when the last download finishes.
+de: Lässt das Symbol in der Taskleiste blinken, wenn der letzte Download fertig ist.
+es: El botón de la aplicación parpadea en la barra de tareas al terminar la última descarga.
+fr: Fait clignoter l'icône dans la barre des tâches à la fin du dernier téléchargement.
+it: Fa lampeggiare l'icona sulla barra delle applicazioni quando finisce l'ultimo download.
+pt: Pisca o botão do aplicativo na barra de tarefas quando o último download termina.
+ru: Кнопка приложения на панели задач мигает, когда завершается последняя загрузка.
+ja: 最後のダウンロードが終わると、タスクバーのボタンが点滅します。
+zh: 最后一个下载完成时，任务栏上的应用按钮会闪烁。
+
+# -- Settings: Downloads --
+
+Downloads at the same time
+de: Gleichzeitige Downloads
+es: Descargas a la vez
+fr: Téléchargements simultanés
+it: Download contemporanei
+pt: Downloads ao mesmo tempo
+ru: Одновременные загрузки
+ja: 同時ダウンロード数
+zh: 同时下载数
+
+Extra downloads wait their turn.
+de: Weitere Downloads warten, bis sie dran sind.
+es: Las demás descargas esperan su turno.
+fr: Les autres téléchargements attendent leur tour.
+it: Gli altri download aspettano il loro turno.
+pt: Os demais downloads esperam a vez.
+ru: Остальные загрузки ждут своей очереди.
+ja: 残りは順番を待ちます。
+zh: 其余下载会排队等待。
+
+Speed limit
+de: Geschwindigkeitslimit
+es: Límite de velocidad
+fr: Limite de vitesse
+it: Limite di velocità
+pt: Limite de velocidade
+ru: Ограничение скорости
+ja: 速度制限
+zh: 限速
+
+For each download. Useful if downloads slow down your internet.
+de: Pro Download. Nützlich, wenn Downloads dein Internet ausbremsen.
+es: Para cada descarga. Útil si las descargas ralentizan tu internet.
+fr: Par téléchargement. Utile si les téléchargements ralentissent votre connexion.
+it: Per ogni download. Utile se i download rallentano internet.
+pt: Para cada download. Útil se os downloads deixam sua internet lenta.
+ru: Для каждой загрузки. Полезно, если загрузки замедляют интернет.
+ja: ダウンロードごとの制限です。ネットが遅くなるときに便利です。
+zh: 针对每个下载。下载拖慢网速时很有用。
+
+No limit
+de: Kein Limit
+es: Sin límite
+fr: Aucune limite
+it: Nessun limite
+pt: Sem limite
+ru: Без ограничений
+ja: 制限なし
+zh: 不限速
+
+1 MB per second
+de: 1 MB pro Sekunde
+es: 1 MB por segundo
+fr: 1 Mo par seconde
+it: 1 MB al secondo
+pt: 1 MB por segundo
+ru: 1 МБ в секунду
+ja: 毎秒1 MB
+zh: 每秒 1 MB
+
+2 MB per second
+de: 2 MB pro Sekunde
+es: 2 MB por segundo
+fr: 2 Mo par seconde
+it: 2 MB al secondo
+pt: 2 MB por segundo
+ru: 2 МБ в секунду
+ja: 毎秒2 MB
+zh: 每秒 2 MB
+
+5 MB per second
+de: 5 MB pro Sekunde
+es: 5 MB por segundo
+fr: 5 Mo par seconde
+it: 5 MB al secondo
+pt: 5 MB por segundo
+ru: 5 МБ в секунду
+ja: 毎秒5 MB
+zh: 每秒 5 MB
+
+10 MB per second
+de: 10 MB pro Sekunde
+es: 10 MB por segundo
+fr: 10 Mo par seconde
+it: 10 MB al secondo
+pt: 10 MB por segundo
+ru: 10 МБ в секунду
+ja: 毎秒10 MB
+zh: 每秒 10 MB
+
+Download whole playlists
+de: Ganze Playlists herunterladen
+es: Descargar listas completas
+fr: Télécharger des playlists entières
+it: Scarica playlist intere
+pt: Baixar playlists inteiras
+ru: Скачивать плейлисты целиком
+ja: 再生リスト全体をダウンロード
+zh: 下载整个播放列表
+
+When a video link is part of a playlist, download the playlist too. Links to a playlist itself always do this.
+de: Gehört ein Videolink zu einer Playlist, wird sie auch heruntergeladen. Bei Links zur Playlist selbst passiert das immer.
+es: Si el enlace de un vídeo es parte de una lista, descarga también la lista. Los enlaces a una lista siempre lo hacen.
+fr: Si le lien d'une vidéo fait partie d'une playlist, la télécharger aussi. Les liens de playlist le font toujours.
+it: Se il link di un video fa parte di una playlist, scarica anche la playlist. I link a una playlist lo fanno sempre.
+pt: Quando o link de um vídeo faz parte de uma playlist, baixa a playlist também. Links de playlists sempre fazem isso.
+ru: Если ссылка на видео ведёт в плейлист, скачивается и плейлист. Ссылки на сам плейлист работают так всегда.
+ja: 動画のリンクが再生リストの一部なら、リストもダウンロードします。再生リスト自体のリンクでは常にそうなります。
+zh: 当视频链接属于某个播放列表时，也下载该播放列表。播放列表本身的链接总是如此。
+
+Most videos to take from a playlist
+de: Höchstzahl an Videos aus einer Playlist
+es: Máximo de vídeos por lista
+fr: Nombre maximal de vidéos par playlist
+it: Numero massimo di video per playlist
+pt: Máximo de vídeos por playlist
+ru: Сколько видео брать из плейлиста
+ja: 再生リストから取る動画の上限
+zh: 每个播放列表最多下载的视频数
+
+All
+de: Alle
+es: Todos
+fr: Toutes
+it: Tutti
+pt: Todos
+ru: Все
+ja: すべて
+zh: 全部
+
+Counts from the start of the playlist.
+de: Gezählt wird ab Anfang der Playlist.
+es: Se cuentan desde el principio de la lista.
+fr: Compté depuis le début de la playlist.
+it: Si conta dall'inizio della playlist.
+pt: Contados a partir do início da playlist.
+ru: Считается от начала плейлиста.
+ja: 再生リストの先頭から数えます。
+zh: 从播放列表开头计算。
+
+Cut out parts of YouTube videos
+de: Teile von YouTube-Videos herausschneiden
+es: Quitar partes de los vídeos de YouTube
+fr: Couper des parties des vidéos YouTube
+it: Taglia parti dei video di YouTube
+pt: Cortar partes de vídeos do YouTube
+ru: Вырезать части видео с YouTube
+ja: YouTube動画の一部をカット
+zh: 剪掉 YouTube 视频的部分内容
+
+Uses times marked by other viewers (SponsorBlock), so not every video has them.
+de: Nutzt Zeiten, die andere Zuschauer markiert haben (SponsorBlock). Nicht jedes Video hat welche.
+es: Usa tiempos marcados por otros espectadores (SponsorBlock), así que no todos los vídeos los tienen.
+fr: Utilise des moments signalés par d'autres spectateurs (SponsorBlock) ; toutes les vidéos n'en ont pas.
+it: Usa i tempi segnati da altri spettatori (SponsorBlock), quindi non tutti i video li hanno.
+pt: Usa tempos marcados por outros espectadores (SponsorBlock), então nem todo vídeo tem.
+ru: Использует отметки других зрителей (SponsorBlock), поэтому они есть не у каждого видео.
+ja: 他の視聴者が付けた時間情報（SponsorBlock）を使うため、すべての動画にあるわけではありません。
+zh: 使用其他观众标记的时间 (SponsorBlock)，因此并非每个视频都有。
+
+What to cut out
+de: Was herausgeschnitten wird
+es: Qué quitar
+fr: Ce qu'il faut couper
+it: Cosa tagliare
+pt: O que cortar
+ru: Что вырезать
+ja: カットする部分
+zh: 要剪掉的内容
+
+Sponsors
+de: Gesponserte Werbung
+es: Patrocinios
+fr: Sponsors
+it: Sponsor
+pt: Patrocínios
+ru: Спонсорская реклама
+ja: スポンサー
+zh: 赞助内容
+
+Self-promotion
+de: Eigenwerbung
+es: Autopromoción
+fr: Autopromotion
+it: Autopromozione
+pt: Autopromoção
+ru: Самореклама
+ja: 自己宣伝
+zh: 自我推广
+
+Reminders to subscribe
+de: Abo-Aufrufe
+es: Recordatorios de suscripción
+fr: Rappels d'abonnement
+it: Inviti a iscriversi
+pt: Lembretes de inscrição
+ru: Просьбы подписаться
+ja: チャンネル登録のお願い
+zh: 订阅提醒
+
+Intros
+de: Intros
+es: Introducciones
+fr: Introductions
+it: Introduzioni
+pt: Introduções
+ru: Заставки
+ja: オープニング
+zh: 片头
+
+End screens
+de: Abspann
+es: Pantallas finales
+fr: Écrans de fin
+it: Schermate finali
+pt: Telas finais
+ru: Концовки
+ja: エンディング
+zh: 片尾
+
+Recaps and previews
+de: Rückblicke und Vorschauen
+es: Resúmenes y avances
+fr: Récapitulatifs et aperçus
+it: Riepiloghi e anteprime
+pt: Resumos e prévias
+ru: Повторы и анонсы
+ja: あらすじと予告
+zh: 回顾与预告
+
+Talking in music videos
+de: Gerede in Musikvideos
+es: Partes habladas en vídeos musicales
+fr: Paroles dans les clips musicaux
+it: Parlato nei video musicali
+pt: Falas em videoclipes
+ru: Разговоры в клипах
+ja: 音楽動画の会話部分
+zh: 音乐视频中的对话
+
+Use my sign-in from
+de: Meine Anmeldung nutzen aus
+es: Usar mi sesión de
+fr: Utiliser ma connexion de
+it: Usa il mio accesso da
+pt: Usar meu login do
+ru: Использовать мой вход из
+ja: ログイン情報を使うブラウザ
+zh: 使用以下浏览器的登录
+
+For private and age-restricted videos. Uses the accounts you're signed in to in this browser. Firefox is the most reliable.
+de: Für private Videos und solche mit Altersgrenze. Nutzt die Konten, bei denen du in diesem Browser angemeldet bist. Firefox ist am zuverlässigsten.
+es: Para vídeos privados y con restricción de edad. Usa las cuentas con las que has iniciado sesión en este navegador. Firefox es el más fiable.
+fr: Pour les vidéos privées ou avec limite d'âge. Utilise les comptes auxquels vous êtes connecté dans ce navigateur. Firefox est le plus fiable.
+it: Per video privati e con limiti di età. Usa gli account con cui hai effettuato l'accesso in questo browser. Firefox è il più affidabile.
+pt: Para vídeos privados e com restrição de idade. Usa as contas em que você está conectado neste navegador. O Firefox é o mais confiável.
+ru: Для закрытых видео и видео с возрастными ограничениями. Использует аккаунты, в которые вы вошли в этом браузере. Надёжнее всего Firefox.
+ja: 非公開や年齢制限のある動画用です。このブラウザでログイン中のアカウントを使います。Firefoxが最も確実です。
+zh: 用于私享和有年龄限制的视频。使用您在此浏览器中登录的账号。Firefox 最可靠。
+
+Don't use one
+de: Keinen verwenden
+es: No usar ninguno
+fr: Ne pas en utiliser
+it: Non usarne nessuno
+pt: Não usar nenhum
+ru: Не использовать
+ja: 使わない
+zh: 不使用
+
+# -- Settings: Languages --
+
+App language
+de: Sprache der App
+es: Idioma de la aplicación
+fr: Langue de l'application
+it: Lingua dell'app
+pt: Idioma do aplicativo
+ru: Язык приложения
+ja: アプリの言語
+zh: 应用语言
+
+The language of the buttons and text in this app.
+de: Die Sprache der Schaltflächen und Texte in dieser App.
+es: El idioma de los botones y textos de esta aplicación.
+fr: La langue des boutons et des textes de cette application.
+it: La lingua dei pulsanti e dei testi di questa app.
+pt: O idioma dos botões e textos deste aplicativo.
+ru: Язык кнопок и текста в этом приложении.
+ja: このアプリのボタンや文章の言語です。
+zh: 本应用中按钮和文字的语言。
+
+Same as Windows
+de: Wie Windows
+es: Igual que Windows
+fr: Comme Windows
+it: Come Windows
+pt: Igual ao Windows
+ru: Как в Windows
+ja: Windowsと同じ
+zh: 与 Windows 相同
+
+Sound language
+de: Tonsprache
+es: Idioma del sonido
+fr: Langue du son
+it: Lingua dell'audio
+pt: Idioma do som
+ru: Язык звука
+ja: 音声の言語
+zh: 声音语言
+
+Some videos are dubbed. If yours isn't available in this language, you get the original.
+de: Manche Videos sind synchronisiert. Gibt es deins nicht in dieser Sprache, bekommst du das Original.
+es: Algunos vídeos están doblados. Si el tuyo no está en este idioma, obtienes el original.
+fr: Certaines vidéos sont doublées. Si la vôtre n'existe pas dans cette langue, vous obtenez l'original.
+it: Alcuni video sono doppiati. Se il tuo non è disponibile in questa lingua, ottieni l'originale.
+pt: Alguns vídeos são dublados. Se o seu não estiver neste idioma, você recebe o original.
+ru: Некоторые видео дублированы. Если вашего нет на этом языке, вы получите оригинал.
+ja: 吹き替えのある動画もあります。この言語がない場合は元の音声になります。
+zh: 有些视频有配音。如果没有此语言，将使用原声。
+
+Original
+de: Original
+es: Original
+fr: Originale
+it: Originale
+pt: Original
+ru: Оригинал
+ja: 元の音声
+zh: 原声
+
+Choose as many as you like. Turn subtitles on or off on the Video tab.
+de: Wähle beliebig viele. Untertitel schaltest du im Bereich Video ein oder aus.
+es: Elige todos los que quieras. Los subtítulos se activan o desactivan en la pestaña Vídeo.
+fr: Choisissez-en autant que vous voulez. Activez ou non les sous-titres dans l'onglet Vidéo.
+it: Scegline quante vuoi. I sottotitoli si attivano o disattivano nella scheda Video.
+pt: Escolha quantos quiser. Ligue ou desligue as legendas na aba Vídeo.
+ru: Выберите сколько угодно. Субтитры включаются и выключаются на вкладке «Видео».
+ja: いくつでも選べます。字幕のオン・オフは「動画」タブで切り替えます。
+zh: 可选择任意多个。在“视频”标签页开启或关闭字幕。
+
+English
+de: Englisch
+es: Inglés
+fr: Anglais
+it: Inglese
+pt: Inglês
+ru: Английский
+ja: 英語
+zh: 英语
+
+Arabic
+de: Arabisch
+es: Árabe
+fr: Arabe
+it: Arabo
+pt: Árabe
+ru: Арабский
+ja: アラビア語
+zh: 阿拉伯语
+
+Chinese
+de: Chinesisch
+es: Chino
+fr: Chinois
+it: Cinese
+pt: Chinês
+ru: Китайский
+ja: 中国語
+zh: 中文
+
+Dutch
+de: Niederländisch
+es: Neerlandés
+fr: Néerlandais
+it: Olandese
+pt: Holandês
+ru: Нидерландский
+ja: オランダ語
+zh: 荷兰语
+
+French
+de: Französisch
+es: Francés
+fr: Français
+it: Francese
+pt: Francês
+ru: Французский
+ja: フランス語
+zh: 法语
+
+German
+de: Deutsch
+es: Alemán
+fr: Allemand
+it: Tedesco
+pt: Alemão
+ru: Немецкий
+ja: ドイツ語
+zh: 德语
+
+Hindi
+de: Hindi
+es: Hindi
+fr: Hindi
+it: Hindi
+pt: Híndi
+ru: Хинди
+ja: ヒンディー語
+zh: 印地语
+
+Indonesian
+de: Indonesisch
+es: Indonesio
+fr: Indonésien
+it: Indonesiano
+pt: Indonésio
+ru: Индонезийский
+ja: インドネシア語
+zh: 印尼语
+
+Italian
+de: Italienisch
+es: Italiano
+fr: Italien
+it: Italiano
+pt: Italiano
+ru: Итальянский
+ja: イタリア語
+zh: 意大利语
+
+Japanese
+de: Japanisch
+es: Japonés
+fr: Japonais
+it: Giapponese
+pt: Japonês
+ru: Японский
+ja: 日本語
+zh: 日语
+
+Korean
+de: Koreanisch
+es: Coreano
+fr: Coréen
+it: Coreano
+pt: Coreano
+ru: Корейский
+ja: 韓国語
+zh: 韩语
+
+Polish
+de: Polnisch
+es: Polaco
+fr: Polonais
+it: Polacco
+pt: Polonês
+ru: Польский
+ja: ポーランド語
+zh: 波兰语
+
+Portuguese
+de: Portugiesisch
+es: Portugués
+fr: Portugais
+it: Portoghese
+pt: Português
+ru: Португальский
+ja: ポルトガル語
+zh: 葡萄牙语
+
+Russian
+de: Russisch
+es: Ruso
+fr: Russe
+it: Russo
+pt: Russo
+ru: Русский
+ja: ロシア語
+zh: 俄语
+
+Spanish
+de: Spanisch
+es: Español
+fr: Espagnol
+it: Spagnolo
+pt: Espanhol
+ru: Испанский
+ja: スペイン語
+zh: 西班牙语
+
+Turkish
+de: Türkisch
+es: Turco
+fr: Turc
+it: Turco
+pt: Turco
+ru: Турецкий
+ja: トルコ語
+zh: 土耳其语
+
+Ukrainian
+de: Ukrainisch
+es: Ucraniano
+fr: Ukrainien
+it: Ucraino
+pt: Ucraniano
+ru: Украинский
+ja: ウクライナ語
+zh: 乌克兰语
+
+Vietnamese
+de: Vietnamesisch
+es: Vietnamita
+fr: Vietnamien
+it: Vietnamita
+pt: Vietnamita
+ru: Вьетнамский
+ja: ベトナム語
+zh: 越南语
+
+# -- Settings: Appearance --
+
+Look
+de: Design
+es: Aspecto
+fr: Thème
+it: Tema
+pt: Tema
+ru: Тема
+ja: テーマ
+zh: 主题
+
+Light
+de: Hell
+es: Claro
+fr: Clair
+it: Chiaro
+pt: Claro
+ru: Светлая
+ja: ライト
+zh: 浅色
+
+Dark
+de: Dunkel
+es: Oscuro
+fr: Sombre
+it: Scuro
+pt: Escuro
+ru: Тёмная
+ja: ダーク
+zh: 深色
+
+Colour
+de: Farbe
+es: Color
+fr: Couleur
+it: Colore
+pt: Cor
+ru: Цвет
+ja: 色
+zh: 颜色
+
+Mint
+de: Mint
+es: Menta
+fr: Menthe
+it: Menta
+pt: Menta
+ru: Мятный
+ja: ミント
+zh: 薄荷绿
+
+Blue
+de: Blau
+es: Azul
+fr: Bleu
+it: Blu
+pt: Azul
+ru: Синий
+ja: 青
+zh: 蓝色
+
+Purple
+de: Lila
+es: Morado
+fr: Violet
+it: Viola
+pt: Roxo
+ru: Фиолетовый
+ja: 紫
+zh: 紫色
+
+Pink
+de: Rosa
+es: Rosa
+fr: Rose
+it: Rosa
+pt: Rosa
+ru: Розовый
+ja: ピンク
+zh: 粉色
+
+Red
+de: Rot
+es: Rojo
+fr: Rouge
+it: Rosso
+pt: Vermelho
+ru: Красный
+ja: 赤
+zh: 红色
+
+Orange
+de: Orange
+es: Naranja
+fr: Orange
+it: Arancione
+pt: Laranja
+ru: Оранжевый
+ja: オレンジ
+zh: 橙色
+
+Yellow
+de: Gelb
+es: Amarillo
+fr: Jaune
+it: Giallo
+pt: Amarelo
+ru: Жёлтый
+ja: 黄色
+zh: 黄色
+
+Grey
+de: Grau
+es: Gris
+fr: Gris
+it: Grigio
+pt: Cinza
+ru: Серый
+ja: グレー
+zh: 灰色
+
+Text size
+de: Textgröße
+es: Tamaño del texto
+fr: Taille du texte
+it: Dimensione del testo
+pt: Tamanho do texto
+ru: Размер текста
+ja: 文字の大きさ
+zh: 文字大小
+
+Small
+de: Klein
+es: Pequeño
+fr: Petit
+it: Piccolo
+pt: Pequeno
+ru: Мелкий
+ja: 小
+zh: 小
+
+Normal
+de: Normal
+es: Normal
+fr: Normal
+it: Normale
+pt: Normal
+ru: Обычный
+ja: 標準
+zh: 标准
+
+Large
+de: Groß
+es: Grande
+fr: Grand
+it: Grande
+pt: Grande
+ru: Крупный
+ja: 大
+zh: 大
+
+Very large
+de: Sehr groß
+es: Muy grande
+fr: Très grand
+it: Molto grande
+pt: Muito grande
+ru: Очень крупный
+ja: 特大
+zh: 特大
+
+# -- Settings: Advanced --
+
+Tools this app uses
+de: Programme, die diese App nutzt
+es: Herramientas que usa esta aplicación
+fr: Outils utilisés par cette application
+it: Strumenti usati da questa app
+pt: Ferramentas que este aplicativo usa
+ru: Инструменты, которые использует приложение
+ja: このアプリが使うツール
+zh: 本应用使用的工具
+
+Does the downloading. If a site stops working, update it.
+de: Übernimmt das Herunterladen. Wenn eine Seite nicht mehr geht, aktualisiere es.
+es: Hace las descargas. Si un sitio deja de funcionar, actualízalo.
+fr: S'occupe du téléchargement. Si un site ne marche plus, mettez-le à jour.
+it: Si occupa dei download. Se un sito smette di funzionare, aggiornalo.
+pt: Faz os downloads. Se um site parar de funcionar, atualize-o.
+ru: Скачивает файлы. Если сайт перестал работать, обновите его.
+ja: ダウンロードを行います。サイトが使えなくなったら更新してください。
+zh: 负责下载。如果某个网站无法使用，请更新它。
+
+Joins and converts files.
+de: Fügt Dateien zusammen und wandelt sie um.
+es: Une y convierte archivos.
+fr: Assemble et convertit les fichiers.
+it: Unisce e converte i file.
+pt: Junta e converte arquivos.
+ru: Соединяет и преобразует файлы.
+ja: ファイルの結合と変換を行います。
+zh: 合并和转换文件。
+
+Checking…
+de: Wird geprüft…
+es: Comprobando…
+fr: Vérification…
+it: Controllo…
+pt: Verificando…
+ru: Проверка…
+ja: 確認中…
+zh: 正在检查…
+
+Not installed.
+de: Nicht installiert.
+es: No instalado.
+fr: Non installé.
+it: Non installato.
+pt: Não instalado.
+ru: Не установлено.
+ja: インストールされていません。
+zh: 未安装。
+
+Version {version}.
+de: Version {version}.
+es: Versión {version}.
+fr: Version {version}.
+it: Versione {version}.
+pt: Versão {version}.
+ru: Версия {version}.
+ja: バージョン {version}。
+zh: 版本 {version}。
+
+Update
+de: Aktualisieren
+es: Actualizar
+fr: Mettre à jour
+it: Aggiorna
+pt: Atualizar
+ru: Обновить
+ja: 更新
+zh: 更新
+
+yt-dlp isn't installed. This app needs it to download anything.
+de: yt-dlp ist nicht installiert. Ohne kann diese App nichts herunterladen.
+es: yt-dlp no está instalado. Esta aplicación lo necesita para descargar.
+fr: yt-dlp n'est pas installé. Cette application en a besoin pour télécharger.
+it: yt-dlp non è installato. Questa app ne ha bisogno per scaricare.
+pt: O yt-dlp não está instalado. Este aplicativo precisa dele para baixar.
+ru: yt-dlp не установлен. Без него приложение не может ничего скачать.
+ja: yt-dlpがインストールされていません。ダウンロードに必要です。
+zh: 未安装 yt-dlp。本应用需要它才能下载。
+
+FFmpeg isn't installed. Most downloads need it to finish.
+de: FFmpeg ist nicht installiert. Die meisten Downloads brauchen es.
+es: FFmpeg no está instalado. La mayoría de las descargas lo necesitan.
+fr: FFmpeg n'est pas installé. La plupart des téléchargements en ont besoin.
+it: FFmpeg non è installato. Serve per completare la maggior parte dei download.
+pt: O FFmpeg não está instalado. A maioria dos downloads precisa dele.
+ru: FFmpeg не установлен. Он нужен для большинства загрузок.
+ja: FFmpegがインストールされていません。ほとんどのダウンロードに必要です。
+zh: 未安装 FFmpeg。大多数下载都需要它才能完成。
+
+Show me how
+de: So geht's
+es: Ver cómo
+fr: Voir comment
+it: Mostrami come
+pt: Mostrar como
+ru: Показать, как
+ja: 方法を見る
+zh: 查看方法
+
+How to install what's missing
+de: So installierst du, was fehlt
+es: Cómo instalar lo que falta
+fr: Comment installer ce qui manque
+it: Come installare ciò che manca
+pt: Como instalar o que falta
+ru: Как установить недостающее
+ja: 足りないもののインストール方法
+zh: 如何安装缺少的工具
+
+1. Open the Start menu, type “Terminal” and press Enter.
+de: 1. Öffne das Startmenü, tippe „Terminal“ und drücke Enter.
+es: 1. Abre el menú Inicio, escribe «Terminal» y pulsa Intro.
+fr: 1. Ouvrez le menu Démarrer, tapez « Terminal » et appuyez sur Entrée.
+it: 1. Apri il menu Start, scrivi “Terminale” e premi Invio.
+pt: 1. Abra o menu Iniciar, digite “Terminal” e pressione Enter.
+ru: 1. Откройте меню «Пуск», введите «Терминал» и нажмите Enter.
+ja: 1. スタートメニューを開き、「ターミナル」と入力してEnterを押します。
+zh: 1. 打开“开始”菜单，输入“终端”并按回车。
+
+2. Paste this and press Enter:
+de: 2. Füge das ein und drücke Enter:
+es: 2. Pega esto y pulsa Intro:
+fr: 2. Collez ceci et appuyez sur Entrée :
+it: 2. Incolla questo e premi Invio:
+pt: 2. Cole isto e pressione Enter:
+ru: 2. Вставьте это и нажмите Enter:
+ja: 2. これを貼り付けてEnterを押します：
+zh: 2. 粘贴以下内容并按回车：
+
+3. When it finishes, close this app and open it again.
+de: 3. Wenn es fertig ist, schließe die App und öffne sie wieder.
+es: 3. Cuando termine, cierra esta aplicación y vuelve a abrirla.
+fr: 3. Une fois terminé, fermez cette application et rouvrez-la.
+it: 3. Quando ha finito, chiudi questa app e riaprila.
+pt: 3. Quando terminar, feche este aplicativo e abra-o de novo.
+ru: 3. Когда всё закончится, закройте приложение и откройте снова.
+ja: 3. 終わったら、このアプリを閉じて開き直します。
+zh: 3. 完成后，关闭本应用并重新打开。
+
+Copy
+de: Kopieren
+es: Copiar
+fr: Copier
+it: Copia
+pt: Copiar
+ru: Скопировать
+ja: コピー
+zh: 复制
+
+Other ways to install
+de: Andere Installationswege
+es: Otras formas de instalarlo
+fr: Autres façons d'installer
+it: Altri modi per installare
+pt: Outras formas de instalar
+ru: Другие способы установки
+ja: 他のインストール方法
+zh: 其他安装方式
+
+For experts
+de: Für Fortgeschrittene
+es: Para expertos
+fr: Pour les experts
+it: Per esperti
+pt: Para especialistas
+ru: Для опытных
+ja: 上級者向け
+zh: 专家选项
+
+Pieces to download at once
+de: Teile gleichzeitig herunterladen
+es: Partes que descargar a la vez
+fr: Morceaux téléchargés à la fois
+it: Parti da scaricare insieme
+pt: Partes baixadas ao mesmo tempo
+ru: Частей одновременно
+ja: 同時に取得する分割数
+zh: 同时下载的分段数
+
+Can be faster on sites that send videos in pieces. If downloads start failing, go back to 1.
+de: Kann bei Seiten schneller sein, die Videos in Teilen senden. Wenn Downloads fehlschlagen, stelle wieder 1 ein.
+es: Puede ser más rápido en sitios que envían los vídeos por partes. Si las descargas empiezan a fallar, vuelve a 1.
+fr: Peut accélérer les sites qui envoient les vidéos par morceaux. Si des téléchargements échouent, revenez à 1.
+it: Può essere più veloce sui siti che inviano i video a pezzi. Se i download iniziano a fallire, torna a 1.
+pt: Pode ser mais rápido em sites que enviam vídeos em partes. Se os downloads começarem a falhar, volte para 1.
+ru: Может ускорить загрузку с сайтов, которые отдают видео частями. Если начнутся сбои, верните 1.
+ja: 動画を分割して送るサイトで速くなることがあります。失敗が増えたら1に戻してください。
+zh: 在分段传送视频的网站上可能更快。如果下载开始失败，请改回 1。
+
+Extra yt-dlp options
+de: Zusätzliche yt-dlp-Optionen
+es: Opciones adicionales de yt-dlp
+fr: Options yt-dlp supplémentaires
+it: Opzioni yt-dlp aggiuntive
+pt: Opções extras do yt-dlp
+ru: Дополнительные параметры yt-dlp
+ja: yt-dlpの追加オプション
+zh: 额外的 yt-dlp 选项
+
+One per line. These can break downloads, so only add what you understand.
+de: Eine pro Zeile. Sie können Downloads stören, also füge nur hinzu, was du kennst.
+es: Una por línea. Pueden estropear las descargas, así que añade solo lo que entiendas.
+fr: Une par ligne. Elles peuvent faire échouer les téléchargements : n'ajoutez que ce que vous comprenez.
+it: Una per riga. Possono bloccare i download, quindi aggiungi solo ciò che conosci.
+pt: Uma por linha. Elas podem quebrar os downloads, então adicione só o que você entende.
+ru: По одному в строке. Они могут нарушить загрузку, поэтому добавляйте только то, что понимаете.
+ja: 1行に1つ。ダウンロードできなくなることがあるので、理解しているものだけ追加してください。
+zh: 每行一个。这些选项可能导致下载失败，请只添加您了解的内容。
+
+Start over
+de: Neu anfangen
+es: Empezar de cero
+fr: Repartir de zéro
+it: Ricomincia da capo
+pt: Começar do zero
+ru: Начать заново
+ja: 最初からやり直す
+zh: 重新开始
+
+Puts every setting back to how it was when you first opened the app.
+de: Setzt alle Einstellungen auf den Stand beim ersten Öffnen zurück.
+es: Deja todos los ajustes como cuando abriste la aplicación por primera vez.
+fr: Remet tous les réglages comme à la première ouverture de l'application.
+it: Riporta tutte le impostazioni a com'erano alla prima apertura.
+pt: Volta todas as configurações a como eram na primeira vez que você abriu o aplicativo.
+ru: Возвращает все настройки к состоянию при первом запуске.
+ja: すべての設定を、最初に開いたときの状態に戻します。
+zh: 将所有设置恢复到首次打开应用时的状态。
+
+Reset settings
+de: Einstellungen zurücksetzen
+es: Restablecer ajustes
+fr: Réinitialiser
+it: Ripristina impostazioni
+pt: Redefinir configurações
+ru: Сбросить настройки
+ja: 設定をリセット
+zh: 重置设置
+
+Reset all settings?
+de: Alle Einstellungen zurücksetzen?
+es: ¿Restablecer todos los ajustes?
+fr: Réinitialiser tous les réglages ?
+it: Ripristinare tutte le impostazioni?
+pt: Redefinir todas as configurações?
+ru: Сбросить все настройки?
+ja: すべての設定をリセットしますか？
+zh: 重置所有设置？
+
+Your folders, languages, colours and everything else go back to normal. Your downloaded files are not touched.
+de: Ordner, Sprachen, Farben und alles andere werden zurückgesetzt. Deine heruntergeladenen Dateien bleiben unverändert.
+es: Tus carpetas, idiomas, colores y todo lo demás vuelven a la normalidad. Tus archivos descargados no se tocan.
+fr: Vos dossiers, langues, couleurs et tout le reste reviennent à la normale. Vos fichiers téléchargés ne sont pas touchés.
+it: Cartelle, lingue, colori e tutto il resto tornano come prima. I file scaricati non vengono toccati.
+pt: Suas pastas, idiomas, cores e todo o resto voltam ao normal. Seus arquivos baixados não são alterados.
+ru: Папки, языки, цвета и всё остальное вернутся к исходным. Скачанные файлы не изменятся.
+ja: フォルダー、言語、色などがすべて元に戻ります。ダウンロード済みのファイルはそのままです。
+zh: 文件夹、语言、颜色及其他所有设置都会恢复默认。已下载的文件不受影响。
+
+Keep my settings
+de: Einstellungen behalten
+es: Conservar mis ajustes
+fr: Garder mes réglages
+it: Mantieni le mie impostazioni
+pt: Manter minhas configurações
+ru: Оставить мои настройки
+ja: 今の設定のまま
+zh: 保留我的设置
+
+Get the newest version
+de: Neueste Version holen
+es: Conseguir la última versión
+fr: Obtenir la dernière version
+it: Scarica l'ultima versione
+pt: Baixar a versão mais recente
+ru: Скачать новую версию
+ja: 最新版を入手
+zh: 获取最新版本
+
+# -- Closing the app --
+
+Downloads are still running
+de: Es laufen noch Downloads
+es: Aún hay descargas en curso
+fr: Des téléchargements sont en cours
+it: Ci sono ancora download in corso
+pt: Ainda há downloads em andamento
+ru: Загрузки ещё идут
+ja: まだダウンロード中です
+zh: 仍有下载正在进行
+
+Closing the app stops them. Adding the same link later continues where it left off.
+de: Beim Schließen werden sie gestoppt. Fügst du denselben Link später hinzu, geht es an der Stelle weiter.
+es: Si cierras la aplicación, se detienen. Si añades el mismo enlace más tarde, sigue donde se quedó.
+fr: Fermer l'application les arrête. Ajouter le même lien plus tard reprend là où il s'était arrêté.
+it: Chiudendo l'app si fermano. Aggiungendo di nuovo lo stesso link, riprendono da dove erano.
+pt: Fechar o aplicativo os interrompe. Adicionar o mesmo link depois continua de onde parou.
+ru: При закрытии они остановятся. Если позже добавить ту же ссылку, загрузка продолжится с того же места.
+ja: アプリを閉じると止まります。あとで同じリンクを追加すると続きから再開します。
+zh: 关闭应用会停止下载。以后添加相同的链接可从中断处继续。
+
+Keep downloading
+de: Weiter herunterladen
+es: Seguir descargando
+fr: Continuer à télécharger
+it: Continua a scaricare
+pt: Continuar baixando
+ru: Продолжить загрузку
+ja: ダウンロードを続ける
+zh: 继续下载
+
+Stop and close
+de: Stoppen und schließen
+es: Detener y cerrar
+fr: Arrêter et fermer
+it: Ferma e chiudi
+pt: Parar e fechar
+ru: Остановить и закрыть
+ja: 止めて閉じる
+zh: 停止并关闭
