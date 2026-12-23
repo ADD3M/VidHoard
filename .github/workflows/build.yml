@@ -13,11 +13,38 @@ permissions:
 jobs:
   windows:
     runs-on: windows-latest
+    env:
+      # Neither helps on a machine that is thrown away, and both make the saved files bigger.
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_DEV_DEBUG: 0
     steps:
       - uses: actions/checkout@v7
       - run: rustup update stable --no-self-update && rustup default stable
+      - id: rust
+        run: |
+          $version = (rustc -vV | Select-String '^release: (.+)$').Matches.Groups[1].Value
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      # The compiled libraries, which take most of the time and rarely change.
+      - uses: actions/cache/restore@v6
+        id: saved
+        with:
+          path: &saved |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: rust-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock', '.cargo/config.toml') }}
+          restore-keys: rust-${{ steps.rust.outputs.version }}-
+
       - run: cargo test --locked
       - run: cargo build --release --locked
+
+      # Only main saves them, because tags can read what main saved but not what other tags did.
+      - uses: actions/cache/save@v6
+        if: github.ref == 'refs/heads/main' && steps.saved.outputs.cache-hit != 'true'
+        with:
+          path: *saved
+          key: ${{ steps.saved.outputs.cache-primary-key }}
 
       - name: Publish the release
         if: startsWith(github.ref, 'refs/tags/v')
