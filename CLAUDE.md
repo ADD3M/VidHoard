@@ -134,6 +134,7 @@ To try the real app without touching the user's files, start it with `USERPROFIL
 1. Change `version` in `Cargo.toml`, run `cargo check` so `Cargo.lock` follows, and commit.
 2. Tag that commit `v` plus the same version and push the tag. The build stops if they differ.
 
+- GitHub keeps the compiled libraries between builds. Only builds of `main` save them. A build is slow again after a new Rust version, or after a week without builds.
 - Publish only the `.exe` built by GitHub. One built at home contains the Windows user name in its file paths.
 - The README's download link relies on the file name `VidHoard.exe`.
 - `repository` in `Cargo.toml` turns on the "Get the newest version" link in Settings.
