@@ -1,11 +1,14 @@
-# Tests and builds every change, and keeps the app to try out for a week. Pushing a tag such as v1.0.0 also puts the app on the Releases page.
+# Tests and builds every change to the app, and keeps the app to try out for a week. Pushing a tag such as v1.0.0 also puts the app on the Releases page.
 name: Build
 
 on:
   push:
     branches: ["**"]
     tags: ["v*"]
+    # None of these end up in the app. A tag is always built, whatever changed.
+    paths-ignore: ["**.md", "LICENSE", "assets/screenshot*.png", "assets/report-button.svg"]
   pull_request:
+    paths-ignore: ["**.md", "LICENSE", "assets/screenshot*.png", "assets/report-button.svg"]
 
 permissions:
   contents: write # to create the release
