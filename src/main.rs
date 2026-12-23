@@ -2,26 +2,33 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod download;
+mod github;
 mod languages;
 mod look;
 mod tools;
 
 use std::{
     os::windows::process::CommandExt,
-    path::Path,
+    path::{Path, PathBuf},
     process::Command,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, atomic::Ordering},
     thread,
 };
 
-use download::{Job, Settings, Status, hidden_command, is_lossless, parse_links};
+use download::{
+    Job, Part, Request, SavedJob, Settings, Status, hidden_command, is_lossless, parse_links,
+};
 use eframe::egui::{
     self, Align, Button, CentralPanel, Event, Frame, Id, Label, Layout, Margin, Modal, OpenUrl,
     Panel, RichText, ScrollArea, TextEdit, ThemePreference, Ui, UserAttentionType, ViewportBuilder,
     ViewportCommand, vec2,
 };
 use languages::t;
-use look::{card, chips, dropdown, palette, primary_button, setting, strong, switch, toggles};
+use look::{
+    button_setting, card, chips, dropdown, palette, primary_button, setting, strong, switch,
+    toggles,
+};
+use serde::{Deserialize, Serialize};
 
 const APP_NAME: &str = "VidHoard";
 const MIN_SIZE: [f32; 2] = [800.0, 520.0];
@@ -191,6 +198,8 @@ fn words_in_tables() -> impl Iterator<Item = &'static str> {
 
 fn main() -> eframe::Result {
     tools::add_to_path();
+    let exe = std::env::current_exe().unwrap_or_default();
+    github::clean_up(exe.clone());
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
         .expect("the icon is a valid PNG");
     let options = eframe::NativeOptions {
@@ -200,22 +209,58 @@ fn main() -> eframe::Result {
             .with_icon(icon),
         ..Default::default()
     };
-    eframe::run_native(
+    let result = eframe::run_native(
         APP_NAME,
         options,
         Box::new(|cc| {
             let saved = cc
                 .storage
                 .and_then(|storage| eframe::get_value(storage, eframe::APP_KEY));
-            let settings = saved.unwrap_or_else(|| Settings {
+            let mut settings = saved.unwrap_or_else(|| Settings {
                 subtitle_languages: vec![languages::of_windows().into()],
                 ..Settings::default()
             });
-            let app = App::new(&cc.egui_ctx, settings);
+            settings.find_moved_folders();
+            let memory = cc
+                .storage
+                .and_then(|storage| eframe::get_value(storage, MEMORY_KEY))
+                .unwrap_or_default();
+            let mut app = App::new(&cc.egui_ctx, settings, memory);
+            app.records = eframe::storage_dir(APP_NAME);
+            app.offer(copied_link());
             app.check_tools(&cc.egui_ctx);
             Ok(Box::new(app))
         }),
-    )
+    );
+    // Only now has everything been saved, so the new version can read it.
+    if github::REOPEN.load(Ordering::Relaxed) {
+        let _ = Command::new(exe).spawn();
+    }
+    result
+}
+
+/// What the app remembers between starts, apart from the settings. It's saved separately, so a
+/// change to its shape can't lose anyone's settings.
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+struct Memory {
+    jobs: Vec<SavedJob>,
+    /// The last copied link the app offered, so it doesn't offer it again.
+    offered_link: String,
+    /// The updates the user said "Not now" to, such as "yt-dlp 2026.12.12".
+    hidden_updates: Vec<String>,
+}
+
+const MEMORY_KEY: &str = "memory";
+/// How many finished downloads are remembered. Unfinished ones always are.
+const REMEMBERED_JOBS: usize = 200;
+
+/// The link on the clipboard, if that's all there is on it.
+fn copied_link() -> Option<String> {
+    let text = arboard::Clipboard::new().ok()?.get_text().ok()?;
+    let link = text.trim();
+    let is_link = link.starts_with("https://") || link.starts_with("http://");
+    (is_link && link.len() < 2000 && !link.contains(char::is_whitespace)).then(|| link.to_owned())
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -266,7 +311,10 @@ struct Tools {
     ffmpeg: Tool,
     deno: Tool,
     mutagen: bool,
+    /// The ones the app fetched itself, so it can replace them.
+    ours: Vec<&'static str>,
     updating: bool,
+    /// What yt-dlp said when it was asked to update itself.
     update_result: String,
     /// How much of the missing tools has been fetched, from 0 to 1.
     setup: Option<f32>,
@@ -282,6 +330,10 @@ impl Tools {
             ffmpeg: version("ffmpeg", "-version", 2),
             deno: version("deno", "--version", 1),
             mutagen: download::has_mutagen(),
+            ours: ["yt-dlp", "ffmpeg", "deno"]
+                .into_iter()
+                .filter(|program| tools::is_ours(program))
+                .collect(),
             fetched_size: tools::size(&tools::folder()),
             ..Self::default()
         }
@@ -300,31 +352,114 @@ impl Tools {
     }
 }
 
+/// Newer versions of the app and its tools.
+#[derive(Clone, Default)]
+struct Updates {
+    checking: bool,
+    /// What the last check found, shown next to its button.
+    result: String,
+    /// (program, its newest version)
+    found: Vec<(&'static str, String)>,
+    /// How far the updating is, from 0 to 1.
+    progress: Option<f32>,
+    problem: String,
+    /// The programs that couldn't be updated, for trying again.
+    failed: Vec<&'static str>,
+    /// The new version of the app is in place and is used the next time it opens.
+    ready: bool,
+}
+
+impl Updates {
+    /// Asks GitHub for newer versions. Only looks at the tools the app fetched itself.
+    fn find(tools: &Tools) -> Result<Vec<(&'static str, String)>, String> {
+        let mut found = Vec::new();
+        let app = tools::newest(github::PAGE)?;
+        if tools::is_newer(&app, github::VERSION) {
+            found.push((APP_NAME, app));
+        }
+        for (program, page, tool) in [
+            ("yt-dlp", "https://github.com/yt-dlp/yt-dlp", &tools.ytdlp),
+            ("deno", "https://github.com/denoland/deno", &tools.deno),
+        ] {
+            if let Tool::Found(version) = tool
+                && tools.ours.contains(&program)
+                && let newest = tools::newest(page)?
+                && tools::is_newer(&newest, version)
+            {
+                found.push((program, newest));
+            }
+        }
+        // Deno is rarely urgent, so it isn't worth bothering anyone for on its own.
+        if found.iter().all(|(program, _)| *program == "deno") {
+            found.clear();
+        }
+        Ok(found)
+    }
+
+    fn names(&self) -> Vec<String> {
+        let name = |(program, version): &(&str, String)| format!("{program} {version}");
+        self.found.iter().map(name).collect()
+    }
+}
+
 struct App {
     settings: Settings,
     tab: Tab,
     section: Section,
     links: String,
     link_problem: String,
+    /// Whether to save only a part of the video, and the times as they were typed.
+    part: bool,
+    part_from: String,
+    part_to: String,
+    /// A copied link to offer.
+    copied_link: Option<String>,
+    offered_link: String,
     jobs: Vec<Job>,
+    /// The folder with yt-dlp's lists of earlier downloads.
+    records: Option<PathBuf>,
     was_busy: bool,
     tools: Arc<Mutex<Tools>>,
+    updates: Arc<Mutex<Updates>>,
+    hidden_updates: Vec<String>,
+    /// The user closed the message that the new version is ready.
+    ready_hidden: bool,
+    /// The programs to update as soon as nothing is using them.
+    to_update: Vec<&'static str>,
     question: Option<Question>,
     close_confirmed: bool,
 }
 
 impl App {
-    fn new(ctx: &egui::Context, settings: Settings) -> Self {
+    fn new(ctx: &egui::Context, settings: Settings, memory: Memory) -> Self {
         look::install_fonts(ctx);
+        // Before the jobs, because they come back with words in the app's language.
+        languages::choose(&settings.language);
+        let jobs: Vec<Job> = memory.jobs.into_iter().map(Job::restore).collect();
+        let unfinished = jobs.iter().any(|job| job.state().status == Status::Paused);
         let app = Self {
             settings,
-            tab: Tab::Video,
+            tab: if unfinished {
+                Tab::Downloads
+            } else {
+                Tab::Video
+            },
             section: Section::General,
             links: String::new(),
             link_problem: String::new(),
-            jobs: Vec::new(),
+            part: false,
+            part_from: String::new(),
+            part_to: String::new(),
+            copied_link: None,
+            offered_link: memory.offered_link,
+            jobs,
+            records: None,
             was_busy: false,
             tools: Arc::default(),
+            updates: Arc::default(),
+            hidden_updates: memory.hidden_updates,
+            ready_hidden: false,
+            to_update: Vec::new(),
             question: None,
             close_confirmed: false,
         };
@@ -342,9 +477,37 @@ impl App {
         ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(MIN_SIZE.into()));
     }
 
-    /// Finds the tools, and fetches any that are missing.
+    fn memory(&self) -> Memory {
+        let mut jobs: Vec<SavedJob> = self.jobs.iter().map(Job::save).collect();
+        let too_old = jobs.len().saturating_sub(REMEMBERED_JOBS);
+        let mut index = 0;
+        jobs.retain(|job| {
+            index += 1;
+            index > too_old || !job.is_finished()
+        });
+        Memory {
+            jobs,
+            offered_link: self.offered_link.clone(),
+            hidden_updates: self.hidden_updates.clone(),
+        }
+    }
+
+    /// Offers a copied link, unless it was offered or added before.
+    fn offer(&mut self, link: Option<String>) {
+        self.copied_link = link.filter(|link| {
+            self.settings.offer_copied_links
+                && *link != self.offered_link
+                && !self.jobs.iter().any(|job| job.request.url == *link)
+        });
+        if let Some(link) = &self.copied_link {
+            self.offered_link.clone_from(link);
+        }
+    }
+
+    /// Finds the tools, and fetches any that are missing. Then looks for updates.
     fn check_tools(&self, ctx: &egui::Context) {
         let (tools, ctx) = (self.tools.clone(), ctx.clone());
+        let updates = self.settings.check_updates.then(|| self.updates.clone());
         *tools.lock().unwrap() = Tools::default();
         thread::spawn(move || {
             let mut found = Tools::find();
@@ -369,33 +532,115 @@ impl App {
                     (Ok(()), None) => String::new(),
                 };
             }
-            *tools.lock().unwrap() = found;
+            *tools.lock().unwrap() = found.clone();
+            ctx.request_repaint();
+            // Without the internet this just finds nothing. Nobody asked, so it stays quiet.
+            if let Some(updates) = updates
+                && let Ok(newer) = Updates::find(&found)
+            {
+                updates.lock().unwrap().found = newer;
+                ctx.request_repaint();
+            }
+        });
+    }
+
+    fn check_updates(&mut self, ctx: &egui::Context) {
+        // Someone who asks wants to see everything.
+        self.hidden_updates.clear();
+        self.ready_hidden = false;
+        let (tools, updates, ctx) = (self.tools.clone(), self.updates.clone(), ctx.clone());
+        {
+            let mut updates = updates.lock().unwrap();
+            updates.checking = true;
+            updates.problem.clear();
+        }
+        thread::spawn(move || {
+            let tools = tools.lock().unwrap().clone();
+            let found = Updates::find(&tools);
+            let mut updates = updates.lock().unwrap();
+            updates.checking = false;
+            updates.result = match &found {
+                Ok(newer) if newer.is_empty() => t("You have the newest version."),
+                Ok(_) => t("An update is ready. See the top of this page."),
+                Err(_) => t("Couldn't look for updates. Check your internet connection."),
+            }
+            .into();
+            if let Ok(newer) = found {
+                updates.found = newer;
+            }
             ctx.request_repaint();
         });
     }
 
-    fn update_ytdlp(&self, ctx: &egui::Context) {
-        let (tools, ctx) = (self.tools.clone(), ctx.clone());
-        tools.lock().unwrap().updating = true;
-        thread::spawn(move || {
-            let result = match hidden_command("yt-dlp").arg("-U").output() {
-                Ok(output) => {
-                    let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-                    text += &String::from_utf8_lossy(&output.stderr);
-                    text.trim().to_owned()
-                }
-                Err(error) => format!(
-                    "{} {error}",
-                    t("Couldn't start yt-dlp. See Settings for how to get it.")
-                ),
-            };
-            let version = version("yt-dlp", "--version", 0);
+    /// Starts the updates that were asked for, once no download is using the tools.
+    fn start_updates(&mut self, ctx: &egui::Context) {
+        if self.to_update.is_empty() || !self.can_update() {
+            return;
+        }
+        let programs = std::mem::take(&mut self.to_update);
+        let (tools, updates, ctx) = (self.tools.clone(), self.updates.clone(), ctx.clone());
+        let ours = {
             let mut tools = tools.lock().unwrap();
-            tools.ytdlp = version;
-            tools.updating = false;
-            tools.update_result = result;
+            tools.updating = programs.iter().any(|program| *program != APP_NAME);
+            tools.update_result.clear();
+            tools.ours.clone()
+        };
+        {
+            let mut updates = updates.lock().unwrap();
+            updates.progress = Some(0.0);
+            updates.problem.clear();
+            updates.failed.clear();
+        }
+        thread::spawn(move || {
+            let mut said = String::new();
+            for (index, program) in programs.iter().enumerate() {
+                let on_progress = |done: f32| {
+                    let all = (index as f32 + done) / programs.len() as f32;
+                    updates.lock().unwrap().progress = Some(all);
+                    ctx.request_repaint();
+                };
+                on_progress(0.0);
+                let result = if *program == APP_NAME {
+                    std::env::current_exe()
+                        .map_err(|error| error.to_string())
+                        .and_then(|exe| github::update_app(&exe, on_progress))
+                } else if ours.contains(program) {
+                    tools::fetch(&tools::folder(), program, on_progress)
+                } else {
+                    said = download::update_ytdlp();
+                    Ok(())
+                };
+                let mut updates = updates.lock().unwrap();
+                match result {
+                    Ok(()) => {
+                        updates.found.retain(|(found, _)| found != program);
+                        updates.ready |= *program == APP_NAME;
+                    }
+                    Err(problem) => {
+                        updates.problem = format!("{program}: {problem}");
+                        updates.failed.push(program);
+                    }
+                }
+            }
+            if programs.iter().any(|program| *program != APP_NAME) {
+                let mut found = Tools::find();
+                found.update_result = said;
+                *tools.lock().unwrap() = found;
+            }
+            let mut updates = updates.lock().unwrap();
+            updates.progress = None;
+            updates.result.clear();
             ctx.request_repaint();
         });
+    }
+
+    fn can_update(&self) -> bool {
+        let tools = self.tools.lock().unwrap();
+        let updating = self.updates.lock().unwrap().progress.is_some();
+        let running = |job: &Job| job.state().status == Status::Running;
+        !updating
+            && !matches!(tools.ytdlp, Tool::Checking)
+            && (self.to_update == [APP_NAME] || !self.jobs.iter().any(running))
     }
 
     fn active_jobs(&self) -> usize {
@@ -408,35 +653,57 @@ impl App {
     fn start_waiting_jobs(&self, ctx: &egui::Context) {
         let mutagen = {
             let tools = self.tools.lock().unwrap();
-            // yt-dlp is being looked for, fetched or replaced.
-            if matches!(tools.ytdlp, Tool::Checking) || tools.updating {
+            // yt-dlp is being looked for, fetched or replaced, or is about to be.
+            let about_to_be = self.to_update.iter().any(|program| *program != APP_NAME);
+            if matches!(tools.ytdlp, Tool::Checking) || tools.updating || about_to_be {
                 return;
             }
             tools.mutagen
         };
         let with_status = |status| self.jobs.iter().filter(move |j| j.state().status == status);
         let mut running: Vec<&str> = with_status(Status::Running)
-            .map(|j| j.url.as_str())
+            .map(|j| j.request.url.as_str())
             .collect();
         for job in with_status(Status::Waiting) {
             if running.len() >= self.settings.at_once {
                 break;
             }
             // Two downloads of one link would fight over the same temporary files.
-            if !running.contains(&job.url.as_str()) {
-                job.start(ctx, mutagen);
-                running.push(&job.url);
+            if !running.contains(&job.request.url.as_str()) {
+                job.start(ctx, mutagen, self.records.as_deref());
+                running.push(&job.request.url);
             }
         }
     }
 
     fn add_links(&mut self, audio: bool) {
+        let part = match self
+            .part
+            .then(|| Part::parse(&self.part_from, &self.part_to))
+        {
+            Some(Err(problem)) => {
+                self.link_problem = problem.into();
+                return;
+            }
+            Some(Ok(part)) => Some(part),
+            None => None,
+        };
         match parse_links(&self.links) {
             Ok(links) if links.is_empty() => self.link_problem = t("Paste a link first.").into(),
             Ok(links) => {
-                for link in links {
-                    self.jobs.push(Job::new(&self.settings, audio, link));
+                for url in links {
+                    self.jobs.push(Job::new(Request {
+                        url,
+                        audio,
+                        settings: self.settings.clone(),
+                        part,
+                        again: false,
+                    }));
                 }
+                // The times belong to these links, so the next ones start without them.
+                self.part = false;
+                self.part_from.clear();
+                self.part_to.clear();
                 self.links.clear();
                 self.link_problem.clear();
                 self.tab = Tab::Downloads;
@@ -478,7 +745,12 @@ impl App {
                     .show(ui, |ui| {
                         Frame::new().inner_margin(28).show(ui, |ui| {
                             ui.set_max_width(ui.available_width().min(780.0));
+                            let top = ui.cursor().top();
                             self.setup_notice(ui);
+                            self.update_notice(ui);
+                            if ui.cursor().top() > top {
+                                ui.add_space(10.0);
+                            }
                             match self.tab {
                                 Tab::Video => self.video_page(ui),
                                 Tab::Audio => self.audio_page(ui),
@@ -542,7 +814,7 @@ impl App {
                 );
                 hint(ui, &tools.setup_problem);
                 ui.horizontal(|ui| {
-                    if ui.button(t("Try again")).clicked() {
+                    if !tools.updating && ui.button(t("Try again")).clicked() {
                         self.check_tools(ui.ctx());
                     }
                     if ui.button(t("Show me how to do it myself")).clicked() {
@@ -551,6 +823,174 @@ impl App {
                     }
                 });
             });
+        }
+    }
+
+    fn update_notice(&mut self, ui: &mut Ui) {
+        let updates = self.updates.lock().unwrap().clone();
+        let names = updates.names();
+        let hidden = names.iter().all(|name| self.hidden_updates.contains(name));
+        let has_app = |programs: &[&str]| programs.contains(&APP_NAME);
+        if updates.progress.is_some() {
+            card(ui, |ui| {
+                ui.label(strong(t("Updating…")));
+                // The app itself can be replaced while it downloads.
+                if self.tools.lock().unwrap().updating {
+                    hint(ui, t("New downloads wait until this is finished."));
+                }
+                look::progress(ui, updates.progress);
+            });
+        } else if !self.to_update.is_empty() {
+            card(ui, |ui| {
+                ui.label(strong(t("Waiting to update")));
+                hint(
+                    ui,
+                    t(
+                        "The update starts by itself when the downloads that are running now have finished.",
+                    ),
+                );
+                if ui.button(t("Don't update now")).clicked() {
+                    self.to_update.clear();
+                }
+            });
+        } else if !updates.problem.is_empty() {
+            card(ui, |ui| {
+                ui.colored_label(
+                    palette(ui).bad,
+                    t("The update didn't work, so you still have the version from before."),
+                );
+                hint(ui, &updates.problem);
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(t("Try again")).clicked() {
+                        self.to_update.clone_from(&updates.failed);
+                    }
+                    if has_app(&updates.failed) && ui.button(t("Get it from the website")).clicked()
+                    {
+                        open_releases(ui);
+                    }
+                    if ui.button(t("Not now")).clicked() {
+                        self.hidden_updates = names;
+                        let mut updates = self.updates.lock().unwrap();
+                        updates.problem.clear();
+                        updates.result.clear();
+                    }
+                });
+            });
+        } else if updates.ready && self.ready_hidden {
+            // It's used the next time the app opens, so there's nothing left to say.
+        } else if updates.ready {
+            card(ui, |ui| {
+                ui.label(strong(t("The new version is ready")));
+                hint(
+                    ui,
+                    t(
+                        "Close and open the app to use it. Your settings and downloads stay as they are.",
+                    ),
+                );
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(t("Do it now")).clicked() {
+                        github::REOPEN.store(true, Ordering::Relaxed);
+                        ui.ctx().send_viewport_cmd(ViewportCommand::Close);
+                    }
+                    if ui.button(t("Not now")).clicked() {
+                        self.ready_hidden = true;
+                    }
+                });
+            });
+        } else if !hidden {
+            card(ui, |ui| {
+                ui.label(strong(t("An update is ready")));
+                hint(ui, &names.join(", "));
+                ui.horizontal_wrapped(|ui| {
+                    if ui.button(t("Update now")).clicked() {
+                        let mut programs: Vec<_> =
+                            updates.found.iter().map(|(program, _)| *program).collect();
+                        // The tools go first, because the app may be closed as soon as it's ready.
+                        programs.sort_by_key(|program| *program == APP_NAME);
+                        self.to_update = programs;
+                    }
+                    if updates
+                        .found
+                        .iter()
+                        .any(|(program, _)| *program == APP_NAME)
+                        && ui.button(t("What's new")).clicked()
+                    {
+                        open_releases(ui);
+                    }
+                    if ui.button(t("Not now")).clicked() {
+                        self.hidden_updates = names;
+                        self.updates.lock().unwrap().result.clear();
+                    }
+                });
+            });
+        }
+    }
+
+    fn copied_link_offer(&mut self, ui: &mut Ui) {
+        let Some(link) = self.copied_link.clone() else {
+            return;
+        };
+        if self.links.contains(&link) {
+            // It was pasted by hand in the meantime.
+            self.copied_link = None;
+            return;
+        }
+        ui.separator();
+        ui.label(t("You copied this link. Do you want to use it?"));
+        ui.add(Label::new(RichText::new(&link).small().weak()).truncate());
+        ui.horizontal(|ui| {
+            if ui.button(t("Use it")).clicked() {
+                if !self.links.is_empty() && !self.links.ends_with('\n') {
+                    self.links.push('\n');
+                }
+                self.links += &link;
+                self.links.push('\n');
+                self.link_problem.clear();
+                self.copied_link = None;
+            }
+            if ui.button(t("No thanks")).clicked() {
+                self.copied_link = None;
+            }
+        });
+    }
+
+    fn part_setting(&mut self, ui: &mut Ui) {
+        ui.separator();
+        let before = (self.part, self.part_from.clone(), self.part_to.clone());
+        switch(
+            ui,
+            t("Save only a part"),
+            t("For when you want one scene or song instead of the whole video."),
+            &mut self.part,
+        );
+        if self.part {
+            // As high as the boxes, so the words are level with them.
+            let row = vec2(ui.available_width(), 37.0);
+            ui.allocate_ui_with_layout(row, Layout::left_to_right(Align::Center), |ui| {
+                for (label, text, example) in [
+                    (t("From"), &mut self.part_from, "1:30"),
+                    (t("To"), &mut self.part_to, "2:45"),
+                ] {
+                    let label = ui.label(label);
+                    ui.add(
+                        TextEdit::singleline(text)
+                            .hint_text(example)
+                            .desired_width(90.0)
+                            .margin(8),
+                    )
+                    .labelled_by(label.id);
+                    ui.add_space(8.0);
+                }
+            });
+            hint(
+                ui,
+                t(
+                    "Leave one empty to save from the start or to the end. Parts are saved without subtitles, and sponsors aren't cut out.",
+                ),
+            );
+        }
+        if before != (self.part, self.part_from.clone(), self.part_to.clone()) {
+            self.link_problem.clear();
         }
     }
 
@@ -599,6 +1039,8 @@ impl App {
             if editor.changed() {
                 self.link_problem.clear();
             }
+            self.copied_link_offer(ui);
+            self.part_setting(ui);
             if !self.link_problem.is_empty() {
                 ui.colored_label(palette(ui).bad, &self.link_problem);
             }
@@ -691,12 +1133,10 @@ impl App {
                     none if none.is_empty() => t("None chosen, so no subtitles are added.").into(),
                     names => names,
                 };
-                setting(ui, t("Subtitle languages"), &chosen, |ui| {
-                    if ui.button(t("Change…")).clicked() {
-                        self.tab = Tab::Settings;
-                        self.section = Section::Languages;
-                    }
-                });
+                if button_setting(ui, t("Subtitle languages"), &chosen, t("Change…")) {
+                    self.tab = Tab::Settings;
+                    self.section = Section::Languages;
+                }
                 ui.separator();
                 switch(
                     ui,
@@ -808,6 +1248,7 @@ impl App {
                     t(
                         "Your yt-dlp needs a free add-on to do this for anything but MP3. Open Terminal, paste this command and press Enter, then reopen this app. Until then, files are saved without a picture.",
                     ),
+                    look::button_width(ui, t("Copy")),
                     |ui| copy_button(ui, MUTAGEN_COMMAND),
                 );
                 ui.code(MUTAGEN_COMMAND);
@@ -826,7 +1267,7 @@ impl App {
         page_title(
             ui,
             t("Downloads"),
-            t("Everything you've added since opening the app."),
+            t("Everything you've added. The list is still here when you open the app again."),
         );
         if self.jobs.is_empty() {
             card(ui, |ui| {
@@ -841,9 +1282,32 @@ impl App {
             });
             return;
         }
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if ui.button(t("Open folder")).clicked() {
                 open(&self.settings.folder);
+            }
+            let any = |wanted: &[Status]| {
+                let mut jobs = self.jobs.iter();
+                jobs.any(|job| wanted.contains(&job.state().status))
+            };
+            let (failed, paused, active) = (
+                any(&[Status::Failed]),
+                any(&[Status::Paused]),
+                any(&[Status::Waiting, Status::Running]),
+            );
+            if active && ui.button(t("Pause all")).clicked() {
+                // The waiting ones first, so none of them starts in between.
+                for status in [Status::Waiting, Status::Running] {
+                    let jobs = self.jobs.iter();
+                    jobs.filter(|job| job.state().status == status)
+                        .for_each(Job::pause);
+                }
+            }
+            if paused && ui.button(t("Resume all")).clicked() {
+                self.retry_all(Status::Paused);
+            }
+            if failed && ui.button(t("Retry all failed")).clicked() {
+                self.retry_all(Status::Failed);
             }
             if ui.button(t("Clear finished")).clicked() {
                 self.jobs
@@ -852,20 +1316,52 @@ impl App {
         });
         ui.add_space(4.0);
 
-        let mut remove = None;
+        let (mut remove, mut report) = (None, None);
         // Newest first.
         for (index, job) in self.jobs.iter_mut().enumerate().rev() {
-            let action = ui.push_id((index, &job.url), |ui| card(ui, |ui| job_row(ui, job)));
+            let action = ui.push_id((index, &job.request.url), |ui| {
+                card(ui, |ui| job_row(ui, job))
+            });
             match action.inner {
                 Some(Action::Cancel) => job.cancel(),
+                Some(Action::Pause) => job.pause(),
                 Some(Action::Retry) => job.retry(),
+                Some(Action::Again) => job.download_again(),
                 Some(Action::Remove) => remove = Some(index),
+                Some(Action::Report) => report = Some(job.state().errors.clone()),
                 None => {}
             }
         }
         if let Some(index) = remove {
             self.jobs.remove(index);
         }
+        if let Some(errors) = report {
+            self.report_problem(ui, &errors);
+        }
+    }
+
+    fn retry_all(&mut self, status: Status) {
+        for job in &mut self.jobs {
+            if job.state().status == status {
+                job.retry();
+            }
+        }
+    }
+
+    /// Opens a page on GitHub with the details filled in. Nothing is sent from here.
+    fn report_problem(&self, ui: &Ui, errors: &[String]) {
+        let tools = self.tools.lock().unwrap();
+        let names = [
+            ("yt-dlp", &tools.ytdlp),
+            ("FFmpeg", &tools.ffmpeg),
+            ("Deno", &tools.deno),
+        ];
+        let names = names.map(|(name, tool)| match tool {
+            Tool::Found(version) => format!("{name} {version}"),
+            _ => format!("{name}: not found"),
+        });
+        let address = github::report(&names.join("\n"), errors);
+        ui.ctx().open_url(OpenUrl::new_tab(address));
     }
 
     fn settings_page(&mut self, ui: &mut Ui) {
@@ -875,6 +1371,9 @@ impl App {
             t("Changes are saved automatically and apply to new downloads."),
         );
         ui.horizontal_wrapped(|ui| {
+            // Closer together, so they fit on one line in every language.
+            ui.spacing_mut().button_padding.x = 9.0;
+            ui.spacing_mut().item_spacing.x = 5.0;
             for (section, name) in translated(Section::ALL) {
                 ui.selectable_value(&mut self.section, section, name);
             }
@@ -929,9 +1428,11 @@ impl App {
                     .collect();
                 ui.add(Label::new(RichText::new(words.join("  ")).monospace()).wrap());
                 text_box(ui, &mut s.custom_file_name).labelled_by(label.id);
-                let example = download::custom_name(&s.custom_file_name, true) + ".mp4";
-                hint(ui, &t("Example: {name}").replace("{name}", &example));
             }
+            hint(
+                ui,
+                &t("Example: {name}").replace("{name}", &s.example_name()),
+            );
             ui.separator();
             switch(
                 ui,
@@ -947,6 +1448,36 @@ impl App {
                 t("Flashes the app's button on the taskbar when the last download finishes."),
                 &mut s.flash_when_done,
             );
+            ui.separator();
+            switch(
+                ui,
+                t("Offer links I've copied"),
+                t(
+                    "If you copied a link before opening the app, it asks whether you want to use it.",
+                ),
+                &mut s.offer_copied_links,
+            );
+        });
+        self.updates_card(ui);
+    }
+
+    fn updates_card(&mut self, ui: &mut Ui) {
+        let updates = self.updates.lock().unwrap().clone();
+        card(ui, |ui| {
+            let version = t("Version {version}.").replace("{version}", github::VERSION);
+            let text = format!("{version} {}", updates.result);
+            if updates.checking || updates.progress.is_some() {
+                setting(ui, APP_NAME, &version, 32.0, |ui| drop(ui.spinner()));
+            } else if button_setting(ui, APP_NAME, text.trim(), t("Look for updates")) {
+                self.check_updates(ui.ctx());
+            }
+            ui.separator();
+            switch(
+                ui,
+                t("Look for updates when the app opens"),
+                t("Tells you when there's a newer version. Nothing is changed until you say so."),
+                &mut self.settings.check_updates,
+            );
         });
     }
 
@@ -956,11 +1487,9 @@ impl App {
             .folder_for(audio)
             .to_string_lossy()
             .into_owned();
-        setting(ui, title, &folder, |ui| {
-            if ui.button(t("Change…")).clicked() {
-                self.choose_folder(audio);
-            }
-        });
+        if button_setting(ui, title, &folder, t("Change…")) {
+            self.choose_folder(audio);
+        }
     }
 
     fn download_settings(&mut self, ui: &mut Ui) {
@@ -982,6 +1511,37 @@ impl App {
                 &mut s.speed_limit,
                 &translated(SPEED_LIMITS),
             );
+        });
+        let records = self.records.as_deref();
+        card(ui, |ui| {
+            switch(
+                ui,
+                t("Skip what I've downloaded before"),
+                t(
+                    "Handy for playlists: you only get what's new, even if you've moved the files. You can always download something again from the Downloads tab.",
+                ),
+                &mut s.skip_downloaded,
+            );
+            if let Some(folder) = records
+                && [false, true]
+                    .map(|audio| download::record(folder, audio))
+                    .iter()
+                    .any(|r| r.exists())
+            {
+                ui.separator();
+                if button_setting(
+                    ui,
+                    t("Earlier downloads"),
+                    t(
+                        "The app keeps a list on this PC of what you've downloaded. Forgetting it doesn't touch your files.",
+                    ),
+                    t("Forget them"),
+                ) {
+                    for audio in [false, true] {
+                        let _ = std::fs::remove_file(download::record(folder, audio));
+                    }
+                }
+            }
         });
         card(ui, |ui| {
             switch(
@@ -1138,29 +1698,29 @@ impl App {
         });
 
         card(ui, |ui| {
-            setting(
+            if button_setting(
+                ui,
+                t("Something not working?"),
+                t(
+                    "Opens a page on GitHub with the versions filled in, where you can describe the problem. It needs a free account, and nothing is sent until you press the button there.",
+                ),
+                t("Report a problem"),
+            ) {
+                self.report_problem(ui, &[]);
+            }
+            ui.separator();
+            if button_setting(
                 ui,
                 t("Start over"),
                 t("Puts every setting back to how it was when you first opened the app."),
-                |ui| {
-                    if ui.button(t("Reset settings")).clicked() {
-                        self.question = Some(Question::Reset);
-                    }
-                },
-            );
-        });
-        ui.horizontal(|ui| {
-            ui.weak(concat!("VidHoard ", env!("CARGO_PKG_VERSION")));
-            // Set `repository` in Cargo.toml to show this.
-            let page = env!("CARGO_PKG_REPOSITORY");
-            if !page.is_empty() && ui.link(t("Get the newest version")).clicked() {
-                ui.ctx()
-                    .open_url(OpenUrl::new_tab(format!("{page}/releases/latest")));
+                t("Reset settings"),
+            ) {
+                self.question = Some(Question::Reset);
             }
         });
     }
 
-    fn tools_card(&self, ui: &mut Ui) {
+    fn tools_card(&mut self, ui: &mut Ui) {
         let tools = self.tools.lock().unwrap().clone();
         let describe = |tool: &Tool, purpose: &str| match tool {
             Tool::Checking => t("Checking…").to_owned(),
@@ -1170,33 +1730,54 @@ impl App {
                 format!("{version} {purpose}")
             }
         };
-        let purpose = t("Does the downloading. If a site stops working, update it.");
-        setting(ui, "yt-dlp", &describe(&tools.ytdlp, purpose), |ui| {
-            if tools.updating {
-                ui.spinner();
-            } else if matches!(tools.ytdlp, Tool::Found(_)) && ui.button(t("Update")).clicked() {
-                self.update_ytdlp(ui.ctx());
+        for (program, name, tool, purpose) in [
+            (
+                "yt-dlp",
+                "yt-dlp",
+                &tools.ytdlp,
+                t("Does the downloading. If a site stops working, update it."),
+            ),
+            (
+                "ffmpeg",
+                "FFmpeg",
+                &tools.ffmpeg,
+                t("Joins and converts files."),
+            ),
+            (
+                "deno",
+                "Deno",
+                &tools.deno,
+                t("Some sites, such as YouTube, need it."),
+            ),
+        ] {
+            if program != "yt-dlp" {
+                ui.separator();
             }
-        });
-        if !tools.update_result.is_empty() {
-            hint(ui, &tools.update_result);
+            let text = describe(tool, purpose);
+            // Any copy of yt-dlp can update itself. The others can't.
+            let can_update = matches!(tool, Tool::Found(_))
+                && (program == "yt-dlp" || tools.ours.contains(&program));
+            if tools.updating {
+                setting(ui, name, &text, 32.0, |ui| drop(ui.spinner()));
+            } else if !can_update {
+                setting(ui, name, &text, 0.0, |_| {});
+            } else if button_setting(ui, name, &text, t("Update"))
+                && !self.to_update.contains(&program)
+            {
+                self.to_update.push(program);
+            }
+            if program == "yt-dlp" && !tools.update_result.is_empty() {
+                hint(ui, &tools.update_result);
+            }
         }
-        ui.separator();
-        let purpose = t("Joins and converts files.");
-        setting(ui, "FFmpeg", &describe(&tools.ffmpeg, purpose), |_| {});
-        ui.separator();
-        let purpose = t("Some sites, such as YouTube, need it.");
-        setting(ui, "Deno", &describe(&tools.deno, purpose), |_| {});
 
         if tools.fetched_size > 0 {
             ui.separator();
             let text = t("Holds the tools the app fetched for itself. It takes up {size}.")
                 .replace("{size}", &download::size(tools.fetched_size as f64));
-            setting(ui, t("Tools folder"), &text, |ui| {
-                if ui.button(t("Open folder")).clicked() {
-                    open(&tools::folder());
-                }
-            });
+            if button_setting(ui, t("Tools folder"), &text, t("Open folder")) {
+                open(&tools::folder());
+            }
         }
 
         if !tools.missing().is_empty() {
@@ -1224,7 +1805,7 @@ impl App {
             Question::Close => (
                 t("Downloads are still running"),
                 t(
-                    "Closing the app stops them. Adding the same link later continues where it left off.",
+                    "Closing the app stops them. They stay in your list, so you can carry on the next time you open it.",
                 ),
                 t("Keep downloading"),
                 t("Stop and close"),
@@ -1256,6 +1837,10 @@ impl App {
         if modal.should_close() || agreed {
             self.question = None;
         }
+        if self.question.is_none() && !agreed {
+            // They'd rather keep downloading, so closing later is just closing.
+            github::REOPEN.store(false, Ordering::Relaxed);
+        }
         match question {
             Question::Close if agreed => {
                 self.close_confirmed = true;
@@ -1272,6 +1857,7 @@ impl App {
 
 impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        self.start_updates(ctx);
         self.start_waiting_jobs(ctx);
         let busy = self.active_jobs() > 0;
         if self.was_busy && !busy && self.settings.flash_when_done {
@@ -1293,6 +1879,7 @@ impl eframe::App for App {
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         eframe::set_value(storage, eframe::APP_KEY, &self.settings);
+        eframe::set_value(storage, MEMORY_KEY, &self.memory());
     }
 
     fn on_exit(&mut self) {
@@ -1305,15 +1892,19 @@ impl eframe::App for App {
 
 enum Action {
     Cancel,
+    Pause,
     Retry,
+    /// Download it even though it was downloaded before.
+    Again,
     Remove,
+    Report,
 }
 
 fn job_row(ui: &mut Ui, job: &Job) -> Option<Action> {
     let state = job.state();
     let mut action = None;
     ui.horizontal(|ui| {
-        ui.label(look::symbol(if job.audio {
+        ui.label(look::symbol(if job.request.audio {
             look::AUDIO
         } else {
             look::VIDEO
@@ -1323,6 +1914,9 @@ fn job_row(ui: &mut Ui, job: &Job) -> Option<Action> {
                 Status::Waiting | Status::Running => {
                     if ui.button(t("Cancel")).clicked() {
                         action = Some(Action::Cancel);
+                    }
+                    if ui.button(t("Pause")).clicked() {
+                        action = Some(Action::Pause);
                     }
                 }
                 Status::Done => {
@@ -1338,18 +1932,22 @@ fn job_row(ui: &mut Ui, job: &Job) -> Option<Action> {
                         }
                     }
                 }
-                Status::Failed | Status::Cancelled => {
+                Status::Failed | Status::Cancelled | Status::Paused => {
                     if ui.button(t("Remove")).clicked() {
                         action = Some(Action::Remove);
                     }
-                    if ui.button(t("Try again")).clicked() {
+                    let retry = match state.status {
+                        Status::Paused => t("Resume"),
+                        _ => t("Try again"),
+                    };
+                    if ui.button(retry).clicked() {
                         action = Some(Action::Retry);
                     }
                 }
             }
             ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                 let title = if state.title.is_empty() {
-                    &job.url
+                    &job.request.url
                 } else {
                     &state.title
                 };
@@ -1363,7 +1961,7 @@ fn job_row(ui: &mut Ui, job: &Job) -> Option<Action> {
         Status::Waiting => (t("Waiting for its turn"), p.weak),
         Status::Done => (state.activity.as_str(), p.accent),
         Status::Failed => (state.activity.as_str(), p.bad),
-        Status::Running | Status::Cancelled => (state.activity.as_str(), p.weak),
+        Status::Running | Status::Cancelled | Status::Paused => (state.activity.as_str(), p.weak),
     };
     let text = match state.position.as_str() {
         "" => text.to_owned(),
@@ -1373,9 +1971,18 @@ fn job_row(ui: &mut Ui, job: &Job) -> Option<Action> {
     if state.status == Status::Running {
         look::progress(ui, state.fraction);
     }
+    if state.status == Status::Done
+        && state.had_already
+        && ui.link(t("Download it again")).clicked()
+    {
+        action = Some(Action::Again);
+    }
     if state.status == Status::Failed && !state.errors.is_empty() {
         ui.collapsing(t("Technical details"), |ui| {
             ui.label(RichText::new(state.errors.join("\n")).small().weak());
+            if ui.link(t("Report a problem")).clicked() {
+                action = Some(Action::Report);
+            }
         });
     }
     action
@@ -1410,6 +2017,11 @@ fn copy_button(ui: &mut Ui, command: &str) {
     }
 }
 
+fn open_releases(ui: &Ui) {
+    let page = format!("{}/releases/latest", github::PAGE);
+    ui.ctx().open_url(OpenUrl::new_tab(page));
+}
+
 /// Opens a folder, or a file in its usual app.
 fn open(path: &Path) {
     let _ = Command::new("explorer").arg(path).spawn();
@@ -1439,18 +2051,331 @@ mod tests {
     use super::*;
     use egui_kittest::{Harness, kittest::Queryable};
 
-    #[test]
-    fn tabs_open_and_links_are_queued() {
-        // With no downloads allowed at once, nothing really starts.
+    /// The app without a window, the internet or anything really starting.
+    fn harness(settings: Settings, memory: Memory) -> Harness<'static, App> {
         let settings = Settings {
+            // With no downloads allowed at once, nothing really starts.
             at_once: 0,
             language: "en".into(),
-            ..Settings::default()
+            ..settings
         };
+        // Tall, because only what is on screen can be clicked.
         let mut ui = Harness::builder()
-            .with_size([980.0, 760.0])
-            .build_eframe(|cc| App::new(&cc.egui_ctx, settings));
+            .with_size([980.0, 1400.0])
+            .build_eframe(|cc| App::new(&cc.egui_ctx, settings, memory));
         ui.run();
+        ui
+    }
+
+    fn click(ui: &mut Harness<App>, label: &str) {
+        ui.get_by_label(label).click();
+        ui.run();
+    }
+
+    fn add_job(ui: &mut Harness<App>, url: &str, status: Status) {
+        let job = Job::new(Request {
+            url: url.into(),
+            audio: false,
+            settings: Settings::default(),
+            part: None,
+            again: false,
+        });
+        job.state().status = status;
+        // A known size, because an unknown one is shown with an endless animation.
+        job.state().fraction = Some(0.5);
+        ui.state_mut().jobs.push(job);
+    }
+
+    fn statuses(ui: &Harness<App>) -> Vec<Status> {
+        let jobs = ui.state().jobs.iter();
+        jobs.map(|job| job.state().status).collect()
+    }
+
+    #[test]
+    fn a_part_can_be_chosen() {
+        let mut ui = harness(Settings::default(), Memory::default());
+        ui.state_mut().links = "https://example.com/a".into();
+        ui.get_by_role_and_label(egui::Role::Switch, "Save only a part")
+            .click();
+        ui.run();
+        for (from, to, problem) in [
+            ("", "", "Write times like 1:30 or 1:02:03."),
+            ("soon", "", "Write times like 1:30 or 1:02:03."),
+            ("2:00", "1:00", "The end has to be later than the start."),
+        ] {
+            ui.state_mut().part_from = from.into();
+            ui.state_mut().part_to = to.into();
+            click(&mut ui, "Download");
+            ui.get_by_label(problem);
+            assert!(ui.state().jobs.is_empty());
+        }
+
+        ui.state_mut().part_from.clear();
+        ui.state_mut().part_to.clear();
+        for (label, time) in [("From", "1:30"), ("To", "2:45")] {
+            ui.get_by_role_and_label(egui::Role::TextInput, label)
+                .focus();
+            ui.run();
+            ui.event(Event::Text(time.into()));
+            ui.run();
+        }
+        assert!(
+            ui.query_by_label("The end has to be later than the start.")
+                .is_none()
+        );
+        click(&mut ui, "Download");
+        let app = ui.state();
+        assert_eq!(app.jobs[0].request.part, Part::parse("1:30", "2:45").ok());
+        assert!(!app.part && app.part_from.is_empty() && app.part_to.is_empty());
+    }
+
+    #[test]
+    fn copied_links_are_offered_once() {
+        let question = "You copied this link. Do you want to use it?";
+        let link = || Some("https://example.com/copied".to_owned());
+        let mut ui = harness(Settings::default(), Memory::default());
+        assert!(ui.query_by_label(question).is_none());
+
+        ui.state_mut().links = "https://example.com/typed".into();
+        ui.state_mut().offer(link());
+        ui.run();
+        ui.get_by_label(question);
+        click(&mut ui, "Use it");
+        assert_eq!(
+            ui.state().links,
+            "https://example.com/typed\nhttps://example.com/copied\n"
+        );
+        assert!(ui.query_by_label(question).is_none());
+
+        // Neither again now, nor after opening the app again.
+        ui.state_mut().offer(link());
+        assert!(ui.state().copied_link.is_none());
+        let memory = ui.state().memory();
+        let mut ui = harness(Settings::default(), memory);
+        ui.state_mut().offer(link());
+        assert!(ui.state().copied_link.is_none());
+
+        ui.state_mut()
+            .offer(Some("https://example.com/other".into()));
+        ui.run();
+        click(&mut ui, "No thanks");
+        assert!(ui.query_by_label(question).is_none() && ui.state().links.is_empty());
+
+        ui.state_mut()
+            .offer(Some("https://example.com/pasted".into()));
+        ui.state_mut().links = "https://example.com/pasted".into();
+        ui.run();
+        assert!(ui.query_by_label(question).is_none());
+
+        add_job(&mut ui, "https://example.com/listed", Status::Done);
+        ui.state_mut()
+            .offer(Some("https://example.com/listed".into()));
+        assert!(ui.state().copied_link.is_none());
+        ui.state_mut().settings.offer_copied_links = false;
+        ui.state_mut().offer(Some("https://example.com/new".into()));
+        assert!(ui.state().copied_link.is_none());
+    }
+
+    #[test]
+    fn downloads_are_paused_and_retried() {
+        use Status::{Cancelled, Done, Failed, Paused, Waiting};
+        let mut ui = harness(Settings::default(), Memory::default());
+        ui.state_mut().tab = Tab::Downloads;
+        add_job(&mut ui, "https://example.com/a", Waiting);
+        ui.run();
+        click(&mut ui, "Pause");
+        assert_eq!(statuses(&ui), [Paused]);
+        assert!(ui.query_by_label("Pause all").is_none());
+        click(&mut ui, "Resume");
+        assert_eq!(statuses(&ui), [Waiting]);
+
+        add_job(&mut ui, "https://example.com/b", Waiting);
+        add_job(&mut ui, "https://example.com/c", Failed);
+        add_job(&mut ui, "https://example.com/d", Done);
+        add_job(&mut ui, "https://example.com/e", Cancelled);
+        ui.run();
+        click(&mut ui, "Pause all");
+        assert_eq!(statuses(&ui), [Paused, Paused, Failed, Done, Cancelled]);
+        click(&mut ui, "Retry all failed");
+        assert_eq!(statuses(&ui), [Paused, Paused, Waiting, Done, Cancelled]);
+        click(&mut ui, "Resume all");
+        assert_eq!(statuses(&ui), [Waiting, Waiting, Waiting, Done, Cancelled]);
+
+        assert!(ui.query_by_label("Download it again").is_none());
+        ui.state().jobs[3].state().had_already = true;
+        ui.run();
+        click(&mut ui, "Download it again");
+        assert_eq!(statuses(&ui)[3], Waiting);
+        assert!(ui.state().jobs[3].request.again);
+    }
+
+    #[test]
+    fn updates_are_offered() {
+        let mut ui = harness(Settings::default(), Memory::default());
+        let offer = "An update is ready";
+        assert!(ui.query_by_label(offer).is_none());
+        let found = |version: &str| vec![(APP_NAME, version.to_owned()), ("yt-dlp", "3".into())];
+        let set = |ui: &mut Harness<App>, updates| {
+            *ui.state().updates.lock().unwrap() = updates;
+            ui.run();
+        };
+        set(
+            &mut ui,
+            Updates {
+                found: found("9.0.0"),
+                ..Updates::default()
+            },
+        );
+        ui.get_by_label("VidHoard 9.0.0, yt-dlp 3");
+        ui.get_by_label("What's new");
+        click(&mut ui, "Not now");
+        assert!(ui.query_by_label(offer).is_none());
+
+        // "Not now" is remembered, but only for these versions.
+        let memory = ui.state().memory();
+        let mut ui = harness(Settings::default(), memory);
+        ui.state().updates.lock().unwrap().found = found("9.0.0");
+        ui.run();
+        assert!(ui.query_by_label(offer).is_none());
+        ui.state().updates.lock().unwrap().found = found("9.0.1");
+        ui.run();
+        ui.get_by_label(offer);
+
+        // The tools are found, so only the running download holds the update back.
+        add_job(&mut ui, "https://example.com/a", Status::Running);
+        add_job(&mut ui, "https://example.com/b", Status::Waiting);
+        ui.state().tools.lock().unwrap().ytdlp = Tool::Found("1".into());
+        click(&mut ui, "Update now");
+        ui.get_by_label("Waiting to update");
+        // Room for more downloads, but none may start now.
+        ui.state_mut().settings.at_once = 5;
+        ui.run();
+        assert_eq!(ui.state().to_update, ["yt-dlp", APP_NAME]);
+        assert_eq!(statuses(&ui), [Status::Running, Status::Waiting]);
+        ui.state_mut().settings.at_once = 0;
+        click(&mut ui, "Don't update now");
+        assert!(ui.state().to_update.is_empty());
+        ui.get_by_label(offer);
+        // The app alone doesn't have to wait, but the tools do.
+        ui.state_mut().to_update = vec![APP_NAME];
+        assert!(ui.state().can_update());
+        ui.state_mut().to_update = vec!["deno"];
+        assert!(!ui.state().can_update());
+        ui.state_mut().to_update.clear();
+        ui.state_mut().jobs.clear();
+
+        let wait = "New downloads wait until this is finished.";
+        set(
+            &mut ui,
+            Updates {
+                progress: Some(0.3),
+                ..Updates::default()
+            },
+        );
+        ui.get_by_label("Updating…");
+        assert!(ui.query_by_label(wait).is_none() && !ui.state().can_update());
+        ui.state().tools.lock().unwrap().updating = true;
+        ui.run();
+        ui.get_by_label(wait);
+
+        // Back to looking for the tools, so that trying again can't start anything.
+        *ui.state().tools.lock().unwrap() = Tools::default();
+        set(
+            &mut ui,
+            Updates {
+                found: found("9.0.1"),
+                problem: "VidHoard: no internet".into(),
+                failed: vec![APP_NAME],
+                ..Updates::default()
+            },
+        );
+        ui.get_by_label("VidHoard: no internet");
+        ui.get_by_label("Get it from the website");
+        click(&mut ui, "Try again");
+        assert_eq!(ui.state().to_update, [APP_NAME]);
+        click(&mut ui, "Don't update now");
+        click(&mut ui, "Not now");
+        assert!(ui.query_by_label(offer).is_none());
+
+        set(
+            &mut ui,
+            Updates {
+                ready: true,
+                ..Updates::default()
+            },
+        );
+        ui.get_by_label("Do it now");
+        click(&mut ui, "Not now");
+        assert!(ui.query_by_label("The new version is ready").is_none());
+    }
+
+    #[derive(Default)]
+    struct Saved(std::collections::HashMap<String, String>);
+
+    impl eframe::Storage for Saved {
+        fn get_string(&self, key: &str) -> Option<String> {
+            self.0.get(key).cloned()
+        }
+        fn set_string(&mut self, key: &str, value: String) {
+            self.0.insert(key.into(), value);
+        }
+        fn remove_string(&mut self, key: &str) {
+            self.0.remove(key);
+        }
+        fn flush(&mut self) {}
+    }
+
+    #[test]
+    fn the_list_is_remembered() {
+        let mut ui = harness(Settings::default(), Memory::default());
+        add_job(&mut ui, "https://example.com/unfinished", Status::Running);
+        add_job(&mut ui, "https://example.com/failed", Status::Failed);
+        for index in 0..REMEMBERED_JOBS + 5 {
+            add_job(
+                &mut ui,
+                &format!("https://example.com/{index}"),
+                Status::Done,
+            );
+        }
+        {
+            let app = ui.state_mut();
+            app.jobs[0].request.part = Part::parse("1:30", "").ok();
+            app.jobs[0].state().title = "Cats | \"Dogs\" é".into();
+            app.jobs[1].state().errors = vec!["ERROR: x\ny".into()];
+            app.offered_link = "https://example.com/offered".into();
+            app.hidden_updates = vec!["yt-dlp 3".into()];
+            app.settings.audio_format = "flac".into();
+        }
+
+        let mut storage = Saved::default();
+        eframe::App::save(ui.state_mut(), &mut storage);
+        let settings = eframe::get_value(&storage, eframe::APP_KEY).unwrap();
+        let memory = eframe::get_value(&storage, MEMORY_KEY).unwrap();
+        let ui = harness(settings, memory);
+        let app = ui.state();
+        assert!(app.tab == Tab::Downloads, "unfinished downloads are shown");
+        assert_eq!(app.settings.audio_format, "flac");
+        assert_eq!(app.offered_link, "https://example.com/offered");
+        assert_eq!(app.hidden_updates, ["yt-dlp 3"]);
+        assert_eq!(app.jobs.len(), REMEMBERED_JOBS + 2);
+        assert_eq!(
+            statuses(&ui)[..3],
+            [Status::Paused, Status::Failed, Status::Done]
+        );
+        assert_eq!(app.jobs[0].request.part, Part::parse("1:30", "").ok());
+        assert_eq!(app.jobs[0].state().title, "Cats | \"Dogs\" é");
+        assert_eq!(app.jobs[1].state().errors, ["ERROR: x\ny"]);
+        assert_eq!(app.jobs[2].request.url, "https://example.com/5");
+
+        // Something unreadable, such as from a much newer version, only loses the list.
+        eframe::Storage::set_string(&mut storage, MEMORY_KEY, "(jobs: 5)".into());
+        assert!(eframe::get_value::<Memory>(&storage, MEMORY_KEY).is_none());
+        assert!(eframe::get_value::<Settings>(&storage, eframe::APP_KEY).is_some());
+    }
+
+    #[test]
+    fn tabs_open_and_links_are_queued() {
+        let mut ui = harness(Settings::default(), Memory::default());
 
         ui.get_by_label("Download").click();
         ui.run();
@@ -1483,7 +2408,7 @@ mod tests {
         assert_eq!(ui.state().settings.audio_format, "flac");
         ui.get_by_label("Download").click();
         ui.run();
-        assert!(ui.state().tab == Tab::Downloads && ui.state().jobs[0].audio);
+        assert!(ui.state().tab == Tab::Downloads && ui.state().jobs[0].request.audio);
         ui.get_by_label_contains("Downloads (1)");
 
         ui.get_by_label("Cancel").click();

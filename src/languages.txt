@@ -124,15 +124,15 @@ ru: Только звук: музыка, подкасты, лекции и др�
 ja: 音声だけを保存します。音楽、ポッドキャスト、講演などに。
 zh: 只保存声音：音乐、播客、演讲等。
 
-Everything you've added since opening the app.
-de: Alles, was du seit dem Öffnen der App hinzugefügt hast.
-es: Todo lo que has añadido desde que abriste la aplicación.
-fr: Tout ce que vous avez ajouté depuis l'ouverture de l'application.
-it: Tutto ciò che hai aggiunto da quando hai aperto l'app.
-pt: Tudo o que você adicionou desde que abriu o aplicativo.
-ru: Всё, что вы добавили с момента запуска приложения.
-ja: アプリを開いてから追加したものがすべて表示されます。
-zh: 打开应用后添加的所有内容。
+Everything you've added. The list is still here when you open the app again.
+de: Alles, was du hinzugefügt hast. Die Liste ist auch beim nächsten Öffnen der App noch da.
+es: Todo lo que has añadido. La lista seguirá aquí cuando vuelvas a abrir la aplicación.
+fr: Tout ce que vous avez ajouté. La liste sera toujours là quand vous rouvrirez l'application.
+it: Tutto ciò che hai aggiunto. L'elenco sarà ancora qui quando riaprirai l'app.
+pt: Tudo o que você adicionou. A lista continua aqui quando você abrir o aplicativo de novo.
+ru: Всё, что вы добавили. Список сохранится до следующего запуска приложения.
+ja: 追加したものがすべて表示されます。リストは次にアプリを開いたときも残っています。
+zh: 您添加的所有内容。下次打开应用时，列表仍会保留。
 
 Changes are saved automatically and apply to new downloads.
 de: Änderungen werden automatisch gespeichert und gelten für neue Downloads.
@@ -235,6 +235,108 @@ pt: Escolha onde salvar os downloads
 ru: Выберите, куда сохранять загрузки
 ja: ダウンロードの保存先を選択
 zh: 选择下载内容的保存位置
+
+You copied this link. Do you want to use it?
+de: Du hast diesen Link kopiert. Möchtest du ihn verwenden?
+es: Has copiado este enlace. ¿Quieres usarlo?
+fr: Vous avez copié ce lien. Voulez-vous l'utiliser ?
+it: Hai copiato questo link. Vuoi usarlo?
+pt: Você copiou este link. Quer usá-lo?
+ru: Вы скопировали эту ссылку. Использовать её?
+ja: このリンクがコピーされています。使いますか？
+zh: 您复制了此链接。要使用它吗？
+
+Use it
+de: Verwenden
+es: Usarlo
+fr: L'utiliser
+it: Usalo
+pt: Usar
+ru: Использовать
+ja: 使う
+zh: 使用
+
+No thanks
+de: Nein, danke
+es: No, gracias
+fr: Non merci
+it: No, grazie
+pt: Não usar
+ru: Нет, спасибо
+ja: 使わない
+zh: 不用了
+
+# -- Saving only a part --
+
+Save only a part
+de: Nur einen Ausschnitt speichern
+es: Guardar solo una parte
+fr: Enregistrer seulement un extrait
+it: Salva solo una parte
+pt: Salvar só um trecho
+ru: Сохранить только фрагмент
+ja: 一部分だけを保存
+zh: 只保存一部分
+
+For when you want one scene or song instead of the whole video.
+de: Wenn du nur eine Szene oder ein Lied möchtest statt des ganzen Videos.
+es: Para cuando quieres una escena o una canción en lugar del vídeo entero.
+fr: Quand vous voulez une scène ou une chanson plutôt que la vidéo entière.
+it: Per quando vuoi una scena o una canzone invece del video intero.
+pt: Para quando você quer uma cena ou música em vez do vídeo inteiro.
+ru: Если нужна одна сцена или песня, а не всё видео.
+ja: 動画全体ではなく、1つの場面や1曲だけが欲しいときに。
+zh: 适合只想要某个片段或某首歌，而不是整个视频的情况。
+
+From
+de: Von
+es: Desde
+fr: Début
+it: Inizio
+pt: Início
+ru: Начало
+ja: 開始
+zh: 开始
+
+To
+de: Bis
+es: Hasta
+fr: Fin
+it: Fine
+pt: Fim
+ru: Конец
+ja: 終了
+zh: 结束
+
+Leave one empty to save from the start or to the end. Parts are saved without subtitles, and sponsors aren't cut out.
+de: Lass ein Feld leer, um ab dem Anfang oder bis zum Ende zu speichern. Ausschnitte werden ohne Untertitel gespeichert, und Werbung wird nicht herausgeschnitten.
+es: Deja uno vacío para guardar desde el principio o hasta el final. Las partes se guardan sin subtítulos y no se quitan los patrocinios.
+fr: Laissez un champ vide pour partir du début ou aller jusqu'à la fin. Les extraits sont enregistrés sans sous-titres, et les sponsors ne sont pas coupés.
+it: Lascia vuoto un campo per salvare dall'inizio o fino alla fine. Le parti vengono salvate senza sottotitoli e gli sponsor non vengono tagliati.
+pt: Deixe um campo vazio para salvar desde o início ou até o fim. Os trechos são salvos sem legendas, e os patrocínios não são cortados.
+ru: Оставьте одно поле пустым, чтобы сохранить с начала или до конца. Фрагменты сохраняются без субтитров, а реклама не вырезается.
+ja: 片方を空欄にすると、最初から、または最後まで保存します。一部分だけの場合、字幕は付かず、スポンサー部分もカットされません。
+zh: 留空其中一项，即可从头开始保存或保存到结尾。只保存一部分时不含字幕，也不会剪掉赞助内容。
+
+Write times like 1:30 or 1:02:03.
+de: Schreibe Zeiten so: 1:30 oder 1:02:03.
+es: Escribe los tiempos así: 1:30 o 1:02:03.
+fr: Écrivez les temps comme ceci : 1:30 ou 1:02:03.
+it: Scrivi i tempi così: 1:30 o 1:02:03.
+pt: Escreva os tempos assim: 1:30 ou 1:02:03.
+ru: Пишите время так: 1:30 или 1:02:03.
+ja: 時間は 1:30 や 1:02:03 のように入力してください。
+zh: 请按 1:30 或 1:02:03 的格式填写时间。
+
+The end has to be later than the start.
+de: Das Ende muss nach dem Anfang liegen.
+es: El final tiene que ser posterior al principio.
+fr: La fin doit venir après le début.
+it: La fine deve venire dopo l'inizio.
+pt: O fim precisa vir depois do início.
+ru: Конец должен быть позже начала.
+ja: 終了は開始より後の時間にしてください。
+zh: 结束时间必须晚于开始时间。
 
 # -- Video options --
 
@@ -662,6 +764,56 @@ ru: Убрать готовые
 ja: 完了分を消す
 zh: 清除已完成
 
+Pause all
+de: Alle pausieren
+es: Pausar todas
+fr: Tout mettre en pause
+it: Metti tutti in pausa
+pt: Pausar todos
+ru: Приостановить все
+ja: すべて一時停止
+zh: 全部暂停
+
+Resume all
+de: Alle fortsetzen
+es: Reanudar todas
+fr: Tout reprendre
+it: Riprendi tutti
+pt: Continuar todos
+ru: Продолжить все
+ja: すべて再開
+zh: 全部继续
+
+Retry all failed
+de: Fehlgeschlagene wiederholen
+es: Reintentar fallidas
+fr: Réessayer les échecs
+it: Riprova i non riusciti
+pt: Repetir os que falharam
+ru: Повторить неудачные
+ja: 失敗分をもう一度
+zh: 重试失败项
+
+Pause
+de: Pausieren
+es: Pausar
+fr: Pause
+it: Pausa
+pt: Pausar
+ru: Пауза
+ja: 一時停止
+zh: 暂停
+
+Resume
+de: Fortsetzen
+es: Reanudar
+fr: Reprendre
+it: Riprendi
+pt: Continuar
+ru: Продолжить
+ja: 再開
+zh: 继续
+
 Cancel
 de: Abbrechen
 es: Cancelar
@@ -711,6 +863,16 @@ pt: Tentar de novo
 ru: Повторить
 ja: もう一度
 zh: 重试
+
+Download it again
+de: Noch einmal herunterladen
+es: Descargar de nuevo
+fr: Télécharger à nouveau
+it: Scarica di nuovo
+pt: Baixar de novo
+ru: Скачать ещё раз
+ja: もう一度ダウンロード
+zh: 重新下载
 
 Technical details
 de: Technische Details
@@ -772,6 +934,16 @@ ru: Скачивание звука
 ja: 音声をダウンロード中
 zh: 正在下载声音
 
+Downloading the part you chose
+de: Dein Ausschnitt wird heruntergeladen
+es: Descargando la parte elegida
+fr: Téléchargement de l'extrait choisi
+it: Download della parte scelta
+pt: Baixando o trecho escolhido
+ru: Скачивание выбранного фрагмента
+ja: 選んだ部分をダウンロード中
+zh: 正在下载所选部分
+
 Converting the sound…
 de: Ton wird umgewandelt…
 es: Convirtiendo el sonido…
@@ -832,6 +1004,26 @@ ru: Уже есть в вашей папке
 ja: すでにフォルダーにあります
 zh: 文件夹中已有
 
+You've downloaded this before.
+de: Das hast du schon einmal heruntergeladen.
+es: Ya lo has descargado antes.
+fr: Vous l'avez déjà téléchargé.
+it: L'hai già scaricato in passato.
+pt: Você já baixou isto antes.
+ru: Вы уже скачивали это раньше.
+ja: 以前にダウンロードしたことがあります。
+zh: 您以前下载过此内容。
+
+{n} skipped, because you've downloaded them before
+de: {n} übersprungen, weil schon früher heruntergeladen
+es: {n} omitidos porque ya los habías descargado
+fr: {n} ignorés, car déjà téléchargés
+it: {n} saltati perché già scaricati in passato
+pt: {n} pulados, porque você já os baixou antes
+ru: Пропущено, потому что уже скачивали раньше: {n}
+ja: 以前ダウンロードした{n}個をスキップしました
+zh: 已跳过 {n} 个以前下载过的内容
+
 Saved {n} files
 de: {n} Dateien gespeichert
 es: {n} archivos guardados
@@ -861,6 +1053,16 @@ pt: Cancelado
 ru: Отменено
 ja: キャンセルしました
 zh: 已取消
+
+Paused
+de: Pausiert
+es: En pausa
+fr: En pause
+it: In pausa
+pt: Pausado
+ru: Приостановлено
+ja: 一時停止中
+zh: 已暂停
 
 {index} of {count}
 de: {index} von {count}
@@ -1073,6 +1275,66 @@ pt: O site recusou o download. O yt-dlp pode estar desatualizado: atualize-o em 
 ru: Сайт отклонил загрузку. Возможно, yt-dlp устарел: обновите его в настройках и повторите.
 ja: サイトがダウンロードを拒否しました。yt-dlpが古い可能性があります。「設定」で更新してからもう一度試してください。
 zh: 网站拒绝了下载。yt-dlp 可能已过期：请在“设置”中更新后重试。
+
+The video is shorter than the start time you chose.
+de: Das Video ist kürzer als die gewählte Startzeit.
+es: El vídeo es más corto que el momento de inicio que has elegido.
+fr: La vidéo est plus courte que le moment de début choisi.
+it: Il video è più corto del momento di inizio scelto.
+pt: O vídeo é mais curto do que o tempo de início escolhido.
+ru: Видео короче, чем выбранное время начала.
+ja: 選んだ開始時間が動画の長さを超えています。
+zh: 视频比您选择的开始时间还短。
+
+This site doesn't allow saving just a part. Try the whole video.
+de: Diese Seite erlaubt es nicht, nur einen Ausschnitt zu speichern. Versuche es mit dem ganzen Video.
+es: Este sitio no permite guardar solo una parte. Prueba con el vídeo entero.
+fr: Ce site ne permet pas d'enregistrer seulement un extrait. Essayez avec la vidéo entière.
+it: Questo sito non permette di salvare solo una parte. Prova con il video intero.
+pt: Este site não permite salvar só um trecho. Tente o vídeo inteiro.
+ru: Этот сайт не позволяет сохранить только фрагмент. Попробуйте скачать видео целиком.
+ja: このサイトでは一部分だけの保存ができません。動画全体で試してください。
+zh: 此网站不允许只保存一部分。请尝试下载整个视频。
+
+The file has been moved or deleted.
+de: Die Datei wurde verschoben oder gelöscht.
+es: El archivo se ha movido o eliminado.
+fr: Le fichier a été déplacé ou supprimé.
+it: Il file è stato spostato o eliminato.
+pt: O arquivo foi movido ou excluído.
+ru: Файл перемещён или удалён.
+ja: ファイルが移動または削除されています。
+zh: 文件已被移动或删除。
+
+Something not working?
+de: Funktioniert etwas nicht?
+es: ¿Algo no funciona?
+fr: Quelque chose ne marche pas ?
+it: Qualcosa non funziona?
+pt: Algo não está funcionando?
+ru: Что-то не работает?
+ja: うまく動かないときは
+zh: 遇到问题了？
+
+Opens a page on GitHub with the versions filled in, where you can describe the problem. It needs a free account, and nothing is sent until you press the button there.
+de: Öffnet eine Seite auf GitHub, auf der du das Problem beschreiben kannst. Die Versionen sind schon eingetragen. Du brauchst ein kostenloses Konto, und gesendet wird erst, wenn du dort auf die Schaltfläche klickst.
+es: Abre una página en GitHub donde puedes describir el problema, con las versiones ya rellenadas. Necesitas una cuenta gratuita y no se envía nada hasta que pulses el botón de esa página.
+fr: Ouvre une page sur GitHub où vous pouvez décrire le problème, avec les versions déjà remplies. Il faut un compte gratuit, et rien n'est envoyé tant que vous n'avez pas cliqué sur le bouton de cette page.
+it: Apre una pagina su GitHub dove puoi descrivere il problema, con le versioni già inserite. Serve un account gratuito e non viene inviato nulla finché non premi il pulsante in quella pagina.
+pt: Abre uma página no GitHub onde você pode descrever o problema, com as versões já preenchidas. É preciso ter uma conta gratuita, e nada é enviado até você clicar no botão de lá.
+ru: Открывает страницу на GitHub, где можно описать проблему. Версии программ уже будут указаны. Нужен бесплатный аккаунт, и ничего не отправится, пока вы не нажмёте кнопку на той странице.
+ja: 問題を説明できるGitHubのページを開きます。バージョン情報は入力済みです。無料のアカウントが必要で、そのページのボタンを押すまで何も送信されません。
+zh: 打开 GitHub 上的一个页面，您可以在那里描述问题，版本信息已自动填好。需要免费账号，在您点击该页面上的按钮之前不会发送任何内容。
+
+Report a problem
+de: Problem melden
+es: Informar de un problema
+fr: Signaler un problème
+it: Segnala un problema
+pt: Relatar um problema
+ru: Сообщить о проблеме
+ja: 問題を報告
+zh: 报告问题
 
 # -- Settings: General --
 
@@ -1316,6 +1578,26 @@ ru: Кнопка приложения на панели задач мигает,
 ja: 最後のダウンロードが終わると、タスクバーのボタンが点滅します。
 zh: 最后一个下载完成时，任务栏上的应用按钮会闪烁。
 
+Offer links I've copied
+de: Kopierte Links anbieten
+es: Ofrecer los enlaces que he copiado
+fr: Proposer les liens que j'ai copiés
+it: Proponi i link che ho copiato
+pt: Oferecer links que copiei
+ru: Предлагать скопированные ссылки
+ja: コピーしたリンクを使うか確認
+zh: 提示使用我复制的链接
+
+If you copied a link before opening the app, it asks whether you want to use it.
+de: Hast du vor dem Öffnen der App einen Link kopiert, fragt sie, ob du ihn verwenden möchtest.
+es: Si copiaste un enlace antes de abrir la aplicación, te pregunta si quieres usarlo.
+fr: Si vous avez copié un lien avant d'ouvrir l'application, elle vous demande si vous voulez l'utiliser.
+it: Se hai copiato un link prima di aprire l'app, ti chiede se vuoi usarlo.
+pt: Se você copiou um link antes de abrir o aplicativo, ele pergunta se você quer usá-lo.
+ru: Если вы скопировали ссылку перед запуском приложения, оно спросит, использовать ли её.
+ja: アプリを開く前にリンクをコピーしていた場合、それを使うかどうかをたずねます。
+zh: 如果您在打开应用前复制了链接，应用会询问是否使用它。
+
 # -- Settings: Downloads --
 
 Downloads at the same time
@@ -1457,6 +1739,56 @@ pt: Contados a partir do início da playlist.
 ru: Считается от начала плейлиста.
 ja: 再生リストの先頭から数えます。
 zh: 从播放列表开头计算。
+
+Skip what I've downloaded before
+de: Schon Heruntergeladenes überspringen
+es: Omitir lo que ya he descargado
+fr: Ignorer ce que j'ai déjà téléchargé
+it: Salta ciò che ho già scaricato
+pt: Pular o que já baixei
+ru: Пропускать уже скачанное
+ja: 以前ダウンロードしたものをスキップ
+zh: 跳过以前下载过的内容
+
+Handy for playlists: you only get what's new, even if you've moved the files. You can always download something again from the Downloads tab.
+de: Praktisch für Playlists: Du bekommst nur, was neu ist, auch wenn du die Dateien verschoben hast. Im Bereich Downloads kannst du alles jederzeit noch einmal herunterladen.
+es: Práctico para las listas: solo recibes lo nuevo, aunque hayas movido los archivos. Siempre puedes volver a descargar algo desde la pestaña Descargas.
+fr: Pratique pour les playlists : vous n'obtenez que les nouveautés, même si vous avez déplacé les fichiers. Vous pouvez toujours retélécharger un élément depuis l'onglet Téléchargements.
+it: Comodo per le playlist: ricevi solo le novità, anche se hai spostato i file. Puoi sempre riscaricare qualcosa dalla scheda Download.
+pt: Prático para playlists: você só recebe o que é novo, mesmo que tenha movido os arquivos. Sempre dá para baixar algo de novo na aba Downloads.
+ru: Удобно для плейлистов: скачивается только новое, даже если вы переместили файлы. На вкладке «Загрузки» всегда можно скачать что-то ещё раз.
+ja: 再生リストに便利です。ファイルを移動していても、新しいものだけをダウンロードします。「ダウンロード」タブからいつでももう一度ダウンロードできます。
+zh: 适合播放列表：即使您移动了文件，也只会下载新内容。您随时可以在“下载”标签页重新下载。
+
+Earlier downloads
+de: Frühere Downloads
+es: Descargas anteriores
+fr: Téléchargements précédents
+it: Download precedenti
+pt: Downloads anteriores
+ru: Прошлые загрузки
+ja: 以前のダウンロード
+zh: 以前的下载
+
+The app keeps a list on this PC of what you've downloaded. Forgetting it doesn't touch your files.
+de: Die App führt auf diesem PC eine Liste deiner Downloads. Wenn du sie leerst, bleiben deine Dateien unverändert.
+es: La aplicación guarda en este PC una lista de lo que has descargado. Si la vacías, tus archivos no se tocan.
+fr: L'application garde sur ce PC une liste de ce que vous avez téléchargé. La vider ne touche pas à vos fichiers.
+it: L'app conserva su questo PC un elenco di ciò che hai scaricato. Se lo svuoti, i tuoi file non vengono toccati.
+pt: O aplicativo mantém neste PC uma lista do que você baixou. Limpá-la não altera seus arquivos.
+ru: Приложение хранит на этом компьютере список того, что вы скачали. Если его очистить, файлы не изменятся.
+ja: ダウンロードしたもののリストをこのPCに保存しています。リストを消去しても、ファイルはそのままです。
+zh: 应用会在这台电脑上保留一份下载记录。清空记录不会影响您的文件。
+
+Forget them
+de: Liste leeren
+es: Vaciar lista
+fr: Vider la liste
+it: Svuota elenco
+pt: Limpar lista
+ru: Очистить список
+ja: リストを消去
+zh: 清空记录
 
 Cut out parts of YouTube videos
 de: Teile von YouTube-Videos herausschneiden
@@ -2254,15 +2586,207 @@ ru: Оставить мои настройки
 ja: 今の設定のまま
 zh: 保留我的设置
 
-Get the newest version
-de: Neueste Version holen
-es: Conseguir la última versión
-fr: Obtenir la dernière version
-it: Scarica l'ultima versione
-pt: Baixar a versão mais recente
-ru: Скачать новую версию
-ja: 最新版を入手
-zh: 获取最新版本
+# -- Updates --
+
+Look for updates
+de: Nach Updates suchen
+es: Buscar actualizaciones
+fr: Rechercher des mises à jour
+it: Cerca aggiornamenti
+pt: Buscar atualizações
+ru: Проверить обновления
+ja: 更新を確認
+zh: 检查更新
+
+Look for updates when the app opens
+de: Beim Öffnen der App nach Updates suchen
+es: Buscar actualizaciones al abrir la aplicación
+fr: Rechercher des mises à jour à l'ouverture
+it: Cerca aggiornamenti all'apertura dell'app
+pt: Buscar atualizações ao abrir o aplicativo
+ru: Проверять обновления при запуске
+ja: アプリを開いたときに更新を確認
+zh: 打开应用时检查更新
+
+Tells you when there's a newer version. Nothing is changed until you say so.
+de: Sagt dir Bescheid, wenn es eine neuere Version gibt. Ohne deine Zustimmung wird nichts geändert.
+es: Te avisa cuando hay una versión más nueva. No se cambia nada hasta que tú lo digas.
+fr: Vous prévient quand une version plus récente existe. Rien n'est modifié sans votre accord.
+it: Ti avvisa quando c'è una versione più recente. Non cambia nulla finché non lo decidi tu.
+pt: Avisa quando há uma versão mais recente. Nada é alterado sem você autorizar.
+ru: Сообщает о выходе новой версии. Без вашего согласия ничего не изменится.
+ja: 新しいバージョンがあるとお知らせします。許可するまで何も変更されません。
+zh: 有新版本时通知您。未经您同意，不会做任何更改。
+
+You have the newest version.
+de: Du hast die neueste Version.
+es: Tienes la última versión.
+fr: Vous avez la dernière version.
+it: Hai l'ultima versione.
+pt: Você tem a versão mais recente.
+ru: У вас самая новая версия.
+ja: 最新バージョンです。
+zh: 您使用的已是最新版本。
+
+An update is ready. See the top of this page.
+de: Ein Update ist verfügbar. Sieh oben auf dieser Seite nach.
+es: Hay una actualización disponible. Mira la parte superior de esta página.
+fr: Une mise à jour est disponible. Regardez en haut de cette page.
+it: È disponibile un aggiornamento. Guarda in cima a questa pagina.
+pt: Há uma atualização disponível. Veja no topo desta página.
+ru: Доступно обновление. Смотрите вверху этой страницы.
+ja: 更新があります。このページの上部をご覧ください。
+zh: 有可用更新。请查看本页顶部。
+
+Couldn't look for updates. Check your internet connection.
+de: Die Suche nach Updates hat nicht geklappt. Prüfe deine Internetverbindung.
+es: No se pudieron buscar actualizaciones. Comprueba tu conexión a internet.
+fr: Impossible de rechercher des mises à jour. Vérifiez votre connexion internet.
+it: Impossibile cercare aggiornamenti. Controlla la connessione a internet.
+pt: Não foi possível buscar atualizações. Verifique sua conexão com a internet.
+ru: Не удалось проверить обновления. Проверьте подключение к интернету.
+ja: 更新を確認できませんでした。インターネット接続を確認してください。
+zh: 无法检查更新。请检查网络连接。
+
+An update is ready
+de: Ein Update ist verfügbar
+es: Hay una actualización disponible
+fr: Une mise à jour est disponible
+it: È disponibile un aggiornamento
+pt: Há uma atualização disponível
+ru: Доступно обновление
+ja: 更新があります
+zh: 有可用更新
+
+Update now
+de: Jetzt aktualisieren
+es: Actualizar ahora
+fr: Mettre à jour
+it: Aggiorna ora
+pt: Atualizar agora
+ru: Обновить сейчас
+ja: 今すぐ更新
+zh: 立即更新
+
+What's new
+de: Neuerungen
+es: Novedades
+fr: Nouveautés
+it: Novità
+pt: Novidades
+ru: Что нового
+ja: 変更点を見る
+zh: 更新内容
+
+Not now
+de: Nicht jetzt
+es: Ahora no
+fr: Pas maintenant
+it: Non ora
+pt: Agora não
+ru: Не сейчас
+ja: 今はしない
+zh: 暂不
+
+Waiting to update
+de: Update wartet
+es: Actualización en espera
+fr: Mise à jour en attente
+it: Aggiornamento in attesa
+pt: Atualização em espera
+ru: Обновление ждёт своей очереди
+ja: 更新を待っています
+zh: 等待更新
+
+The update starts by itself when the downloads that are running now have finished.
+de: Das Update startet von selbst, sobald die laufenden Downloads fertig sind.
+es: La actualización empieza sola cuando terminen las descargas en curso.
+fr: La mise à jour démarrera toute seule à la fin des téléchargements en cours.
+it: L'aggiornamento parte da solo quando finiscono i download in corso.
+pt: A atualização começa sozinha quando os downloads em andamento terminarem.
+ru: Обновление начнётся само, когда завершатся текущие загрузки.
+ja: 進行中のダウンロードが終わると、自動で更新が始まります。
+zh: 当前正在进行的下载完成后，会自动开始更新。
+
+Don't update now
+de: Jetzt nicht aktualisieren
+es: No actualizar ahora
+fr: Ne pas mettre à jour
+it: Non aggiornare ora
+pt: Não atualizar agora
+ru: Не обновлять сейчас
+ja: 今は更新しない
+zh: 暂不更新
+
+Updating…
+de: Wird aktualisiert…
+es: Actualizando…
+fr: Mise à jour…
+it: Aggiornamento…
+pt: Atualizando…
+ru: Обновление…
+ja: 更新中…
+zh: 正在更新…
+
+New downloads wait until this is finished.
+de: Neue Downloads warten, bis das Update fertig ist.
+es: Las descargas nuevas esperan hasta que termine.
+fr: Les nouveaux téléchargements attendent la fin de la mise à jour.
+it: I nuovi download aspettano la fine dell'aggiornamento.
+pt: Os novos downloads esperam até isto terminar.
+ru: Новые загрузки начнутся, когда обновление закончится.
+ja: 新しいダウンロードは、更新が終わるまで待機します。
+zh: 新的下载会等到更新完成后再开始。
+
+The update didn't work, so you still have the version from before.
+de: Das Update hat nicht geklappt. Du hast noch die bisherige Version.
+es: La actualización no ha funcionado, así que sigues con la versión anterior.
+fr: La mise à jour a échoué, vous avez donc toujours la version précédente.
+it: L'aggiornamento non è riuscito, quindi hai ancora la versione di prima.
+pt: A atualização não funcionou, então você continua com a versão anterior.
+ru: Обновить не удалось, поэтому у вас осталась прежняя версия.
+ja: 更新できませんでした。今までのバージョンのままです。
+zh: 更新未成功，您仍在使用之前的版本。
+
+Get it from the website
+de: Von der Website laden
+es: Descargar desde la web
+fr: Télécharger depuis le site
+it: Scarica dal sito
+pt: Baixar pelo site
+ru: Скачать с сайта
+ja: サイトから入手
+zh: 从网站下载
+
+The new version is ready
+de: Die neue Version ist bereit
+es: La nueva versión está lista
+fr: La nouvelle version est prête
+it: La nuova versione è pronta
+pt: A nova versão está pronta
+ru: Новая версия готова
+ja: 新しいバージョンの準備ができました
+zh: 新版本已准备就绪
+
+Close and open the app to use it. Your settings and downloads stay as they are.
+de: Schließe die App und öffne sie wieder, um sie zu nutzen. Deine Einstellungen und Downloads bleiben, wie sie sind.
+es: Cierra la aplicación y vuelve a abrirla para usarla. Tus ajustes y descargas se quedan como están.
+fr: Fermez l'application et rouvrez-la pour l'utiliser. Vos réglages et téléchargements restent tels quels.
+it: Chiudi e riapri l'app per usarla. Impostazioni e download restano come sono.
+pt: Feche e abra o aplicativo para usá-la. Suas configurações e downloads continuam como estão.
+ru: Чтобы перейти на неё, закройте приложение и откройте снова. Настройки и загрузки останутся как есть.
+ja: アプリを閉じて開き直すと使えます。設定とダウンロードはそのまま残ります。
+zh: 关闭并重新打开应用即可使用。您的设置和下载会保持不变。
+
+Do it now
+de: App neu starten
+es: Reabrir ahora
+fr: Relancer l'application
+it: Riapri ora
+pt: Reabrir agora
+ru: Открыть заново
+ja: 今すぐ開き直す
+zh: 立即重新打开
 
 # -- Closing the app --
 
@@ -2276,15 +2800,15 @@ ru: Загрузки ещё идут
 ja: まだダウンロード中です
 zh: 仍有下载正在进行
 
-Closing the app stops them. Adding the same link later continues where it left off.
-de: Beim Schließen werden sie gestoppt. Fügst du denselben Link später hinzu, geht es an der Stelle weiter.
-es: Si cierras la aplicación, se detienen. Si añades el mismo enlace más tarde, sigue donde se quedó.
-fr: Fermer l'application les arrête. Ajouter le même lien plus tard reprend là où il s'était arrêté.
-it: Chiudendo l'app si fermano. Aggiungendo di nuovo lo stesso link, riprendono da dove erano.
-pt: Fechar o aplicativo os interrompe. Adicionar o mesmo link depois continua de onde parou.
-ru: При закрытии они остановятся. Если позже добавить ту же ссылку, загрузка продолжится с того же места.
-ja: アプリを閉じると止まります。あとで同じリンクを追加すると続きから再開します。
-zh: 关闭应用会停止下载。以后添加相同的链接可从中断处继续。
+Closing the app stops them. They stay in your list, so you can carry on the next time you open it.
+de: Beim Schließen der App werden sie gestoppt. Sie bleiben in deiner Liste, sodass du beim nächsten Öffnen weitermachen kannst.
+es: Si cierras la aplicación, se detienen. Se quedan en tu lista, así que puedes continuar la próxima vez que la abras.
+fr: Fermer l'application les arrête. Ils restent dans votre liste, et vous pourrez continuer à la prochaine ouverture.
+it: Chiudendo l'app si fermano. Restano nell'elenco, così puoi continuare la prossima volta che la apri.
+pt: Fechar o aplicativo os interrompe. Eles ficam na sua lista, então você pode continuar na próxima vez que o abrir.
+ru: При закрытии приложения они остановятся. Они останутся в списке, и вы сможете продолжить при следующем запуске.
+ja: アプリを閉じると止まります。リストには残るので、次に開いたときに続きから再開できます。
+zh: 关闭应用会停止下载。它们会保留在列表中，下次打开时可以继续。
 
 Keep downloading
 de: Weiter herunterladen
@@ -2305,6 +2829,8 @@ pt: Parar e fechar
 ru: Остановить и закрыть
 ja: 止めて閉じる
 zh: 停止并关闭
+
+# -- Fetching the tools --
 
 Getting things ready…
 de: Alles wird vorbereitet…

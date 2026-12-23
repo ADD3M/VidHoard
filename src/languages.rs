@@ -70,6 +70,7 @@ mod tests {
             include_str!("main.rs"),
             include_str!("download.rs"),
             include_str!("tools.rs"),
+            include_str!("github.rs"),
         ] {
             for (position, _) in source.match_indices("t(") {
                 // Skips other calls whose names end in t, such as `print(`.

@@ -1,9 +1,9 @@
-# Tests and builds every change. Pushing a tag such as v1.0.0 also puts the app on the Releases page.
+# Tests and builds every change, and keeps the app to try out for a week. Pushing a tag such as v1.0.0 also puts the app on the Releases page.
 name: Build
 
 on:
   push:
-    branches: [main]
+    branches: ["**"]
     tags: ["v*"]
   pull_request:
 
@@ -12,6 +12,8 @@ permissions:
 
 jobs:
   windows:
+    # A pull request from this repository was already built when its branch was pushed.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: windows-latest
     env:
       # Neither helps on a machine that is thrown away, and both make the saved files bigger.
@@ -38,6 +40,16 @@ jobs:
 
       - run: cargo test --locked
       - run: cargo build --release --locked
+      - run: Copy-Item target/release/vidhoard.exe VidHoard.exe
+
+      - name: Keep the app to try out
+        if: github.ref_type != 'tag'
+        uses: actions/upload-artifact@v7
+        with:
+          name: VidHoard
+          path: VidHoard.exe
+          if-no-files-found: error
+          retention-days: 7
 
       # Only main saves them, because tags can read what main saved but not what other tags did.
       - uses: actions/cache/save@v6
@@ -46,6 +58,12 @@ jobs:
           path: *saved
           key: ${{ steps.saved.outputs.cache-primary-key }}
 
+      # Really fetches the tools, and replaces a running program the way the app updates itself.
+      # It doesn't stop a release, because a site being down for a moment says nothing about the app.
+      - name: Test with the internet
+        continue-on-error: ${{ github.ref_type == 'tag' }}
+        run: cargo test --locked -- --ignored --nocapture programs_are_fetched_and_run a_running_program_is_replaced
+
       - name: Publish the release
         if: startsWith(github.ref, 'refs/tags/v')
         env:
@@ -53,5 +71,7 @@ jobs:
         run: |
           $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Cargo.toml says $version, but the tag is $env:GITHUB_REF_NAME" }
-          Copy-Item target/release/vidhoard.exe VidHoard.exe
-          gh release create $env:GITHUB_REF_NAME VidHoard.exe --verify-tag --generate-notes --title "VidHoard $version"
+          # Apps that update themselves check their download against this.
+          $sum = (Get-FileHash VidHoard.exe -Algorithm SHA256).Hash.ToLower()
+          "$sum  VidHoard.exe" | Out-File VidHoard.exe.sha256 -Encoding ascii
+          gh release create $env:GITHUB_REF_NAME VidHoard.exe VidHoard.exe.sha256 --verify-tag --generate-notes --title "VidHoard $version"

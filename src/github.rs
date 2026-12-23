@@ -1,0 +1,203 @@
+//! The app's own page on GitHub: replacing the app with a newer version, and reporting problems.
+//! It draws nothing.
+
+use std::{
+    ffi::OsString,
+    fs, io,
+    path::{Path, PathBuf},
+    sync::atomic::AtomicBool,
+    thread,
+};
+
+use crate::{download::hidden_command, tools};
+
+pub const PAGE: &str = env!("CARGO_PKG_REPOSITORY");
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// Whether to open the app again after it closes, to use the version that was just installed.
+pub static REOPEN: AtomicBool = AtomicBool::new(false);
+
+/// Downloads the newest version of the app and puts it in place of this one.
+pub fn update_app(exe: &Path, on_progress: impl Fn(f32)) -> Result<(), String> {
+    let url = format!("{PAGE}/releases/latest/download/VidHoard.exe");
+    install(exe, &url, &format!("{url}.sha256"), on_progress)
+}
+
+fn install(
+    exe: &Path,
+    url: &str,
+    checksums: &str,
+    on_progress: impl Fn(f32),
+) -> Result<(), String> {
+    let part = tools::app_folder().join("update.part");
+    tools::download(&part, url, checksums, on_progress)?;
+    let result = replace(exe, &part.join("download"));
+    let _ = tools::remove(&part);
+    result.map_err(|error| error.to_string())
+}
+
+/// Windows lets a running program be renamed but not overwritten, so the old one steps aside.
+fn replace(exe: &Path, new: &Path) -> io::Result<()> {
+    let (old, beside) = (with_ending(exe, ".old"), with_ending(exe, ".new"));
+    // First into the same folder, because a file can't be renamed onto another drive.
+    let done = fs::copy(new, &beside).and_then(|_| {
+        remove_file(&old)?;
+        fs::rename(exe, &old)?;
+        tools::patiently(|| fs::rename(&beside, exe)).inspect_err(|_| {
+            let _ = fs::rename(&old, exe);
+        })
+    });
+    if done.is_err() {
+        let _ = fs::remove_file(&beside);
+    }
+    done
+}
+
+/// Deletes the version that was replaced. It may take a moment to close.
+pub fn clean_up(exe: PathBuf) {
+    let old = with_ending(&exe, ".old");
+    if old.exists() {
+        thread::spawn(move || tools::patiently(|| remove_file(&old)));
+    }
+}
+
+fn remove_file(file: &Path) -> io::Result<()> {
+    match fs::remove_file(file) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
+}
+
+fn with_ending(file: &Path, ending: &str) -> PathBuf {
+    let mut name = OsString::from(file);
+    name.push(ending);
+    name.into()
+}
+
+/// The address of a new problem report with the details filled in. It's in English, for whoever
+/// reads the reports. Nothing is sent until the user presses the button on that page.
+pub fn report(tools: &str, errors: &[String]) -> String {
+    let windows = hidden_command("cmd").args(["/c", "ver"]).output();
+    let windows = windows.map_or(String::new(), |output| {
+        String::from_utf8_lossy(&output.stdout).trim().to_owned()
+    });
+    let home = std::env::home_dir().unwrap_or_default();
+    report_address(&windows, tools, &errors.join("\n"), &home.to_string_lossy())
+}
+
+fn report_address(windows: &str, tools: &str, errors: &str, home: &str) -> String {
+    // Folders often contain the user's real name.
+    let errors = match home {
+        "" => errors.to_owned(),
+        home => errors
+            .replace(home, "%USERPROFILE%")
+            .replace(&home.replace('\\', "\\\\"), "%USERPROFILE%"),
+    };
+    let mut body = format!(
+        "**What happened?**\n\n(Please describe it here. Any language is fine.)\n\n\
+         **Link, if you don't mind sharing it:**\n\n\n\
+         **Details**\n\nVidHoard {VERSION}\n{windows}\n{tools}\n"
+    );
+    if !errors.is_empty() {
+        body += "\n```\n";
+        // The last errors matter most, and browsers don't open very long addresses.
+        let start = errors.len().saturating_sub(1500);
+        let start = (start..).find(|i| errors.is_char_boundary(*i)).unwrap_or(0);
+        body += &errors[start..];
+        body += "\n```\n";
+    }
+    format!("{PAGE}/issues/new?body={}", encoded(&body))
+}
+
+/// Text as it has to be written in an address.
+fn encoded(text: &str) -> String {
+    text.bytes()
+        .map(|byte| match byte {
+            b if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) => char::from(b).to_string(),
+            b => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn scratch(name: &str) -> PathBuf {
+        let folder = std::env::temp_dir().join(format!("vidhoard-{name}-{}", std::process::id()));
+        tools::remove(&folder).unwrap();
+        fs::create_dir_all(&folder).unwrap();
+        folder
+    }
+
+    #[test]
+    fn the_app_is_replaced_or_left_alone() {
+        let folder = scratch("replace");
+        let (exe, new) = (folder.join("My app.exe"), folder.join("download"));
+        fs::write(&exe, "old").unwrap();
+        fs::write(&new, "new").unwrap();
+        fs::write(with_ending(&exe, ".old"), "from the update before").unwrap();
+        replace(&exe, &new).unwrap();
+        assert_eq!(fs::read_to_string(&exe).unwrap(), "new");
+        assert_eq!(
+            fs::read_to_string(with_ending(&exe, ".old")).unwrap(),
+            "old"
+        );
+        assert!(!with_ending(&exe, ".new").exists());
+
+        assert!(replace(&exe, &folder.join("missing")).is_err());
+        assert_eq!(fs::read_to_string(&exe).unwrap(), "new");
+        fs::remove_dir_all(folder).unwrap();
+    }
+
+    #[test]
+    fn reports_are_private_and_short() {
+        let error = "ERROR: C:\\Users\\Jo Smith\\Videos & 'C:\\\\Users\\\\Jo Smith\\\\x'\n";
+        let address = report_address("Windows 11", "yt-dlp 1", error, "C:\\Users\\Jo Smith");
+        assert!(address.starts_with("https://github.com/ADD3M/VidHoard/issues/new?body=%2A%2A"));
+        assert!(!address.contains("Smith") && address.contains("%25USERPROFILE%25%5CVideos%20%26"));
+
+        // Every character of this takes nine in an address.
+        let long = report_address("", "", &"動".repeat(10_000), "");
+        assert!(long.len() < 7000, "{}", long.len());
+    }
+
+    /// Replaces a program while it's running, the way the app replaces itself.
+    #[test]
+    #[ignore = "needs the internet"]
+    fn a_running_program_is_replaced() {
+        let folder = scratch("update");
+        let exe = folder.join("VidHoard ünï.exe");
+        let windows = std::env::var("SystemRoot").unwrap();
+        fs::copy(format!("{windows}\\System32\\PING.EXE"), &exe).unwrap();
+        let mut running = hidden_command(exe.to_str().unwrap())
+            .args(["-n", "60", "127.0.0.1"])
+            .spawn()
+            .unwrap();
+
+        let releases = "https://github.com/yt-dlp/yt-dlp/releases/latest/download";
+        let list = format!("{releases}/SHA2-256SUMS");
+        // The wrong checksums: the app must stay as it was.
+        let before = fs::metadata(&exe).unwrap().len();
+        let wrong = format!("{releases}/SHA2-512SUMS");
+        assert!(install(&exe, &format!("{releases}/yt-dlp.exe"), &wrong, |_| ()).is_err());
+        assert_eq!(fs::metadata(&exe).unwrap().len(), before);
+
+        install(&exe, &format!("{releases}/yt-dlp.exe"), &list, |_| ()).unwrap();
+        assert!(running.try_wait().unwrap().is_none(), "it's still running");
+        let version = hidden_command(exe.to_str().unwrap())
+            .arg("--version")
+            .output()
+            .unwrap();
+        let newest = tools::newest("https://github.com/yt-dlp/yt-dlp").unwrap();
+        assert_eq!(String::from_utf8_lossy(&version.stdout).trim(), newest);
+
+        clean_up(exe.clone());
+        assert!(with_ending(&exe, ".old").exists());
+        running.kill().unwrap();
+        running.wait().unwrap();
+        thread::sleep(std::time::Duration::from_secs(2));
+        assert!(!with_ending(&exe, ".old").exists());
+        fs::remove_dir_all(folder).unwrap();
+    }
+}

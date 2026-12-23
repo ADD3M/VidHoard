@@ -252,7 +252,7 @@ pub fn dropdown(
         .map_or(current.as_str(), |(_, label)| label)
         .to_owned();
     let mut changed = false;
-    setting(ui, title, explanation, |ui| {
+    setting(ui, title, explanation, 210.0, |ui| {
         ComboBox::from_id_salt(title)
             .selected_text(shown)
             .width(210.0)
@@ -269,10 +269,16 @@ pub fn dropdown(
     changed
 }
 
-/// A title and explanation on the left, with its control on the right.
-pub fn setting(ui: &mut Ui, title: &str, explanation: &str, control: impl FnOnce(&mut Ui)) {
+/// A title and explanation on the left, with its control, `width` wide, on the right.
+pub fn setting(
+    ui: &mut Ui,
+    title: &str,
+    explanation: &str,
+    width: f32,
+    control: impl FnOnce(&mut Ui),
+) {
     ui.horizontal_top(|ui| {
-        let text_width = (ui.available_width() - 235.0).max(120.0);
+        let text_width = (ui.available_width() - width - 25.0).max(120.0);
         let text =
             ui.allocate_ui_with_layout(vec2(text_width, 0.0), Layout::top_down(Align::Min), |ui| {
                 ui.set_width(text_width);
@@ -285,8 +291,26 @@ pub fn setting(ui: &mut Ui, title: &str, explanation: &str, control: impl FnOnce
     });
 }
 
+/// A setting whose control is a button. Returns whether it was clicked.
+pub fn button_setting(ui: &mut Ui, title: &str, explanation: &str, button: &str) -> bool {
+    let mut clicked = false;
+    let width = button_width(ui, button);
+    setting(ui, title, explanation, width, |ui| {
+        clicked = ui.button(button).clicked();
+    });
+    clicked
+}
+
+pub fn button_width(ui: &Ui, text: &str) -> f32 {
+    let font = TextStyle::Button.resolve(ui.style());
+    let text = ui
+        .painter()
+        .layout_no_wrap(text.into(), font, Color32::PLACEHOLDER);
+    text.size().x + 2.0 * ui.spacing().button_padding.x
+}
+
 pub fn switch(ui: &mut Ui, title: &str, explanation: &str, on: &mut bool) {
-    setting(ui, title, explanation, |ui| {
+    setting(ui, title, explanation, 44.0, |ui| {
         let (rect, mut response) = ui.allocate_exact_size(vec2(44.0, 24.0), Sense::click());
         if response.clicked() {
             *on = !*on;

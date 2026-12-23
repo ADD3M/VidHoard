@@ -36,12 +36,26 @@ const SOURCES: &[(&str, &str, &str, &[&str])] = &[
 
 /// The Windows program doing the work right now.
 static RUNNING: Mutex<Option<Child>> = Mutex::new(None);
+/// Held while fetching or asking for something, because `RUNNING` has room for one program.
+static BUSY: Mutex<()> = Mutex::new(());
 
-pub fn folder() -> PathBuf {
+/// Where the app keeps what it fetches.
+pub fn app_folder() -> PathBuf {
     env::var_os("LOCALAPPDATA")
         .map_or_else(env::temp_dir, PathBuf::from)
         .join(crate::APP_NAME)
-        .join("tools")
+}
+
+pub fn folder() -> PathBuf {
+    app_folder().join("tools")
+}
+
+/// Whether the app fetched this program itself, so it can also replace it.
+pub fn is_ours(program: &str) -> bool {
+    folder()
+        .join(program)
+        .join(format!("{program}.exe"))
+        .is_file()
 }
 
 /// Lets the app and yt-dlp find the fetched programs. They come before the user's own copies,
@@ -68,7 +82,8 @@ pub fn size(folder: &Path) -> u64 {
         .sum()
 }
 
-/// Puts a program in `folder`. `on_progress` is told how much is done, from 0 to 1.
+/// Puts a program in `folder`, replacing an older one if it's there. `on_progress` is told how
+/// much is done, from 0 to 1.
 pub fn fetch(folder: &Path, program: &str, on_progress: impl Fn(f32)) -> Result<(), String> {
     let (_, url, checksums, unpack) = SOURCES
         .iter()
@@ -78,14 +93,53 @@ pub fn fetch(folder: &Path, program: &str, on_progress: impl Fn(f32)) -> Result<
 
     // Everything happens in a separate folder, so a half-finished program is never used.
     let part = folder.join(format!("{program}.part"));
-    remove(&part).map_err(text)?;
-    fs::create_dir_all(&part).map_err(text)?;
+    download(&part, url, checksums, on_progress)?;
+    if url.ends_with(".zip") {
+        let arguments: Vec<&str> = ["-xf", "download"].iter().chain(*unpack).copied().collect();
+        let _busy = BUSY.lock().unwrap();
+        run(&part, "tar", &arguments, &|| ())?;
+        fs::remove_file(part.join("download")).map_err(text)?;
+    } else {
+        let exe = part.join(format!("{program}.exe"));
+        fs::rename(part.join("download"), exe).map_err(text)?;
+    }
+
+    // The older one is only moved aside, so it can come back if something goes wrong.
+    let finished = folder.join(program);
+    let old = folder.join(format!("{program}.old"));
+    remove(&old).map_err(text)?;
+    let had_older = finished.exists();
+    if had_older {
+        patiently(|| fs::rename(&finished, &old)).map_err(text)?;
+    }
+    if let Err(error) = patiently(|| fs::rename(&part, &finished)) {
+        if had_older {
+            let _ = fs::rename(&old, &finished);
+        }
+        return Err(text(error));
+    }
+    let _ = remove(&old);
+    Ok(())
+}
+
+/// Downloads a file into the new folder `part`, where it's called "download", and checks that
+/// it's the one that was published.
+pub fn download(
+    part: &Path,
+    url: &str,
+    checksums: &str,
+    on_progress: impl Fn(f32),
+) -> Result<(), String> {
+    let _busy = BUSY.lock().unwrap();
+    let text = |error: io::Error| error.to_string();
+    remove(part).map_err(text)?;
+    fs::create_dir_all(part).map_err(text)?;
 
     let curl = |url: &str, file: &str, on_wait: &dyn Fn()| {
         let options = "-sSfL --proto =https --proto-redir =https --retry 2 --connect-timeout 20 \
                        --speed-limit 1000 --speed-time 30 -D headers -o";
         let arguments: Vec<&str> = options.split_whitespace().chain([file, url]).collect();
-        run(&part, "curl", &arguments, on_wait)
+        run(part, "curl", &arguments, on_wait)
     };
     curl(checksums, "checksums", &|| ())?;
     curl(url, "download", &|| {
@@ -97,7 +151,7 @@ pub fn fetch(folder: &Path, program: &str, on_progress: impl Fn(f32)) -> Result<
     })?;
 
     let checksum = run(
-        &part,
+        part,
         "certutil",
         &["-hashfile", "download", "SHA256"],
         &|| (),
@@ -106,28 +160,47 @@ pub fn fetch(folder: &Path, program: &str, on_progress: impl Fn(f32)) -> Result<
     if !is_genuine(&published, &checksum) {
         return Err(t("The download was damaged. Please try again.").into());
     }
-
-    if url.ends_with(".zip") {
-        let arguments: Vec<&str> = ["-xf", "download"].iter().chain(*unpack).copied().collect();
-        run(&part, "tar", &arguments, &|| ())?;
-        fs::remove_file(part.join("download")).map_err(text)?;
-    } else {
-        let exe = part.join(format!("{program}.exe"));
-        fs::rename(part.join("download"), exe).map_err(text)?;
-    }
     fs::remove_file(part.join("checksums")).map_err(text)?;
-    fs::remove_file(part.join("headers")).map_err(text)?;
+    fs::remove_file(part.join("headers")).map_err(text)
+}
 
-    let finished = folder.join(program);
-    remove(&finished).map_err(text)?;
-    // Virus scanners often hold on to new programs for a moment.
+/// The version of the newest release on a GitHub project's page, such as "1.2.0".
+pub fn newest(page: &str) -> Result<String, String> {
+    let _busy = BUSY.lock().unwrap();
+    let folder = app_folder();
+    fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
+    // GitHub answers with the address of the newest release, which ends with its version.
+    let options = "-sS --proto =https --connect-timeout 20 --max-time 40 -o NUL -w %{redirect_url}";
+    let address = format!("{page}/releases/latest");
+    let arguments: Vec<&str> = options.split_whitespace().chain([&*address]).collect();
+    version_in(&run(&folder, "curl", &arguments, &|| ())?)
+        .ok_or_else(|| format!("no version at {address}"))
+}
+
+fn version_in(address: &str) -> Option<String> {
+    let (_, tag) = address.trim().rsplit_once("/releases/tag/")?;
+    let version = tag.trim_start_matches('v');
+    numbers(version).map(|_| version.to_owned())
+}
+
+fn numbers(version: &str) -> Option<Vec<u64>> {
+    version.split('.').map(|part| part.parse().ok()).collect()
+}
+
+/// Whether version `a` is newer than `b`. Versions that aren't just numbers never are.
+pub fn is_newer(a: &str, b: &str) -> bool {
+    numbers(a).zip(numbers(b)).is_some_and(|(a, b)| a > b)
+}
+
+/// Tries for ten seconds, because virus scanners often hold on to new programs for a moment.
+pub fn patiently<T>(action: impl Fn() -> io::Result<T>) -> io::Result<T> {
     for _ in 0..40 {
-        if fs::rename(&part, &finished).is_ok() {
-            return Ok(());
+        if let Ok(done) = action() {
+            return Ok(done);
         }
         thread::sleep(Duration::from_millis(250));
     }
-    fs::rename(&part, &finished).map_err(text)
+    action()
 }
 
 /// Ends the work, for when the app closes.
@@ -137,7 +210,7 @@ pub fn stop() {
     }
 }
 
-fn remove(folder: &Path) -> io::Result<()> {
+pub fn remove(folder: &Path) -> io::Result<()> {
     match fs::remove_dir_all(folder) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
         _ => Ok(()),
@@ -232,6 +305,19 @@ mod tests {
         );
     }
 
+    #[test]
+    fn versions_are_compared() {
+        assert!(is_newer("1.10.0", "1.9.3") && is_newer("2026.12.12", "2026.9.30"));
+        assert!(!is_newer("1.2.0", "1.2.0") && !is_newer("1.1.9", "1.2.0"));
+        assert!(!is_newer("nightly", "1.2.0") && !is_newer("2.0.0", ""));
+
+        let address = "https://github.com/a/b/releases/tag/v1.3.0\r\n";
+        assert_eq!(version_in(address).as_deref(), Some("1.3.0"));
+        for bad in ["", "https://github.com/a/b/releases", "x/releases/tag/new"] {
+            assert_eq!(version_in(bad), None);
+        }
+    }
+
     /// Downloads about 150 MB. The folder's name has letters from several alphabets on purpose.
     #[test]
     #[ignore = "needs the internet"]
@@ -239,8 +325,13 @@ mod tests {
         let folder =
             env::temp_dir().join(format!("vidhoard-tools-{} ünï 日本", std::process::id()));
         for (program, ..) in SOURCES {
+            // Something older is already there, so this also covers updating.
+            fs::create_dir_all(folder.join(program)).unwrap();
+            fs::write(folder.join(program).join("older.txt"), "").unwrap();
             let furthest = Mutex::new(0.0);
             fetch(&folder, program, |done| *furthest.lock().unwrap() = done).unwrap();
+            assert!(!folder.join(program).join("older.txt").exists());
+            assert!(!folder.join(format!("{program}.old")).exists());
             assert!(
                 furthest.into_inner().unwrap() > 0.0,
                 "{program} shows progress"
