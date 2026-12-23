@@ -12,13 +12,13 @@ A simple Windows app for saving video and audio from YouTube and many other site
 
 **The first start takes a minute or two**, because the app fetches the free tools that do the actual work: [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org) and [Deno](https://deno.com). That's a download of about 150 MB, and they take up about 320 MB in the app's own folder, `%LOCALAPPDATA%\VidHoard`. Nothing gets installed on your PC, and any of these tools you already have are used instead.
 
-**Updates:** when a newer version is out, the app tells you and can update itself. Nothing changes until you say so.
+**Updates:** when a newer version is out, the app tells you and can update itself. Nothing changes until you say so. Versions 1.1.0 and older can't do this yet, so download the app once more if you have one of those. Your settings are kept.
 
 ## What it can do
 
 - **Video** up to 4K and beyond, as MP4 or MKV, with subtitles in 18 languages.
 - **Audio** as MP3, M4A, Opus, FLAC or WAV, with cover art.
-- **Just a part:** save one scene or song. Drag the ends of a bar with pictures from the video, and play your choice before you save it.
+- **Just a part:** save one scene or song. Paste a link, turn on **Save only a part**, and drag the ends of the bar. You can play your choice before you save it.
 - **Playlists**, several downloads at once, and pausing and resuming. Videos you've downloaded before are skipped, unless you ask for them again.
 - **A library of your downloads**, with each video's picture and creator. Play one, find it in its folder, or delete it, which also moves the file to the Recycle Bin. Unfinished downloads are still there after you close the app, and wait for you to resume them.
 - **Your own way of working:** folders, file names, speed limits, dubbed sound, cutting out sponsors, light or dark look, eight colours and four text sizes.
@@ -38,20 +38,11 @@ If that doesn't help, tell me about it:
 
 The button opens a page with a few short questions. You need a free GitHub account, and anyone can read what you send.
 
-You can also press **Report a problem** in the app, under **Settings → Advanced**. That one fills in the versions for you, and nothing is sent until you press the button on the page.
+You can also press **Report a problem** in the app, under **Settings → Advanced** or below a download that failed. That one fills in the versions for you, and nothing is sent until you press the button on the page.
 
 ## Fixing a translation
 
 All the text is in [`src/languages.txt`](src/languages.txt), with each English phrase followed by its translations. Corrections from native speakers are very welcome.
-
-## Building it yourself
-
-You need [Rust](https://rustup.rs) with the Visual Studio C++ build tools.
-
-```sh
-cargo build --release   # makes target\release\vidhoard.exe
-cargo test              # add "-- --include-ignored" to also do real downloads
-```
 
 ## Licence
 
