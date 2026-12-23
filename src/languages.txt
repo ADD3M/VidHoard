@@ -2084,36 +2084,6 @@ ru: Обновить
 ja: 更新
 zh: 更新
 
-yt-dlp isn't installed. This app needs it to download anything.
-de: yt-dlp ist nicht installiert. Ohne kann diese App nichts herunterladen.
-es: yt-dlp no está instalado. Esta aplicación lo necesita para descargar.
-fr: yt-dlp n'est pas installé. Cette application en a besoin pour télécharger.
-it: yt-dlp non è installato. Questa app ne ha bisogno per scaricare.
-pt: O yt-dlp não está instalado. Este aplicativo precisa dele para baixar.
-ru: yt-dlp не установлен. Без него приложение не может ничего скачать.
-ja: yt-dlpがインストールされていません。ダウンロードに必要です。
-zh: 未安装 yt-dlp。本应用需要它才能下载。
-
-FFmpeg isn't installed. Most downloads need it to finish.
-de: FFmpeg ist nicht installiert. Die meisten Downloads brauchen es.
-es: FFmpeg no está instalado. La mayoría de las descargas lo necesitan.
-fr: FFmpeg n'est pas installé. La plupart des téléchargements en ont besoin.
-it: FFmpeg non è installato. Serve per completare la maggior parte dei download.
-pt: O FFmpeg não está instalado. A maioria dos downloads precisa dele.
-ru: FFmpeg не установлен. Он нужен для большинства загрузок.
-ja: FFmpegがインストールされていません。ほとんどのダウンロードに必要です。
-zh: 未安装 FFmpeg。大多数下载都需要它才能完成。
-
-Show me how
-de: So geht's
-es: Ver cómo
-fr: Voir comment
-it: Mostrami come
-pt: Mostrar como
-ru: Показать, как
-ja: 方法を見る
-zh: 查看方法
-
 How to install what's missing
 de: So installierst du, was fehlt
 es: Cómo instalar lo que falta
@@ -2335,3 +2305,93 @@ pt: Parar e fechar
 ru: Остановить и закрыть
 ja: 止めて閉じる
 zh: 停止并关闭
+
+Getting things ready…
+de: Alles wird vorbereitet…
+es: Preparándolo todo…
+fr: Préparation en cours…
+it: Preparazione in corso…
+pt: Preparando tudo…
+ru: Подготовка…
+ja: 準備しています…
+zh: 正在准备…
+
+Fetching the free tools this app needs. This only happens once, and you can already add links.
+de: Die kostenlosen Programme, die diese App braucht, werden geladen. Das passiert nur einmal, und du kannst schon Links hinzufügen.
+es: Se están descargando las herramientas gratuitas que necesita la aplicación. Solo ocurre una vez y ya puedes añadir enlaces.
+fr: Les outils gratuits dont l'application a besoin se téléchargent. Cela n'arrive qu'une fois, et vous pouvez déjà ajouter des liens.
+it: Sto scaricando gli strumenti gratuiti che servono all'app. Succede solo una volta e puoi già aggiungere link.
+pt: Baixando as ferramentas gratuitas de que o aplicativo precisa. Isso só acontece uma vez, e você já pode adicionar links.
+ru: Скачиваются бесплатные инструменты, нужные приложению. Это происходит только один раз, а ссылки можно добавлять уже сейчас.
+ja: このアプリに必要な無料ツールをダウンロードしています。これは初回だけです。リンクはもう追加できます。
+zh: 正在下载本应用需要的免费工具。只需一次，现在就可以添加链接。
+
+Couldn't get everything ready. Check your internet connection and try again.
+de: Die Vorbereitung hat nicht geklappt. Prüfe deine Internetverbindung und versuche es noch einmal.
+es: No se pudo preparar todo. Comprueba tu conexión a internet e inténtalo de nuevo.
+fr: La préparation a échoué. Vérifiez votre connexion Internet et réessayez.
+it: Preparazione non riuscita. Controlla la connessione a Internet e riprova.
+pt: Não foi possível preparar tudo. Verifique sua conexão com a internet e tente de novo.
+ru: Не удалось всё подготовить. Проверьте подключение к интернету и повторите попытку.
+ja: 準備できませんでした。インターネット接続を確認して、もう一度お試しください。
+zh: 准备未完成。请检查网络连接，然后重试。
+
+Show me how to do it myself
+de: Zeigen, wie ich es selbst mache
+es: Ver cómo hacerlo yo mismo
+fr: Comment le faire moi-même
+it: Mostrami come farlo da solo
+pt: Mostrar como fazer isso manualmente
+ru: Как сделать это самостоятельно
+ja: 自分で行う方法を見る
+zh: 查看手动安装方法
+
+{tool} was downloaded, but it won't start.
+de: {tool} wurde geladen, startet aber nicht.
+es: {tool} se ha descargado, pero no se inicia.
+fr: {tool} a été téléchargé, mais ne se lance pas.
+it: {tool} è stato scaricato, ma non si avvia.
+pt: {tool} foi baixado, mas não inicia.
+ru: {tool}: файл скачан, но не запускается.
+ja: {tool}はダウンロードされましたが、起動しません。
+zh: {tool} 已下载，但无法启动。
+
+The download was damaged. Please try again.
+de: Der Download war beschädigt. Bitte versuche es noch einmal.
+es: La descarga estaba dañada. Inténtalo de nuevo.
+fr: Le téléchargement était endommagé. Veuillez réessayer.
+it: Il download era danneggiato. Riprova.
+pt: O download estava corrompido. Tente de novo.
+ru: Загрузка повреждена. Повторите попытку.
+ja: ダウンロードしたファイルが壊れています。もう一度お試しください。
+zh: 下载的文件已损坏。请重试。
+
+Some sites, such as YouTube, need it.
+de: Manche Seiten wie YouTube brauchen es.
+es: Algunos sitios, como YouTube, lo necesitan.
+fr: Certains sites, comme YouTube, en ont besoin.
+it: Alcuni siti, come YouTube, ne hanno bisogno.
+pt: Alguns sites, como o YouTube, precisam dele.
+ru: Нужен некоторым сайтам, например YouTube.
+ja: YouTubeなど一部のサイトで必要です。
+zh: YouTube 等部分网站需要它。
+
+Tools folder
+de: Programmordner
+es: Carpeta de herramientas
+fr: Dossier des outils
+it: Cartella degli strumenti
+pt: Pasta de ferramentas
+ru: Папка инструментов
+ja: ツールのフォルダー
+zh: 工具文件夹
+
+Holds the tools the app fetched for itself. It takes up {size}.
+de: Enthält die Programme, die die App selbst geladen hat. Er belegt {size}.
+es: Contiene las herramientas que la aplicación ha descargado. Ocupa {size}.
+fr: Contient les outils que l'application a téléchargés. Il occupe {size}.
+it: Contiene gli strumenti scaricati dall'app. Occupa {size}.
+pt: Contém as ferramentas que o aplicativo baixou. Ocupa {size}.
+ru: Здесь инструменты, которые скачало приложение. Занимает {size}.
+ja: アプリがダウンロードしたツールが入っています。使用容量は{size}です。
+zh: 存放本应用下载的工具，占用 {size}。

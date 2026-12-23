@@ -4,6 +4,7 @@
 mod download;
 mod languages;
 mod look;
+mod tools;
 
 use std::{
     os::windows::process::CommandExt,
@@ -189,6 +190,7 @@ fn words_in_tables() -> impl Iterator<Item = &'static str> {
 }
 
 fn main() -> eframe::Result {
+    tools::add_to_path();
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
         .expect("the icon is a valid PNG");
     let options = eframe::NativeOptions {
@@ -262,9 +264,40 @@ enum Tool {
 struct Tools {
     ytdlp: Tool,
     ffmpeg: Tool,
+    deno: Tool,
     mutagen: bool,
     updating: bool,
     update_result: String,
+    /// How much of the missing tools has been fetched, from 0 to 1.
+    setup: Option<f32>,
+    setup_problem: String,
+    /// In bytes. 0 if the app didn't need to fetch any.
+    fetched_size: u64,
+}
+
+impl Tools {
+    fn find() -> Self {
+        Self {
+            ytdlp: version("yt-dlp", "--version", 0),
+            ffmpeg: version("ffmpeg", "-version", 2),
+            deno: version("deno", "--version", 1),
+            mutagen: download::has_mutagen(),
+            fetched_size: tools::size(&tools::folder()),
+            ..Self::default()
+        }
+    }
+
+    fn missing(&self) -> Vec<&'static str> {
+        [
+            ("yt-dlp", &self.ytdlp),
+            ("ffmpeg", &self.ffmpeg),
+            ("deno", &self.deno),
+        ]
+        .into_iter()
+        .filter(|(_, tool)| matches!(tool, Tool::Missing))
+        .map(|(program, _)| program)
+        .collect()
+    }
 }
 
 struct App {
@@ -309,22 +342,34 @@ impl App {
         ctx.send_viewport_cmd(ViewportCommand::MinInnerSize(MIN_SIZE.into()));
     }
 
+    /// Finds the tools, and fetches any that are missing.
     fn check_tools(&self, ctx: &egui::Context) {
         let (tools, ctx) = (self.tools.clone(), ctx.clone());
+        *tools.lock().unwrap() = Tools::default();
         thread::spawn(move || {
-            let ytdlp = first_line("yt-dlp", "--version");
-            let ffmpeg = first_line("ffmpeg", "-version");
-            let mutagen = download::has_mutagen();
-            let mut tools = tools.lock().unwrap();
-            tools.ytdlp = ytdlp;
-            tools.mutagen = mutagen;
-            // "ffmpeg version 7.1-full_build Copyright (c) …" → "7.1-full_build"
-            tools.ffmpeg = match ffmpeg {
-                Tool::Found(line) => {
-                    Tool::Found(line.split_whitespace().nth(2).unwrap_or("").to_owned())
-                }
-                other => other,
-            };
+            let mut found = Tools::find();
+            let missing = found.missing();
+            if !missing.is_empty() {
+                let fetched = missing.iter().enumerate().try_for_each(|(index, program)| {
+                    let on_progress = |done: f32| {
+                        let all = (index as f32 + done) / missing.len() as f32;
+                        tools.lock().unwrap().setup = Some(all);
+                        ctx.request_repaint();
+                    };
+                    on_progress(0.0);
+                    tools::fetch(&tools::folder(), program, on_progress)
+                        .map_err(|error| format!("{program}: {error}"))
+                });
+                found = Tools::find();
+                found.setup_problem = match (fetched, found.missing().first()) {
+                    (Err(problem), _) => problem,
+                    (Ok(()), Some(program)) => {
+                        t("{tool} was downloaded, but it won't start.").replace("{tool}", program)
+                    }
+                    (Ok(()), None) => String::new(),
+                };
+            }
+            *tools.lock().unwrap() = found;
             ctx.request_repaint();
         });
     }
@@ -344,7 +389,7 @@ impl App {
                     t("Couldn't start yt-dlp. See Settings for how to get it.")
                 ),
             };
-            let version = first_line("yt-dlp", "--version");
+            let version = version("yt-dlp", "--version", 0);
             let mut tools = tools.lock().unwrap();
             tools.ytdlp = version;
             tools.updating = false;
@@ -363,7 +408,7 @@ impl App {
     fn start_waiting_jobs(&self, ctx: &egui::Context) {
         let mutagen = {
             let tools = self.tools.lock().unwrap();
-            // What yt-dlp can do isn't known yet, or its program file is being replaced.
+            // yt-dlp is being looked for, fetched or replaced.
             if matches!(tools.ytdlp, Tool::Checking) || tools.updating {
                 return;
             }
@@ -433,7 +478,7 @@ impl App {
                     .show(ui, |ui| {
                         Frame::new().inner_margin(28).show(ui, |ui| {
                             ui.set_max_width(ui.available_width().min(780.0));
-                            self.missing_tool_notice(ui);
+                            self.setup_notice(ui);
                             match self.tab {
                                 Tab::Video => self.video_page(ui),
                                 Tab::Audio => self.audio_page(ui),
@@ -476,25 +521,37 @@ impl App {
         }
     }
 
-    fn missing_tool_notice(&mut self, ui: &mut Ui) {
+    fn setup_notice(&mut self, ui: &mut Ui) {
         let tools = self.tools.lock().unwrap().clone();
-        let text = match (&tools.ytdlp, &tools.ffmpeg) {
-            _ if self.tab == Tab::Settings => return,
-            (Tool::Missing, _) => {
-                t("yt-dlp isn't installed. This app needs it to download anything.")
-            }
-            (_, Tool::Missing) => t("FFmpeg isn't installed. Most downloads need it to finish."),
-            _ => return,
-        };
-        card(ui, |ui| {
-            ui.horizontal(|ui| {
-                ui.colored_label(palette(ui).bad, text);
-                if ui.button(t("Show me how")).clicked() {
-                    self.tab = Tab::Settings;
-                    self.section = Section::Advanced;
-                }
+        if tools.setup.is_some() {
+            card(ui, |ui| {
+                ui.label(strong(t("Getting things ready…")));
+                hint(
+                    ui,
+                    t(
+                        "Fetching the free tools this app needs. This only happens once, and you can already add links.",
+                    ),
+                );
+                look::progress(ui, tools.setup);
             });
-        });
+        } else if !tools.setup_problem.is_empty() {
+            card(ui, |ui| {
+                ui.colored_label(
+                    palette(ui).bad,
+                    t("Couldn't get everything ready. Check your internet connection and try again."),
+                );
+                hint(ui, &tools.setup_problem);
+                ui.horizontal(|ui| {
+                    if ui.button(t("Try again")).clicked() {
+                        self.check_tools(ui.ctx());
+                    }
+                    if ui.button(t("Show me how to do it myself")).clicked() {
+                        self.tab = Tab::Settings;
+                        self.section = Section::Advanced;
+                    }
+                });
+            });
+        }
     }
 
     fn links_card(&mut self, ui: &mut Ui) {
@@ -1127,8 +1184,22 @@ impl App {
         ui.separator();
         let purpose = t("Joins and converts files.");
         setting(ui, "FFmpeg", &describe(&tools.ffmpeg, purpose), |_| {});
+        ui.separator();
+        let purpose = t("Some sites, such as YouTube, need it.");
+        setting(ui, "Deno", &describe(&tools.deno, purpose), |_| {});
 
-        if matches!(tools.ytdlp, Tool::Missing) || matches!(tools.ffmpeg, Tool::Missing) {
+        if tools.fetched_size > 0 {
+            ui.separator();
+            let text = t("Holds the tools the app fetched for itself. It takes up {size}.")
+                .replace("{size}", &download::size(tools.fetched_size as f64));
+            setting(ui, t("Tools folder"), &text, |ui| {
+                if ui.button(t("Open folder")).clicked() {
+                    open(&tools::folder());
+                }
+            });
+        }
+
+        if !tools.missing().is_empty() {
             ui.separator();
             ui.label(strong(t("How to install what's missing")));
             ui.label(t(
@@ -1225,6 +1296,7 @@ impl eframe::App for App {
     }
 
     fn on_exit(&mut self) {
+        tools::stop();
         for job in &self.jobs {
             job.cancel();
         }
@@ -1350,11 +1422,13 @@ fn show_in_folder(file: &Path) {
         .spawn();
 }
 
-fn first_line(program: &str, argument: &str) -> Tool {
+/// Asks a program for its version, which is the given word of the first line it prints.
+fn version(program: &str, argument: &str, word: usize) -> Tool {
     match hidden_command(program).arg(argument).output() {
         Ok(output) if output.status.success() => {
             let text = String::from_utf8_lossy(&output.stdout);
-            Tool::Found(text.lines().next().unwrap_or("").to_owned())
+            let line = text.lines().next().unwrap_or("");
+            Tool::Found(line.split_whitespace().nth(word).unwrap_or("").into())
         }
         _ => Tool::Missing,
     }
@@ -1427,6 +1501,27 @@ mod tests {
             ui.run();
             assert!(ui.state().section == *section, "{name} opens");
         }
+
+        // The Advanced section is open, so this covers its rows about the tools too.
+        *ui.state().tools.lock().unwrap() = Tools {
+            setup: Some(0.4),
+            ..Tools::default()
+        };
+        ui.run();
+        ui.get_by_label("Getting things ready…");
+        *ui.state().tools.lock().unwrap() = Tools {
+            ytdlp: Tool::Missing,
+            setup_problem: "yt-dlp: no internet".into(),
+            fetched_size: 200_000_000,
+            ..Tools::default()
+        };
+        ui.run();
+        ui.get_by_label("yt-dlp: no internet");
+        ui.get_by_label("Open folder");
+        ui.get_by_label("Show me how to do it myself").click();
+        ui.run();
+        *ui.state().tools.lock().unwrap() = Tools::default();
+        ui.run();
 
         ui.get_by_label("Reset settings").click();
         ui.run();

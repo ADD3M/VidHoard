@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 VidHoard: a Windows-only desktop GUI for yt-dlp, written in Rust with egui/eframe. The owner asked for three things, and every change should keep them true: it looks good, it works reliably, and its wording is easy to read. Interface text is plain English with no jargon ("Joining picture and sound…", not "Muxing"), and nearly every option has a one-line explanation. Spelling is British ("Colours"). The app is translated into eight other languages, so every new phrase needs translating too.
 
-It needs `yt-dlp` and `ffmpeg` on the PATH at run time (`winget install yt-dlp.yt-dlp` installs both). Neither is bundled.
+It needs yt-dlp, FFmpeg and Deno (which yt-dlp runs for YouTube). None is bundled. On startup the app looks for them and fetches whichever are missing.
 
 ## Commands
 
@@ -20,11 +20,12 @@ cargo test -- --include-ignored             # also the live tests (under a minut
 cargo test real_downloads -- --ignored --nocapture   # one live test, printing each result
 ```
 
-The live tests need the internet, yt-dlp and FFmpeg. They download real YouTube videos to `%TEMP%\vidhoard-*` and delete that folder only if they pass. Run them after any change to `arguments`, `read_line`, `start` or `cancel`: the offline tests check the arguments' text, not whether yt-dlp accepts them.
+The live tests need the internet, and all but `programs_are_fetched_and_run` need yt-dlp and FFmpeg on the PATH. They download real YouTube videos to `%TEMP%\vidhoard-*` and delete that folder only if they pass. Run them after any change to `arguments`, `read_line`, `start` or `cancel`: the offline tests check the arguments' text, not whether yt-dlp accepts them.
 
 ## Architecture
 
 - `src/download.rs`: everything about yt-dlp. `Settings`, building arguments, running the process, parsing its output, explaining errors. It draws nothing.
+- `src/tools.rs`: fetches yt-dlp, FFmpeg and Deno for people who don't have them. It draws nothing.
 - `src/look.rs`: palette, fonts, window icon and reusable widgets. It knows nothing about downloads.
 - `src/languages.rs` and `src/languages.txt`: the app's own language. `t("English phrase")` looks up the translation.
 - `src/main.rs`: `App`, the four tabs, the five settings sections, the queue, and the tables of choices shown in pickers.
@@ -34,7 +35,7 @@ The live tests need the internet, yt-dlp and FFmpeg. They download real YouTube 
 ### Life of a download
 
 1. `App::add_links` runs `parse_links`. If any link is bad, nothing is queued. Otherwise each link becomes a `Job` holding **its own copy of `Settings`**, so later changes affect only new downloads.
-2. `App::start_waiting_jobs` runs from `eframe::App::logic`, not `ui`, because `logic` still runs while the window is hidden or minimised. It starts nothing until the startup tool check has finished, or while yt-dlp is updating.
+2. `App::start_waiting_jobs` runs from `eframe::App::logic`, not `ui`, because `logic` still runs while the window is hidden or minimised. It starts nothing until the tools have been found or fetched, or while yt-dlp is updating.
 3. `Job::start` spawns yt-dlp plus two threads, one each for stdout and stderr. They write to `Arc<Mutex<State>>` and call `request_repaint`, which triggers `logic` again and so starts the next job.
 4. `State::finish` picks the final status. A non-zero exit is `Failed` even if some playlist items were saved. Success with no download progress means "Already in your folder".
 
@@ -61,6 +62,16 @@ eframe saves settings to `%APPDATA%\VidHoard\data\app.ron`:
 - An empty `file_name` means the user's own pattern, `custom_file_name`, is used. An empty `language` means the same as Windows.
 - New fields are safe thanks to `#[serde(default)]`. Changing an existing field's *type* makes the whole file unreadable and resets every setting.
 - If you remove a choice, people who had picked it keep the old value, and the dropdown shows it as raw text.
+
+### Fetching the tools
+
+1. `App::check_tools` runs each tool to get its version. For any that don't run, `tools::fetch` downloads the official build, checks it against the published checksum and unpacks it into `%LOCALAPPDATA%\VidHoard\tools\<name>`.
+2. Work happens in `<name>.part`, which is renamed at the end, so closing the app halfway leaves nothing half-installed.
+3. `tools::add_to_path` puts those folders first on the app's own PATH at the start of `main`. Everything else just runs `yt-dlp` by name, and yt-dlp finds FFmpeg and Deno the same way.
+
+- The work is done by `curl`, `tar` and `certutil` from `System32`, which saves three libraries. They run inside the folder with bare file names, because some can't read paths in every alphabet.
+- The Update button replaces only yt-dlp. To renew FFmpeg or Deno, delete the tools folder.
+- To see the first start again, run the app with `USERPROFILE` and `LOCALAPPDATA` set to a scratch folder and `PATH` set to just `System32`.
 
 ### Languages
 
@@ -130,7 +141,8 @@ To try the real app without touching the user's files, start it with `USERPROFIL
 
 ## Known gaps
 
-- Never tested against real sites: browser sign-in (`--cookies-from-browser`), playlists beyond their first video, dubbed sound that really exists, and the Update button (`yt-dlp -U`, which for a pip install only prints instructions).
+- Never tested against real sites: browser sign-in (`--cookies-from-browser`), playlists beyond their first video, dubbed sound that really exists, and first starts behind a company proxy.
+- For a pip install of yt-dlp, the Update button only prints instructions.
 - The app doesn't check for its own updates. It only links to the Releases page.
 - The download list is not saved when the app closes.
 - The default folder is `<home>\Downloads`, even if the user has moved their Windows Downloads folder.

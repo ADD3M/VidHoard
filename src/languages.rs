@@ -66,7 +66,11 @@ mod tests {
     /// Every `t("…")` in the source code.
     fn phrases_in_code() -> Vec<String> {
         let mut found = Vec::new();
-        for source in [include_str!("main.rs"), include_str!("download.rs")] {
+        for source in [
+            include_str!("main.rs"),
+            include_str!("download.rs"),
+            include_str!("tools.rs"),
+        ] {
             for (position, _) in source.match_indices("t(") {
                 // Skips other calls whose names end in t, such as `print(`.
                 if source[..position].ends_with(|c: char| c.is_alphanumeric() || "_.".contains(c)) {

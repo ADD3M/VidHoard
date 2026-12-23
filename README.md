@@ -10,11 +10,7 @@ A simple Windows app for saving video and audio from YouTube and many other site
 
 **The first time you open it**, Windows may say "Windows protected your PC", because the app isn't signed with a paid certificate. Click **More info**, then **Run anyway**.
 
-**You also need two free tools**, yt-dlp and FFmpeg, which do the actual downloading and converting. If they're missing, the app tells you. To get both:
-
-1. Open the Start menu, type `Terminal` and press Enter.
-2. Paste `winget install yt-dlp.yt-dlp` and press Enter.
-3. When it finishes, close VidHoard and open it again.
+**The first start takes a minute or two**, because the app fetches the free tools that do the actual work: [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org) and [Deno](https://deno.com). That's a download of about 150 MB, and they take up about 320 MB in the app's own folder, `%LOCALAPPDATA%\VidHoard`. Nothing gets installed on your PC, and any of these tools you already have are used instead.
 
 ## What it can do
 
