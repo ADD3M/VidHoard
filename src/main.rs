@@ -2209,7 +2209,9 @@ fn job_row(ui: &mut Ui, job: &Job) -> Option<Action> {
 /// The moment being played or chosen. Black until its first picture arrives.
 fn preview(ui: &mut Ui, clip: &Clip) {
     let [w, h] = clip::PICTURE.map(|side| side as f32);
-    let width = ui.available_width().min(w);
+    // As big as fits, but the bar below it should stay in view.
+    let highest = (ui.ctx().content_rect().height() * 0.42).max(200.0);
+    let width = ui.available_width().min(highest * w / h);
     let place = vec2(ui.available_width(), width * h / w);
     let (rect, response) = ui.allocate_exact_size(place, Sense::hover());
     let rect = Rect::from_center_size(rect.center(), vec2(width, place.y));

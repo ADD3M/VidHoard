@@ -122,9 +122,9 @@ The settings are in `%APPDATA%\VidHoard\data\app.ron`:
 ### The bar for choosing a part
 
 1. `App::update_clip` opens a `Clip` once there is exactly one link that hasn't changed for 0.6 seconds. Another link closes it and clears the times.
-2. `clip::look_up` asks yt-dlp for the length and the addresses of a small version (360p). FFmpeg reads those directly, with the headers yt-dlp gives.
+2. `clip::look_up` asks yt-dlp for the length and the addresses of a version of up to 720p and 60 pictures per second. FFmpeg reads those directly, with the headers yt-dlp gives.
 3. One thread takes the pictures: 8 along the bar, but moments the user asks for go first.
-4. `Player` runs one FFmpeg for the pictures and one for the sound, which goes through `rodio`. The number of samples heard is the clock, and the pictures follow it. Without a sound device, the time on the wall is the clock.
+4. `Player` runs one FFmpeg for the pictures and one for the sound, which goes through `rodio`. The number of samples heard is the clock, and the pictures follow it. Without a sound device, the time on the wall is the clock. If the pictures fall behind, the sound waits.
 
 - The boxes with the times are the truth. The bar reads and writes them, so typing and dragging always agree.
 - A bar covering the whole video downloads it normally, and one that reaches the end has no end time, because sites round the length.

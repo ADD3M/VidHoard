@@ -24,10 +24,12 @@ use crate::{
 };
 
 /// Every picture is made this size, with black edges if the video has another shape.
-pub const PICTURE: [usize; 2] = [480, 270];
-/// How many pictures are shown along the bar.
+pub const PICTURE: [usize; 2] = [1280, 720];
+/// How many pictures are shown along the bar, and their size.
 pub const STRIP: usize = 8;
-const PICTURES_PER_SECOND: f64 = 15.0;
+const STRIP_PICTURE: [usize; 2] = [240, 135];
+/// The preview is as smooth as the video, up to this.
+const MOST_PICTURES_PER_SECOND: f64 = 60.0;
 const CHANNELS: ChannelCount = NonZero::new(2).unwrap();
 const SAMPLE_RATE: SampleRate = NonZero::new(44_100).unwrap();
 
@@ -37,6 +39,7 @@ const SAMPLE_RATE: SampleRate = NonZero::new(44_100).unwrap();
 struct Info {
     duration: Option<f64>,
     is_live: Option<bool>,
+    fps: Option<f64>,
     url: Option<String>,
     vcodec: Option<String>,
     acodec: Option<String>,
@@ -54,6 +57,7 @@ struct Stream {
 pub struct Video {
     /// In seconds.
     pub duration: f64,
+    pictures_per_second: f64,
     picture: Option<Stream>,
     sound: Option<Stream>,
 }
@@ -125,6 +129,7 @@ impl Clip {
     pub fn example(duration: f64) -> Self {
         Self::new(Lookup::Found(Video {
             duration,
+            pictures_per_second: MOST_PICTURES_PER_SECOND,
             picture: None,
             sound: None,
         }))
@@ -191,7 +196,7 @@ impl Clip {
             if player.is_over() {
                 self.player = None;
             }
-            ctx.request_repaint_after(std::time::Duration::from_millis(20));
+            ctx.request_repaint();
         }
         if let Some(image) = newest {
             match &mut self.picture {
@@ -226,13 +231,13 @@ fn look_up(link: &str, settings: &Settings) -> Result<Video, String> {
         "--no-playlist",
         "--playlist-items",
         "1",
-        // Small, because it's only for looking at. H.264 is the easiest to decode.
+        // Good enough to look at, without waiting for more. H.264 is the easiest to decode.
         "-f",
         "bv*+ba/b",
         "-S",
-        "res:360,vcodec:h264",
+        "res:720,fps,+hdr,vcodec:h264",
         "--print",
-        "%(.{duration,is_live,url,vcodec,acodec,http_headers,requested_formats})j",
+        "%(.{duration,is_live,fps,url,vcodec,acodec,http_headers,requested_formats})j",
     ]
     .map(String::from)
     .to_vec();
@@ -274,6 +279,8 @@ fn read_info(line: &str) -> Result<Video, String> {
         Some(formats) if !formats.is_empty() => formats,
         _ => vec![info],
     };
+    let speeds = formats.iter().filter_map(|format| format.fps);
+    let pictures_per_second = speeds.fold(0.0, f64::max).min(MOST_PICTURES_PER_SECOND);
     let stream = |codec: fn(&Info) -> &Option<String>| {
         formats
             .iter()
@@ -286,6 +293,12 @@ fn read_info(line: &str) -> Result<Video, String> {
     }
     Ok(Video {
         duration,
+        // Some sites don't say.
+        pictures_per_second: if pictures_per_second >= 1.0 {
+            pictures_per_second
+        } else {
+            MOST_PICTURES_PER_SECOND
+        },
         picture,
         sound,
     })
@@ -324,8 +337,7 @@ fn ffmpeg(stream: &Stream, from: f64, length: Option<f64>) -> std::process::Comm
 }
 
 /// The filter that makes every picture the same size, whatever the shape of the video.
-fn fit() -> String {
-    let [w, h] = PICTURE;
+fn fit([w, h]: [usize; 2]) -> String {
     format!(
         "scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1"
     )
@@ -350,15 +362,16 @@ fn read_length(text: &str) -> Option<f64> {
     parse_time(rest.split(',').next()?).filter(|length| *length > 0.0)
 }
 
-fn picture_at(video: &Video, time: f64) -> Option<ColorImage> {
+fn picture_at(video: &Video, time: f64, size: [usize; 2]) -> Option<ColorImage> {
     // There's nothing to see at the very end.
     let time = time.min(video.duration - 0.5).max(0.0);
     let output = ffmpeg(video.picture.as_ref()?, time, None)
-        .args(["-an", "-frames:v", "1", "-vf", &fit()])
+        .args(["-an", "-frames:v", "1", "-vf", &fit(size)])
         .args(["-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
         .output()
         .ok()?;
-    (output.stdout.len() == PICTURE[0] * PICTURE[1] * 3).then(|| to_image(&output.stdout))
+    (output.stdout.len() == size[0] * size[1] * 3)
+        .then(|| ColorImage::from_rgb(size, &output.stdout))
 }
 
 /// Fills the bar with pictures, one at a time. Moments the user asks for go first.
@@ -379,7 +392,11 @@ fn take_pictures(video: &Video, shared: &(Mutex<Shared>, Condvar), ctx: &Context
             state.wanted.take()
         };
         let time = wanted.unwrap_or(video.duration * (next as f64 + 0.5) / STRIP as f64);
-        let image = picture_at(video, time);
+        let size = match wanted {
+            Some(_) => PICTURE,
+            None => STRIP_PICTURE,
+        };
+        let image = picture_at(video, time, size);
         if image.is_none() {
             failed += 1;
         }
@@ -415,6 +432,7 @@ struct Player {
     /// The next picture, waiting for its moment.
     held: Option<ColorImage>,
     shown: u32,
+    pictures_per_second: f64,
     sound: Option<Sound>,
     /// When there's no sound, or no more of it: the moment reached then, and when that was.
     silent_since: Option<(f64, Instant)>,
@@ -440,7 +458,7 @@ impl Player {
                 .args([
                     "-an",
                     "-vf",
-                    &format!("fps={PICTURES_PER_SECOND},{}", fit()),
+                    &format!("fps={},{}", video.pictures_per_second, fit(PICTURE)),
                 ])
                 .args(["-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
                 .stdout(Stdio::piped())
@@ -448,8 +466,8 @@ impl Player {
                 .ok()?;
             let output = child.stdout.take()?;
             programs.push(child);
-            // Small, so FFmpeg waits instead of filling the memory.
-            let (sender, receiver) = sync_channel(20);
+            // Each takes almost 4 MB, so FFmpeg waits instead of filling the memory.
+            let (sender, receiver) = sync_channel(24);
             thread::spawn(move || {
                 in_pieces(output, PICTURE[0] * PICTURE[1] * 3, &sender, to_image);
             });
@@ -485,6 +503,7 @@ impl Player {
             pictures,
             held: None,
             shown: 0,
+            pictures_per_second: video.pictures_per_second,
             sound,
             silent_since: None,
             ready,
@@ -517,12 +536,24 @@ impl Player {
         }
         let clock = self.clock();
         let mut newest = None;
-        while self.held.is_some() && f64::from(self.shown) / PICTURES_PER_SECOND <= clock {
+        while self.held.is_some() && self.next_moment() <= clock {
             newest = self.held.take();
             self.shown += 1;
             self.hold_next();
         }
+        // On a slow connection everything waits, so the sound doesn't run ahead of the pictures.
+        if self.held.is_none() && self.pictures.is_some() && clock > self.next_moment() + 0.2 {
+            self.ready.store(false, Ordering::Relaxed);
+            if self.silent_since.is_some() {
+                self.silent_since = Some((self.next_moment() + 0.2, Instant::now()));
+            }
+        }
         newest
+    }
+
+    /// When the next picture is due, in seconds.
+    fn next_moment(&self) -> f64 {
+        f64::from(self.shown) / self.pictures_per_second
     }
 
     fn hold_next(&mut self) {
@@ -681,6 +712,15 @@ mod tests {
         let song = read_info(r#"{"url": "http://x/a", "vcodec": "none"}"#).unwrap();
         assert!(song.picture.is_none() && song.sound.is_some());
 
+        let speed = |fps: &str| {
+            let line = format!(r#"{{"url": "https://x", "fps": {fps}}}"#);
+            read_info(&line).unwrap().pictures_per_second
+        };
+        assert_eq!(
+            ["24", "60", "120", "null"].map(speed),
+            [24.0, 60.0, 60.0, 60.0]
+        );
+
         assert!(read_info(r#"{"url": "https://x", "is_live": true}"#).is_err());
         assert!(read_info(r#"{"url": "file:///C:/x.mp4", "duration": 5}"#).is_err());
         assert_eq!(
@@ -728,6 +768,7 @@ mod tests {
         });
         let video = Video {
             duration: 6.0,
+            pictures_per_second: 25.0,
             picture: stream.clone(),
             sound: stream,
         };
@@ -736,9 +777,9 @@ mod tests {
         };
         let is_red = |image: &ColorImage| middle(image)[0] > 200 && middle(image)[2] < 60;
         let is_blue = |image: &ColorImage| middle(image)[2] > 200 && middle(image)[0] < 60;
-        assert!(is_red(&picture_at(&video, 0.0).unwrap()));
-        assert!(is_blue(&picture_at(&video, 4.0).unwrap()));
-        assert!(is_blue(&picture_at(&video, 6.0).unwrap()));
+        assert!(is_red(&picture_at(&video, 0.0, PICTURE).unwrap()));
+        assert!(is_blue(&picture_at(&video, 4.0, PICTURE).unwrap()));
+        assert!(is_blue(&picture_at(&video, 6.0, PICTURE).unwrap()));
 
         let mut player = Player::start(&video, 2.0, 4.0);
         let (begin, mut seen) = (Instant::now(), Vec::new());
