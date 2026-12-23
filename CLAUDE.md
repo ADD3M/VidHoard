@@ -211,16 +211,17 @@ The settings, the default folders and the lists of earlier downloads come from W
 
 ## Releasing
 
-`.github/workflows/build.yml` tests and builds every push to any branch, and keeps the `.exe` with that build for a week, to try out. A `v*` tag instead publishes `VidHoard.exe` and `VidHoard.exe.sha256` on the Releases page.
+`.github/workflows/build.yml` tests and builds every push to any branch, and keeps the `.exe` with that build for a week, to try out. It skips pushes that change only files that never end up in the app, such as the README (`paths-ignore`). Don't add `.txt` there, because `languages.txt` is part of the app. A `v*` tag instead publishes `VidHoard.exe` and `VidHoard.exe.sha256` on the Releases page.
 
 1. Change `version` in `Cargo.toml`, run `cargo check` so `Cargo.lock` follows, and commit.
-2. Check that the build of that commit passed, including "Test with the internet". On a tag, that step can't stop the release.
+2. Check that the build of that commit passed (or of the last one before it that was built, if only texts changed since), including "Test with the internet". On a tag, that step can't stop the release.
 3. Tag that commit `v` plus the same version and push the tag. The build stops if they differ.
 
 - GitHub keeps the compiled libraries between builds. Only builds of `main` save them. A build is slow again after a new Rust version, or after a week without builds.
 - Publish only the `.exe` built by GitHub. One built at home contains the Windows user name in its file paths.
 - The README's download link and the app's updates rely on the names `VidHoard.exe` and `VidHoard.exe.sha256`. Copies people already have look for exactly these, so never rename them, and never publish a release without both.
 - Apps before 1.2.0 can't update themselves.
+- Claude's cloud sessions can push branches but not tags. The owner pushes the tag from their own PC. The website's "Create a new release" doesn't work, because the build's last step then fails and the release has no `.exe`.
 - `repository` in `Cargo.toml` is where the app looks for updates and sends problem reports.
 - `.gitattributes` keeps LF line endings. With CRLF, the translation test fails.
 
