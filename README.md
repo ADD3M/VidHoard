@@ -6,7 +6,7 @@ A simple Windows app for saving video and audio from YouTube and many other site
 
 ## Download
 
-**[Download VidHoard.exe](../../releases/latest/download/VidHoard.exe)** for Windows 10 or 11. There is nothing to install: just open it.
+**[Download VidHoard.exe](../../releases/latest/download/VidHoard.exe)** for Windows 10 or 11. There is nothing to install: just open it. Something not working? [Report a problem](#if-something-goes-wrong).
 
 **The first time you open it**, Windows may say "Windows protected your PC", because the app isn't signed with a paid certificate. Click **More info**, then **Run anyway**.
 
@@ -25,6 +25,12 @@ Please only download things you have the right to save.
 ## If something goes wrong
 
 If a site stops working, open **Settings → Advanced** and press **Update** next to yt-dlp. Sites change often, and yt-dlp changes with them.
+
+If that doesn't help, tell me about it:
+
+[![Report a problem](assets/report-button.svg)](../../issues/new?body=%2A%2AWhat%20happened%3F%2A%2A%0A%0A%28Please%20describe%20it%20here.%20Any%20language%20is%20fine.%29%0A%0A%2A%2AWhat%20did%20you%20expect%20to%20happen%3F%2A%2A%0A%0A%0A%0A%2A%2ALink%2C%20if%20you%20don%27t%20mind%20sharing%20it%3A%2A%2A%0A%0A%0A%0A%2A%2AVidHoard%20version%2A%2A%20%28shown%20in%20Settings%29%3A%0A%0A%2A%2AWindows%20version%2A%2A%20%2810%20or%2011%29%3A%0A)
+
+The button opens a page with a few short questions. You need a free GitHub account, and anyone can read what you send.
 
 ## Fixing a translation
 
