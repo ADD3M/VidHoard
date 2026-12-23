@@ -1,9 +1,10 @@
 [package]
-name = "ytdlp-app"
+name = "vidhoard"
 version = "1.0.0"
 edition = "2024"
 description = "A simple Windows app for saving video and audio with yt-dlp"
 license = "MIT"
+repository = "https://github.com/ADD3M/VidHoard"
 
 [dependencies]
 eframe = { version = "0.38.1", features = ["persistence"] }

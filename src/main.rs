@@ -22,7 +22,7 @@ use eframe::egui::{
 use languages::t;
 use look::{card, chips, dropdown, palette, primary_button, setting, strong, switch, toggles};
 
-const APP_NAME: &str = "Video Downloader";
+const APP_NAME: &str = "VidHoard";
 const MIN_SIZE: [f32; 2] = [800.0, 520.0];
 const INSTALL_COMMAND: &str = "winget install yt-dlp.yt-dlp";
 const MUTAGEN_COMMAND: &str = "python -m pip install mutagen";
@@ -1093,7 +1093,7 @@ impl App {
             );
         });
         ui.horizontal(|ui| {
-            ui.weak(concat!("Video Downloader ", env!("CARGO_PKG_VERSION")));
+            ui.weak(concat!("VidHoard ", env!("CARGO_PKG_VERSION")));
             // Set `repository` in Cargo.toml to show this.
             let page = env!("CARGO_PKG_REPOSITORY");
             if !page.is_empty() && ui.link(t("Get the newest version")).clicked() {

@@ -3494,6 +3494,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "vidhoard"
+version = "1.0.0"
+dependencies = [
+ "eframe",
+ "egui_kittest",
+ "rfd",
+ "serde",
+ "sys-locale",
+ "winresource",
+]
+
+[[package]]
 name = "wasm-bindgen"
 version = "0.2.130"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4329,18 +4341,6 @@ dependencies = [
  "quote",
  "syn 3.0.10",
  "synstructure",
-]
-
-[[package]]
-name = "ytdlp-app"
-version = "1.0.0"
-dependencies = [
- "eframe",
- "egui_kittest",
- "rfd",
- "serde",
- "sys-locale",
- "winresource",
 ]
 
 [[package]]

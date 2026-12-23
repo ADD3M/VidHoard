@@ -799,7 +799,7 @@ mod tests {
     #[test]
     #[ignore]
     fn real_downloads() {
-        let root = std::env::temp_dir().join(format!("ytdlp-app-test-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("vidhoard-test-{}", std::process::id()));
         let zoo = "https://www.youtube.com/watch?v=jNQXAC9IVRw";
         let mutagen = has_mutagen();
         println!("mutagen: {mutagen}");
@@ -886,7 +886,7 @@ mod tests {
     #[test]
     #[ignore]
     fn cancelling_stops_everything_and_retrying_continues() {
-        let folder = std::env::temp_dir().join(format!("ytdlp-app-cancel-{}", std::process::id()));
+        let folder = std::env::temp_dir().join(format!("vidhoard-cancel-{}", std::process::id()));
         let settings = Settings {
             folder: folder.clone(),
             speed_limit: "1M".into(),

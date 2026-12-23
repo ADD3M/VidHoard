@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-"Video Downloader": a Windows-only desktop GUI for yt-dlp, written in Rust with egui/eframe. The owner asked for three things, and every change should keep them true: it looks good, it works reliably, and its wording is easy to read. Interface text is plain English with no jargon ("Joining picture and sound…", not "Muxing"), and nearly every option has a one-line explanation. Spelling is British ("Colours"). The app is translated into eight other languages, so every new phrase needs translating too.
+VidHoard: a Windows-only desktop GUI for yt-dlp, written in Rust with egui/eframe. The owner asked for three things, and every change should keep them true: it looks good, it works reliably, and its wording is easy to read. Interface text is plain English with no jargon ("Joining picture and sound…", not "Muxing"), and nearly every option has a one-line explanation. Spelling is British ("Colours"). The app is translated into eight other languages, so every new phrase needs translating too.
 
 It needs `yt-dlp` and `ffmpeg` on the PATH at run time (`winget install yt-dlp.yt-dlp` installs both). Neither is bundled.
 
@@ -12,7 +12,7 @@ It needs `yt-dlp` and `ffmpeg` on the PATH at run time (`winget install yt-dlp.y
 
 ```sh
 cargo run                                   # debug build, opens a console window too
-cargo build --release                       # target\release\ytdlp-app.exe, no console window
+cargo build --release                       # target\release\vidhoard.exe, no console window
 cargo fmt && cargo clippy --all-targets     # both are currently clean
 cargo test                                  # fast, offline: logic tests and a click-through UI test
 cargo test tabs_open                        # one test, by part of its name
@@ -20,7 +20,7 @@ cargo test -- --include-ignored             # also the live tests (under a minut
 cargo test real_downloads -- --ignored --nocapture   # one live test, printing each result
 ```
 
-The live tests need the internet, yt-dlp and FFmpeg. They download real YouTube videos to `%TEMP%\ytdlp-app-*` and delete that folder only if they pass. Run them after any change to `arguments`, `read_line`, `start` or `cancel`: the offline tests check the arguments' text, not whether yt-dlp accepts them.
+The live tests need the internet, yt-dlp and FFmpeg. They download real YouTube videos to `%TEMP%\vidhoard-*` and delete that folder only if they pass. Run them after any change to `arguments`, `read_line`, `start` or `cancel`: the offline tests check the arguments' text, not whether yt-dlp accepts them.
 
 ## Architecture
 
@@ -55,7 +55,7 @@ Missing values arrive as empty text. The title is last because it may itself con
 
 Picker settings store the exact text yt-dlp expects (`"res:1080"`, `"192K"`, `"5M"`, a whole file name template). The `Choices` tables at the top of `main.rs` pair each value with the words shown. Adding a choice is often just one table row.
 
-eframe saves settings to `%APPDATA%\Video Downloader\data\app.ron`:
+eframe saves settings to `%APPDATA%\VidHoard\data\app.ron`:
 
 - That folder comes from `APP_NAME`, so renaming the app loses everyone's settings.
 - An empty `file_name` means the user's own pattern, `custom_file_name`, is used. An empty `language` means the same as Windows.
@@ -118,13 +118,13 @@ To try the real app without touching the user's files, start it with `USERPROFIL
 
 ## Releasing
 
-`.github/workflows/build.yml` tests and builds every push. A `v*` tag also publishes `VideoDownloader.exe` on the Releases page.
+`.github/workflows/build.yml` tests and builds every push. A `v*` tag also publishes `VidHoard.exe` on the Releases page.
 
 1. Change `version` in `Cargo.toml`, run `cargo check` so `Cargo.lock` follows, and commit.
 2. Tag that commit `v` plus the same version and push the tag. The build stops if they differ.
 
 - Publish only the `.exe` built by GitHub. One built at home contains the Windows user name in its file paths.
-- The README's download link relies on the file name `VideoDownloader.exe`.
+- The README's download link relies on the file name `VidHoard.exe`.
 - `repository` in `Cargo.toml` turns on the "Get the newest version" link in Settings.
 - `.gitattributes` keeps LF line endings. With CRLF, the translation test fails.
 

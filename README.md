@@ -1,4 +1,4 @@
-# Video Downloader
+# VidHoard
 
 A simple Windows app for saving video and audio from YouTube and many other sites. Paste a link, choose how you want it, and press Download.
 
@@ -6,7 +6,7 @@ A simple Windows app for saving video and audio from YouTube and many other site
 
 ## Download
 
-**[Download VideoDownloader.exe](../../releases/latest/download/VideoDownloader.exe)** for Windows 10 or 11. There is nothing to install: just open it.
+**[Download VidHoard.exe](../../releases/latest/download/VidHoard.exe)** for Windows 10 or 11. There is nothing to install: just open it.
 
 **The first time you open it**, Windows may say "Windows protected your PC", because the app isn't signed with a paid certificate. Click **More info**, then **Run anyway**.
 
@@ -14,7 +14,7 @@ A simple Windows app for saving video and audio from YouTube and many other site
 
 1. Open the Start menu, type `Terminal` and press Enter.
 2. Paste `winget install yt-dlp.yt-dlp` and press Enter.
-3. When it finishes, close Video Downloader and open it again.
+3. When it finishes, close VidHoard and open it again.
 
 ## What it can do
 
@@ -39,10 +39,10 @@ All the text is in [`src/languages.txt`](src/languages.txt), with each English p
 You need [Rust](https://rustup.rs) with the Visual Studio C++ build tools.
 
 ```sh
-cargo build --release   # makes target\release\ytdlp-app.exe
+cargo build --release   # makes target\release\vidhoard.exe
 cargo test              # add "-- --include-ignored" to also do real downloads
 ```
 
 ## Licence
 
-[MIT](LICENSE). Video Downloader is a separate project from [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [FFmpeg](https://ffmpeg.org).
+[MIT](LICENSE). VidHoard is a separate project from [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [FFmpeg](https://ffmpeg.org).

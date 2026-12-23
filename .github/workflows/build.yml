@@ -26,5 +26,5 @@ jobs:
         run: |
           $version = (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).packages[0].version
           if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Cargo.toml says $version, but the tag is $env:GITHUB_REF_NAME" }
-          Copy-Item target/release/ytdlp-app.exe VideoDownloader.exe
-          gh release create $env:GITHUB_REF_NAME VideoDownloader.exe --verify-tag --generate-notes --title "Video Downloader $version"
+          Copy-Item target/release/vidhoard.exe VidHoard.exe
+          gh release create $env:GITHUB_REF_NAME VidHoard.exe --verify-tag --generate-notes --title "VidHoard $version"
