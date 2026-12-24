@@ -176,6 +176,16 @@ ru: Вставить
 ja: 貼り付け
 zh: 粘贴
 
+There's no text to paste. Copy a link first.
+de: Es gibt keinen Text zum Einfügen. Kopiere zuerst einen Link.
+es: No hay texto que pegar. Copia primero un enlace.
+fr: Il n'y a pas de texte à coller. Copiez d'abord un lien.
+it: Non c'è testo da incollare. Copia prima un link.
+pt: Não há texto para colar. Copie um link primeiro.
+ru: Нет текста для вставки. Сначала скопируйте ссылку.
+ja: 貼り付けるテキストがありません。先にリンクをコピーしてください。
+zh: 没有可粘贴的文本。请先复制链接。
+
 Paste a link first.
 de: Füge zuerst einen Link ein.
 es: Primero pega un enlace.
@@ -3321,3 +3331,43 @@ pt: A barra de progresso em movimento não ocupa mais a placa de vídeo e o proc
 ru: Движущаяся полоса загрузки больше не нагружает видеокарту и процессор.
 ja: 動く進行状況バーが、グラフィックカードやプロセッサに負担をかけ続けることはなくなりました。
 zh: 移动的进度条不再持续占用显卡和处理器。
+
+The Paste button works
+de: Die Schaltfläche „Einfügen“ funktioniert
+es: El botón «Pegar» funciona
+fr: Le bouton « Coller » fonctionne
+it: Il pulsante «Incolla» funziona
+pt: O botão “Colar” funciona
+ru: Кнопка «Вставить» работает
+ja: 「貼り付け」ボタンが使えるようになりました
+zh: “粘贴”按钮可以使用了
+
+It now adds the links you copied, wherever your cursor is.
+de: Sie fügt jetzt die kopierten Links ein, egal wo sich der Cursor befindet.
+es: Ahora añade los enlaces que copiaste, esté donde esté el cursor.
+fr: Il ajoute maintenant les liens que vous avez copiés, où que soit le curseur.
+it: Ora aggiunge i link che hai copiato, ovunque si trovi il cursore.
+pt: Agora ele adiciona os links que você copiou, onde quer que o cursor esteja.
+ru: Теперь она добавляет скопированные ссылки, где бы ни находился курсор.
+ja: カーソルがどこにあっても、コピーしたリンクを追加します。
+zh: 现在无论光标在哪里，它都会添加您复制的链接。
+
+A new icon
+de: Ein neues Symbol
+es: Un icono nuevo
+fr: Une nouvelle icône
+it: Una nuova icona
+pt: Um novo ícone
+ru: Новый значок
+ja: 新しいアイコン
+zh: 新图标
+
+A pile of videos, because that's what the app is for.
+de: Ein Stapel Videos, denn genau dafür ist die App da.
+es: Un montón de vídeos, porque para eso está la aplicación.
+fr: Une pile de vidéos, car c'est à cela que sert l'application.
+it: Una pila di video, perché è a questo che serve l'app.
+pt: Uma pilha de vídeos, porque é para isso que o aplicativo serve.
+ru: Стопка видео, ведь для этого и нужно приложение.
+ja: 動画の山です。このアプリはそのためにあります。
+zh: 一叠视频，因为这正是本应用的用途。

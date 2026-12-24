@@ -305,9 +305,13 @@ const MEMORY_KEY: &str = "memory";
 /// How many finished downloads are remembered. Unfinished ones always are.
 const REMEMBERED_JOBS: usize = 1000;
 
+fn copied_text() -> Option<String> {
+    arboard::Clipboard::new().ok()?.get_text().ok()
+}
+
 /// The link on the clipboard, if that's all there is on it.
 fn copied_link() -> Option<String> {
-    let text = arboard::Clipboard::new().ok()?.get_text().ok()?;
+    let text = copied_text()?;
     let link = text.trim();
     let is_link = link.starts_with("https://") || link.starts_with("http://");
     (is_link && link.len() < 2000 && !link.contains(char::is_whitespace)).then(|| link.to_owned())
@@ -524,6 +528,8 @@ struct App {
     pictures: Pictures,
     /// How files are deleted. Tests have their own way.
     delete: Delete,
+    /// Where "Paste" gets the text. Tests have their own.
+    clipboard: fn() -> Option<String>,
     /// Whether the Downloads tab was on screen, so its files are checked when it comes back.
     was_looking: bool,
     was_busy: bool,
@@ -566,6 +572,7 @@ impl App {
             records: None,
             pictures: Pictures::default(),
             delete: recycle::recycle,
+            clipboard: copied_text,
             was_looking: false,
             was_busy: false,
             tools: Arc::default(),
@@ -1271,6 +1278,16 @@ impl App {
         }
     }
 
+    /// Adds links to the box, on lines of their own.
+    fn add_text(&mut self, text: &str) {
+        if !self.links.is_empty() && !self.links.ends_with('\n') {
+            self.links.push('\n');
+        }
+        self.links += &text.trim().replace("\r\n", "\n");
+        self.links.push('\n');
+        self.link_problem.clear();
+    }
+
     fn copied_link_offer(&mut self, ui: &mut Ui) {
         let Some(link) = self.copied_link.clone() else {
             return;
@@ -1285,12 +1302,7 @@ impl App {
         ui.add(Label::new(RichText::new(&link).small().weak()).truncate());
         ui.horizontal_wrapped(|ui| {
             if ui.button(t("Use it")).clicked() {
-                if !self.links.is_empty() && !self.links.ends_with('\n') {
-                    self.links.push('\n');
-                }
-                self.links += &link;
-                self.links.push('\n');
-                self.link_problem.clear();
+                self.add_text(&link);
                 self.copied_link = None;
             }
             if ui.button(t("No thanks")).clicked() {
@@ -1451,8 +1463,15 @@ impl App {
                     let label = ui.label(strong(t("Links")));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if ui.button(t("Paste")).clicked() {
-                            ui.memory_mut(|m| m.request_focus(links_id));
-                            ui.ctx().send_viewport_cmd(ViewportCommand::RequestPaste);
+                            // `RequestPaste` needs the box to have the focus, which it loses
+                            // with every click outside it.
+                            match (self.clipboard)().filter(|text| !text.trim().is_empty()) {
+                                Some(text) => self.add_text(&text),
+                                None => {
+                                    self.link_problem =
+                                        t("There's no text to paste. Copy a link first.").into();
+                                }
+                            }
                         }
                     });
                     label
@@ -3547,6 +3566,19 @@ mod tests {
             ui.state().links,
             "https://example.com/a\nhttps://example.com/b\n"
         );
+
+        // The button does the same, wherever the cursor is.
+        ui.state_mut().links = "https://example.com/a".into();
+        ui.state_mut().clipboard =
+            || Some(" https://example.com/b\r\nhttps://example.com/c ".into());
+        click(&mut ui, "Paste");
+        assert_eq!(
+            ui.state().links,
+            "https://example.com/a\nhttps://example.com/b\nhttps://example.com/c\n"
+        );
+        ui.state_mut().clipboard = || None;
+        click(&mut ui, "Paste");
+        ui.get_by_label("There's no text to paste. Copy a link first.");
 
         ui.state_mut().links = "https://example.com/a\nnonsense".into();
         ui.get_by_label("Download").click();
