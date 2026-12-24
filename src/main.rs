@@ -3208,6 +3208,8 @@ mod tests {
         for size in [MIN_SIZE, [980.0, 760.0]] {
             ui.set_size(size.into());
             ui.run();
+            // A long list takes three frames to get its new height. Moving the mouse draws them.
+            ui.run_steps(4);
             let window = Rect::from_min_size(egui::pos2(0.0, 0.0), size.into());
             for label in [title, "Got it", "All changes"] {
                 let place = ui.get_by_label(label).rect();
