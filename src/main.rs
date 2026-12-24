@@ -343,11 +343,20 @@ struct Tools {
 
 impl Tools {
     fn find() -> Self {
+        // All at once, because yt-dlp takes seconds to start.
+        let (ytdlp, ffmpeg, deno, mutagen) = thread::scope(|scope| {
+            let ytdlp = scope.spawn(|| version("yt-dlp", "--version", 0));
+            let ffmpeg = scope.spawn(|| version("ffmpeg", "-version", 2));
+            let deno = scope.spawn(|| version("deno", "--version", 1));
+            let mutagen = download::has_mutagen();
+            let found = |tool: thread::ScopedJoinHandle<Tool>| tool.join().unwrap_or(Tool::Missing);
+            (found(ytdlp), found(ffmpeg), found(deno), mutagen)
+        });
         Self {
-            ytdlp: version("yt-dlp", "--version", 0),
-            ffmpeg: version("ffmpeg", "-version", 2),
-            deno: version("deno", "--version", 1),
-            mutagen: download::has_mutagen(),
+            ytdlp,
+            ffmpeg,
+            deno,
+            mutagen,
             ours: ["yt-dlp", "ffmpeg", "deno"]
                 .into_iter()
                 .filter(|program| tools::is_ours(program))
@@ -388,13 +397,22 @@ struct Updates {
 }
 
 impl Updates {
+    /// The newest version of the app itself, if it's newer than this one.
+    fn find_app() -> Result<Option<(&'static str, String)>, String> {
+        let newest = tools::newest(github::PAGE)?;
+        Ok(tools::is_newer(&newest, github::VERSION).then_some((APP_NAME, newest)))
+    }
+
+    /// Adds what the quick check for the app itself found, unless the full check was faster.
+    fn add_app(&mut self, app: (&'static str, String)) {
+        if !self.found.iter().any(|(program, _)| *program == APP_NAME) {
+            self.found.insert(0, app);
+        }
+    }
+
     /// Asks GitHub for newer versions. Only looks at the tools the app fetched itself.
     fn find(tools: &Tools) -> Result<Vec<(&'static str, String)>, String> {
-        let mut found = Vec::new();
-        let app = tools::newest(github::PAGE)?;
-        if tools::is_newer(&app, github::VERSION) {
-            found.push((APP_NAME, app));
-        }
+        let mut found: Vec<_> = Self::find_app()?.into_iter().collect();
         for (program, page, tool) in [
             ("yt-dlp", "https://github.com/yt-dlp/yt-dlp", &tools.ytdlp),
             ("deno", "https://github.com/denoland/deno", &tools.deno),
@@ -555,6 +573,16 @@ impl App {
         let (tools, ctx) = (self.tools.clone(), ctx.clone());
         let updates = self.settings.check_updates.then(|| self.updates.clone());
         *tools.lock().unwrap() = Tools::default();
+        if let Some(updates) = updates.clone() {
+            // This needs none of the tools, so nobody has to wait for them to see it.
+            let ctx = ctx.clone();
+            thread::spawn(move || {
+                if let Ok(Some(app)) = Updates::find_app() {
+                    updates.lock().unwrap().add_app(app);
+                    ctx.request_repaint();
+                }
+            });
+        }
         thread::spawn(move || {
             let mut found = Tools::find();
             let missing = found.missing();
@@ -688,10 +716,11 @@ impl App {
         let tools = self.tools.lock().unwrap();
         let updating = self.updates.lock().unwrap().progress.is_some();
         let running = |job: &Job| job.state().status == Status::Running;
-        !updating
-            && !matches!(tools.ytdlp, Tool::Checking)
-            && (self.to_update == [APP_NAME]
-                || !(self.pictures.is_busy() || self.jobs.iter().any(running)))
+        let only_the_app = self.to_update == [APP_NAME];
+        let tools_are_free = !matches!(tools.ytdlp, Tool::Checking)
+            && !self.pictures.is_busy()
+            && !self.jobs.iter().any(running);
+        !updating && (only_the_app || tools_are_free)
     }
 
     /// Keeps the list tidy: removes what was deleted, gives each video of a playlist its own
@@ -2832,6 +2861,26 @@ mod tests {
     }
 
     #[test]
+    fn the_app_itself_does_not_wait_for_the_tools() {
+        let mut updates = Updates::default();
+        updates.add_app((APP_NAME, "9.0.0".into()));
+        updates.add_app((APP_NAME, "9.0.0".into()));
+        assert_eq!(updates.names(), ["VidHoard 9.0.0"]);
+
+        let mut ui = harness(Settings::default(), Memory::default());
+        *ui.state().updates.lock().unwrap() = updates;
+        ui.run();
+        ui.get_by_label("An update is ready");
+        let app = ui.state_mut();
+        assert!(matches!(app.tools.lock().unwrap().ytdlp, Tool::Checking));
+        app.to_update = vec![APP_NAME];
+        assert!(app.can_update());
+        app.to_update = vec!["yt-dlp", APP_NAME];
+        assert!(!app.can_update(), "yt-dlp is still being looked for");
+        app.to_update.clear();
+    }
+
+    #[test]
     fn updates_are_offered() {
         let mut ui = harness(Settings::default(), Memory::default());
         let offer = "An update is ready";
@@ -2901,20 +2950,21 @@ mod tests {
         ui.get_by_label(wait);
 
         // Back to looking for the tools, so that trying again can't start anything.
+        // The app alone wouldn't wait for them, and this test would really update itself.
         *ui.state().tools.lock().unwrap() = Tools::default();
         set(
             &mut ui,
             Updates {
                 found: found("9.0.1"),
                 problem: "VidHoard: no internet".into(),
-                failed: vec![APP_NAME],
+                failed: vec!["yt-dlp", APP_NAME],
                 ..Updates::default()
             },
         );
         ui.get_by_label("VidHoard: no internet");
         ui.get_by_label("Get it from the website");
         click(&mut ui, "Try again");
-        assert_eq!(ui.state().to_update, [APP_NAME]);
+        assert_eq!(ui.state().to_update, ["yt-dlp", APP_NAME]);
         click(&mut ui, "Don't update now");
         click(&mut ui, "Not now");
         assert!(ui.query_by_label(offer).is_none());
