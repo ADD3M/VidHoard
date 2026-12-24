@@ -7,31 +7,50 @@ use crate::{github::VERSION, tools::is_newer};
 type Change = (&'static str, &'static str);
 
 /// Newest version first. `the_newest_version_has_news` makes sure none is forgotten.
-pub const NEWS: &[(&str, &[Change])] = &[(
-    "1.2.1",
-    &[
-        (
-            "Fits every window",
-            "Two or more columns on a big screen, and a window that can be much smaller than before.",
-        ),
-        (
-            "Updates have their own place",
-            "They're at the bottom left on every tab, and show up as soon as the app opens.",
-        ),
-        (
-            "yt-dlp can always be updated",
-            "If your copy can't update itself, the app gets its own.",
-        ),
-        (
-            "Calmer loading",
-            "Pictures and details keep their place while they load, so pages don't jump.",
-        ),
-        (
-            "A log for problems",
-            "It helps to find out what went wrong. You can add it when you report a problem.",
-        ),
-    ],
-)];
+pub const NEWS: &[(&str, &[Change])] = &[
+    (
+        "1.2.2",
+        &[
+            (
+                "Safer downloads",
+                "A website can no longer trick the app into opening or deleting other files on your PC.",
+            ),
+            (
+                "The same video twice",
+                "Two links to the same YouTube video now wait for each other, instead of writing to one file.",
+            ),
+            (
+                "Clearer about times",
+                "If the part you chose starts after the end of the video, the app now says so.",
+            ),
+        ],
+    ),
+    (
+        "1.2.1",
+        &[
+            (
+                "Fits every window",
+                "Two or more columns on a big screen, and a window that can be much smaller than before.",
+            ),
+            (
+                "Updates have their own place",
+                "They're at the bottom left on every tab, and show up as soon as the app opens.",
+            ),
+            (
+                "yt-dlp can always be updated",
+                "If your copy can't update itself, the app gets its own.",
+            ),
+            (
+                "Calmer loading",
+                "Pictures and details keep their place while they load, so pages don't jump.",
+            ),
+            (
+                "A log for problems",
+                "It helps to find out what went wrong. You can add it when you report a problem.",
+            ),
+        ],
+    ),
+];
 
 /// Everything new for someone who used `before` until now. Version 1.2.0 didn't write down which
 /// one it was, so for that one it's empty.

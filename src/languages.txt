@@ -3241,3 +3241,63 @@ pt: Ajuda a descobrir o que deu errado. Você pode anexá-lo ao relatar um probl
 ru: Он помогает понять, что пошло не так. Его можно приложить к сообщению о проблеме.
 ja: 何が起きたのかを調べるのに役立ちます。問題を報告するときに添付できます。
 zh: 它有助于找出问题所在。报告问题时可以附上它。
+
+Safer downloads
+de: Sicherere Downloads
+es: Descargas más seguras
+fr: Des téléchargements plus sûrs
+it: Download più sicuri
+pt: Downloads mais seguros
+ru: Более безопасные загрузки
+ja: より安全なダウンロード
+zh: 下载更安全
+
+A website can no longer trick the app into opening or deleting other files on your PC.
+de: Eine Website kann die App nicht mehr dazu bringen, andere Dateien auf deinem PC zu öffnen oder zu löschen.
+es: Un sitio web ya no puede engañar a la aplicación para que abra o borre otros archivos de tu PC.
+fr: Un site ne peut plus amener l'application à ouvrir ou à supprimer d'autres fichiers sur votre PC.
+it: Un sito non può più indurre l'app ad aprire o eliminare altri file sul tuo PC.
+pt: Um site não consegue mais enganar o aplicativo para abrir ou excluir outros arquivos do seu PC.
+ru: Сайт больше не может обманом заставить приложение открыть или удалить другие файлы на вашем ПК.
+ja: ウェブサイトがアプリをだまして、PC内のほかのファイルを開かせたり削除させたりすることはできなくなりました。
+zh: 网站再也无法诱骗应用打开或删除您电脑上的其他文件。
+
+The same video twice
+de: Zweimal dasselbe Video
+es: El mismo vídeo dos veces
+fr: La même vidéo deux fois
+it: Lo stesso video due volte
+pt: O mesmo vídeo duas vezes
+ru: Одно и то же видео дважды
+ja: 同じ動画を2回追加したとき
+zh: 同一个视频添加两次
+
+Two links to the same YouTube video now wait for each other, instead of writing to one file.
+de: Zwei Links zum selben YouTube-Video warten jetzt aufeinander, statt in dieselbe Datei zu schreiben.
+es: Dos enlaces al mismo vídeo de YouTube ahora se esperan el uno al otro, en vez de escribir en un mismo archivo.
+fr: Deux liens vers la même vidéo YouTube s'attendent maintenant, au lieu d'écrire dans le même fichier.
+it: Due link allo stesso video di YouTube ora si aspettano a vicenda, invece di scrivere nello stesso file.
+pt: Dois links para o mesmo vídeo do YouTube agora esperam um pelo outro, em vez de gravar no mesmo arquivo.
+ru: Две ссылки на одно и то же видео YouTube теперь ждут друг друга, а не пишут в один файл.
+ja: 同じYouTube動画への2つのリンクは、同じファイルに同時に書き込まず、順番を待つようになりました。
+zh: 指向同一个 YouTube 视频的两个链接现在会依次下载，而不是同时写入一个文件。
+
+Clearer about times
+de: Klarere Hinweise zu Zeiten
+es: Más claridad con los tiempos
+fr: Plus clair sur les temps
+it: Più chiarezza sui tempi
+pt: Mais clareza sobre os tempos
+ru: Понятнее о времени
+ja: 時間についての案内がわかりやすく
+zh: 时间提示更清楚
+
+If the part you chose starts after the end of the video, the app now says so.
+de: Wenn der gewählte Teil erst nach dem Ende des Videos beginnt, sagt die App das jetzt.
+es: Si la parte que elegiste empieza después del final del vídeo, la aplicación ahora te lo dice.
+fr: Si la partie choisie commence après la fin de la vidéo, l'application le dit maintenant.
+it: Se la parte scelta inizia dopo la fine del video, ora l'app lo dice.
+pt: Se a parte escolhida começar depois do fim do vídeo, o aplicativo agora avisa.
+ru: Если выбранная часть начинается после конца видео, приложение теперь об этом сообщает.
+ja: 選んだ部分が動画の終わりより後から始まる場合は、アプリがお知らせします。
+zh: 如果您选择的片段在视频结束之后才开始，应用现在会提示您。
