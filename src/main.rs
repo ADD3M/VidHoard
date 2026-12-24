@@ -5,7 +5,9 @@ mod clip;
 mod download;
 mod github;
 mod languages;
+mod log;
 mod look;
+mod news;
 mod one_window;
 mod pictures;
 mod recycle;
@@ -209,6 +211,12 @@ fn words_in_tables() -> impl Iterator<Item = &'static str> {
     .chain(TEXT_SIZES.iter().map(|(_, words)| *words))
     .chain(Section::ALL.iter().map(|(_, words)| *words))
     .chain(look::ACCENTS.iter().map(|(_, words, ..)| *words))
+    .chain(
+        news::NEWS
+            .iter()
+            .flat_map(|(_, changes)| *changes)
+            .flat_map(|(title, text)| [*title, *text]),
+    )
     .filter(same)
 }
 
@@ -218,6 +226,7 @@ fn main() -> eframe::Result {
         // VidHoard was open already and is in front now.
         return Ok(());
     };
+    log::start(&log::folder());
     let exe = std::env::current_exe().unwrap_or_default();
     github::clean_up(exe.clone());
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
@@ -236,6 +245,7 @@ fn main() -> eframe::Result {
             let saved = cc
                 .storage
                 .and_then(|storage| eframe::get_value(storage, eframe::APP_KEY));
+            let is_new = saved.is_none();
             let mut settings = saved.unwrap_or_else(|| Settings {
                 subtitle_languages: vec![languages::of_windows().into()],
                 ..Settings::default()
@@ -244,7 +254,11 @@ fn main() -> eframe::Result {
             let memory = cc
                 .storage
                 .and_then(|storage| eframe::get_value(storage, MEMORY_KEY))
-                .unwrap_or_default();
+                .unwrap_or_else(|| Memory {
+                    // Up to 1.1.0, only the settings were saved.
+                    version: if is_new { github::VERSION } else { "1.1.0" }.into(),
+                    ..Memory::default()
+                });
             let mut app = App::new(&cc.egui_ctx, settings, memory);
             app.records = eframe::storage_dir(APP_NAME);
             app.pictures.folder = Some(tools::app_folder().join("pictures"));
@@ -254,6 +268,10 @@ fn main() -> eframe::Result {
             Ok(Box::new(app))
         }),
     );
+    if let Err(error) = &result {
+        log::write(&format!("The window didn't open: {error}"));
+    }
+    log::closed();
     // Only now has everything been saved, so the new version can read it.
     if github::REOPEN.load(Ordering::Relaxed) {
         drop(only_window);
@@ -264,12 +282,26 @@ fn main() -> eframe::Result {
 
 /// What the app remembers between starts, apart from the settings. It's saved separately, so a
 /// change to its shape can't lose anyone's settings.
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(default)]
 struct Memory {
+    /// The version that saved this. Empty from 1.2.0, which didn't write it down.
+    #[serde(default)]
+    version: String,
     jobs: Vec<SavedJob>,
     /// The last copied link the app offered, so it doesn't offer it again.
     offered_link: String,
+}
+
+/// For someone who has never opened the app.
+impl Default for Memory {
+    fn default() -> Self {
+        Self {
+            version: github::VERSION.into(),
+            jobs: Vec::new(),
+            offered_link: String::new(),
+        }
+    }
 }
 
 const MEMORY_KEY: &str = "memory";
@@ -368,6 +400,23 @@ impl Tools {
             fetched_size: tools::size(&tools::folder()),
             ..Self::default()
         }
+    }
+
+    /// For whoever reads problem reports, so it's in English.
+    fn versions(&self) -> String {
+        let names = [
+            ("yt-dlp", "yt-dlp", &self.ytdlp),
+            ("ffmpeg", "FFmpeg", &self.ffmpeg),
+            ("deno", "Deno", &self.deno),
+        ];
+        let names = names.map(|(program, name, tool)| match tool {
+            Tool::Found(version) if self.ours.contains(&program) => {
+                format!("{name} {version} (fetched by the app)")
+            }
+            Tool::Found(version) => format!("{name} {version}"),
+            _ => format!("{name}: not found"),
+        });
+        names.join("\n")
     }
 
     fn missing(&self) -> Vec<&'static str> {
@@ -486,6 +535,8 @@ struct App {
     /// The programs to update as soon as nothing is using them.
     to_update: Vec<&'static str>,
     question: Option<Question>,
+    /// Shows what's new since this version.
+    news_since: Option<String>,
     close_confirmed: bool,
 }
 
@@ -524,6 +575,9 @@ impl App {
             updates: Arc::default(),
             to_update: Vec::new(),
             question: None,
+            news_since: news::since(&memory.version)
+                .next()
+                .map(|_| memory.version.clone()),
             close_confirmed: false,
         };
         app.apply_look(ctx);
@@ -549,6 +603,7 @@ impl App {
             index > too_old || !job.is_finished()
         });
         Memory {
+            version: github::VERSION.into(),
             jobs,
             offered_link: self.offered_link.clone(),
         }
@@ -575,7 +630,9 @@ impl App {
             // This needs none of the tools, so nobody has to wait for them to see it.
             let ctx = ctx.clone();
             thread::spawn(move || {
-                if let Ok(Some(app)) = Updates::find_app() {
+                let app = Updates::find_app();
+                log::write(&format!("Looked for a newer version of the app: {app:?}"));
+                if let Ok(Some(app)) = app {
                     updates.lock().unwrap().add_app(app);
                     ctx.request_repaint();
                 }
@@ -606,6 +663,14 @@ impl App {
             }
             *tools.lock().unwrap() = found.clone();
             ctx.request_repaint();
+            log::write(&format!(
+                "{}\n{}",
+                github::windows_version(),
+                found.versions()
+            ));
+            if !found.setup_problem.is_empty() {
+                log::write(&format!("Couldn't get the tools: {}", found.setup_problem));
+            }
             // Without the internet this just finds nothing. Nobody asked, so it stays quiet.
             if let Some(updates) = updates
                 && let Ok(newer) = Updates::find(&found)
@@ -628,6 +693,7 @@ impl App {
         thread::spawn(move || {
             let before = tools.lock().unwrap().clone();
             let found = Updates::find(&before);
+            log::write(&format!("Looked for updates: {found:?}"));
             let now = tools.lock().unwrap().clone();
             let mut updates = updates.lock().unwrap();
             updates.checking = false;
@@ -684,6 +750,7 @@ impl App {
                 } else {
                     tools::update_users_ytdlp(&tools::folder(), on_progress).map(|text| said = text)
                 };
+                log::write(&format!("Updated {program}: {result:?}"));
                 let mut updates = updates.lock().unwrap();
                 match result {
                     Ok(()) => {
@@ -973,6 +1040,8 @@ impl App {
 
         if let Some(question) = self.question {
             self.ask(ui, question);
+        } else if let Some(before) = self.news_since.clone() {
+            self.show_news(ui, &before);
         }
     }
 
@@ -1143,7 +1212,13 @@ impl App {
             if wants_attention || updates.progress.is_some() || !self.to_update.is_empty() {
                 ui.label(strong(title));
             } else {
-                hint(ui, title);
+                ui.horizontal_wrapped(|ui| {
+                    hint(ui, title);
+                    if !busy && ui.link(RichText::new(t("What's new")).small()).clicked() {
+                        // Those of this version, which someone may have closed too fast.
+                        self.news_since = Some(news::before_this());
+                    }
+                });
             }
             // In a very low window, the tabs need the room.
             let room = ui.ctx().content_rect().height() > 480.0;
@@ -1771,17 +1846,8 @@ impl App {
 
     /// Opens a page on GitHub with the details filled in. Nothing is sent from here.
     fn report_problem(&self, ui: &Ui, errors: &[String]) {
-        let tools = self.tools.lock().unwrap();
-        let names = [
-            ("yt-dlp", &tools.ytdlp),
-            ("FFmpeg", &tools.ffmpeg),
-            ("Deno", &tools.deno),
-        ];
-        let names = names.map(|(name, tool)| match tool {
-            Tool::Found(version) => format!("{name} {version}"),
-            _ => format!("{name}: not found"),
-        });
-        let address = github::report(&names.join("\n"), errors);
+        let tools = self.tools.lock().unwrap().versions();
+        let address = github::report(&tools, errors);
         ui.ctx().open_url(OpenUrl::new_tab(address));
     }
 
@@ -2151,6 +2217,20 @@ impl App {
             ui.separator();
             if button_setting(
                 ui,
+                t("Log"),
+                t(
+                    "Notes what the app does and what goes wrong. It stays on this PC unless you share it. It doesn't contain full links, but an error can show which video it was about.",
+                ),
+                t("Show the log"),
+            ) {
+                match log::path() {
+                    Some(file) => show_in_folder(&file),
+                    None => open(&log::folder()),
+                }
+            }
+            ui.separator();
+            if button_setting(
+                ui,
                 t("Start over"),
                 t("Puts every setting back to how it was when you first opened the app."),
                 t("Reset settings"),
@@ -2243,6 +2323,59 @@ impl App {
                     "https://github.com/yt-dlp/yt-dlp/wiki/Installation",
                 ));
             }
+        }
+    }
+
+    /// What's new, once after an update and whenever someone asks for it.
+    fn show_news(&mut self, ui: &mut Ui, before: &str) {
+        let window = ui.ctx().content_rect().size();
+        let roomy = window.y > 560.0;
+        let mut done = false;
+        let modal = Modal::new(Id::unique("news"))
+            .frame(Frame::popup(ui.style()).inner_margin(24).corner_radius(14))
+            .show(ui.ctx(), |ui| {
+                ui.set_width((window.x - 90.0).min(480.0));
+                ui.vertical_centered(|ui| {
+                    // In a small window, the list needs the room.
+                    if roomy {
+                        ui.add(
+                            Image::new(&look::app_icon(ui.ctx()))
+                                .fit_to_exact_size(vec2(64.0, 64.0)),
+                        );
+                    }
+                    ui.heading(t("What's new in VidHoard"));
+                    ui.weak(
+                        t("You now have version {version}.").replace("{version}", github::VERSION),
+                    );
+                });
+                ui.add_space(10.0);
+                ScrollArea::vertical()
+                    .max_height((window.y - if roomy { 330.0 } else { 250.0 }).max(80.0))
+                    .show(ui, |ui| {
+                        ui.spacing_mut().item_spacing.y = 2.0;
+                        for (version, changes) in news::since(before) {
+                            if *version != github::VERSION {
+                                section(ui, &t("Version {version}.").replace("{version}", version));
+                            }
+                            for (title, text) in *changes {
+                                ui.label(strong(t(title)));
+                                hint(ui, t(text));
+                                ui.add_space(10.0);
+                            }
+                        }
+                    });
+                ui.add_space(8.0);
+                ui.vertical_centered_justified(|ui| {
+                    done = primary_button(ui, t("Got it")).clicked();
+                });
+                ui.vertical_centered(|ui| {
+                    if ui.link(t("All changes")).clicked() {
+                        open_releases(ui);
+                    }
+                });
+            });
+        if done || modal.should_close() {
+            self.news_since = None;
         }
     }
 
@@ -3025,6 +3158,51 @@ mod tests {
         app.to_update = vec!["yt-dlp", APP_NAME];
         assert!(!app.can_update(), "yt-dlp is still being looked for");
         app.to_update.clear();
+    }
+
+    #[test]
+    fn news_is_shown_once_after_an_update() {
+        let title = "What's new in VidHoard";
+        let from = |version: &str| Memory {
+            version: version.into(),
+            ..Memory::default()
+        };
+        // Someone new has nothing to catch up on.
+        let ui = harness(Settings::default(), Memory::default());
+        assert!(ui.query_by_label(title).is_none());
+
+        // Version 1.2.0 saved no version.
+        let mut storage = Saved::default();
+        eframe::set_value(&mut storage, MEMORY_KEY, &from(""));
+        let saved = eframe::Storage::get_string(&storage, MEMORY_KEY).unwrap();
+        let older = saved.replace("version:\"\",", "");
+        assert_ne!(saved, older);
+        eframe::Storage::set_string(&mut storage, MEMORY_KEY, older);
+        let memory: Memory = eframe::get_value(&storage, MEMORY_KEY).unwrap();
+        let mut ui = harness(Settings::default(), memory);
+        for size in [MIN_SIZE, [980.0, 760.0]] {
+            ui.set_size(size.into());
+            ui.run();
+            let window = Rect::from_min_size(egui::pos2(0.0, 0.0), size.into());
+            for label in [title, "Got it", "All changes"] {
+                let place = ui.get_by_label(label).rect();
+                assert!(
+                    window.contains_rect(place),
+                    "{label} at {place} in {size:?}"
+                );
+            }
+        }
+        click(&mut ui, "Got it");
+        assert!(ui.query_by_label(title).is_none());
+
+        // It doesn't come back, but can be opened again.
+        eframe::App::save(ui.state_mut(), &mut storage);
+        let memory: Memory = eframe::get_value(&storage, MEMORY_KEY).unwrap();
+        assert_eq!(memory.version, github::VERSION);
+        let mut ui = harness(Settings::default(), memory);
+        assert!(ui.query_by_label(title).is_none());
+        click(&mut ui, "What's new");
+        ui.get_by_label(title);
     }
 
     #[test]

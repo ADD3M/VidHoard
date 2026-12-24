@@ -16,7 +16,7 @@ use std::{
 use eframe::egui;
 use serde::{Deserialize, Serialize};
 
-use crate::{APP_NAME, languages::t};
+use crate::{APP_NAME, languages::t, log};
 
 /// Picker choices are stored as the exact text yt-dlp expects, so no translation step is needed.
 #[derive(Clone, Serialize, Deserialize)]
@@ -1286,9 +1286,24 @@ impl Job {
                 state.status = Status::Failed;
                 state.activity = t("Couldn't start yt-dlp. See Settings for how to get it.").into();
                 state.errors.push(error.to_string());
+                log::write(&format!("yt-dlp didn't start: {error}"));
                 return;
             }
         };
+        let (number, request) = (self.number, &self.request);
+        log::write(&format!(
+            "Download {number} started: {} from {}{}",
+            match (request.audio, &request.settings) {
+                (true, s) => format!("audio ({}, {})", s.audio_format, s.audio_quality),
+                (false, s) => format!("video ({}, {})", s.resolution, s.container),
+            },
+            log::site(&request.url),
+            if request.part.is_some() {
+                ", only a part"
+            } else {
+                ""
+            },
+        ));
         state.status = Status::Running;
         state.activity = t("Looking up the link…").into();
         state.pid = child.id();
@@ -1322,7 +1337,13 @@ impl Job {
             });
             let last_message = error_reader.join().unwrap_or_default();
             let success = child.wait().is_ok_and(|status| status.success());
-            shared.lock().unwrap().finish(success, last_message);
+            let mut state = shared.lock().unwrap();
+            state.finish(success, last_message);
+            // What went wrong, but not the titles of what was saved.
+            let errors = state.errors.iter().map(|error| format!("\n{error}"));
+            let errors: String = errors.collect();
+            log::write(&format!("Download {number}: {:?}{errors}", state.status));
+            drop(state);
             ctx.request_repaint();
         });
     }

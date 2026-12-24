@@ -34,9 +34,11 @@ If a site stops working, open **Settings → Advanced** and press **Update** nex
 
 If that doesn't help, tell me about it:
 
-[![Report a problem](assets/report-button.svg)](../../issues/new?body=%2A%2AWhat%20happened%3F%2A%2A%0A%0A%28Please%20describe%20it%20here.%20Any%20language%20is%20fine.%29%0A%0A%2A%2AWhat%20did%20you%20expect%20to%20happen%3F%2A%2A%0A%0A%0A%0A%2A%2ALink%2C%20if%20you%20don%27t%20mind%20sharing%20it%3A%2A%2A%0A%0A%0A%0A%2A%2AVidHoard%20version%2A%2A%20%28shown%20in%20Settings%29%3A%0A%0A%2A%2AWindows%20version%2A%2A%20%2810%20or%2011%29%3A%0A)
+[![Report a problem](assets/report-button.svg)](../../issues/new?body=%2A%2AWhat%20happened%3F%2A%2A%0A%0A%28Please%20describe%20it%20here.%20Any%20language%20is%20fine.%29%0A%0A%2A%2AWhat%20did%20you%20expect%20to%20happen%3F%2A%2A%0A%0A%0A%0A%2A%2ALink%2C%20if%20you%20don%27t%20mind%20sharing%20it%3A%2A%2A%0A%0A%0A%0A%2A%2ALog%2C%20if%20you%20can%2A%2A%20%28in%20VidHoard%2C%20Settings%20%E2%86%92%20Advanced%20%E2%86%92%20Show%20the%20log.%20Drag%20VidHoard.log%20here%29%3A%0A%0A%0A%0A%2A%2AVidHoard%20version%2A%2A%20%28shown%20in%20Settings%29%3A%0A%0A%2A%2AWindows%20version%2A%2A%20%2810%20or%2011%29%3A%0A)
 
 The button opens a page with a few short questions. You need a free GitHub account, and anyone can read what you send.
+
+VidHoard also keeps a log of what it did and what went wrong, which helps a lot. Open **Settings → Advanced**, press **Show the log** and drag `VidHoard.log` onto that page. It leaves out full links and your Windows user folder, but an error can show which video it was about, so have a look before you send it. The log never leaves your PC by itself.
 
 You can also press **Report a problem** in the app, under **Settings → Advanced** or below a download that failed. That one fills in the versions for you, and nothing is sent until you press the button on the page.
 

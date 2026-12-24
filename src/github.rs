@@ -9,7 +9,7 @@ use std::{
     thread,
 };
 
-use crate::{download::hidden_command, tools};
+use crate::{download::hidden_command, log, tools};
 
 pub const PAGE: &str = env!("CARGO_PKG_REPOSITORY");
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -74,28 +74,29 @@ fn with_ending(file: &Path, ending: &str) -> PathBuf {
     name.into()
 }
 
+/// Such as "Microsoft Windows [Version 10.0.26100.1]".
+pub fn windows_version() -> String {
+    let output = hidden_command("cmd").args(["/c", "ver"]).output();
+    output.map_or(String::new(), |output| {
+        String::from_utf8_lossy(&output.stdout).trim().to_owned()
+    })
+}
+
 /// The address of a new problem report with the details filled in. It's in English, for whoever
 /// reads the reports. Nothing is sent until the user presses the button on that page.
 pub fn report(tools: &str, errors: &[String]) -> String {
-    let windows = hidden_command("cmd").args(["/c", "ver"]).output();
-    let windows = windows.map_or(String::new(), |output| {
-        String::from_utf8_lossy(&output.stdout).trim().to_owned()
-    });
+    let windows = windows_version();
     let home = std::env::home_dir().unwrap_or_default();
     report_address(&windows, tools, &errors.join("\n"), &home.to_string_lossy())
 }
 
 fn report_address(windows: &str, tools: &str, errors: &str, home: &str) -> String {
-    // Folders often contain the user's real name.
-    let errors = match home {
-        "" => errors.to_owned(),
-        home => errors
-            .replace(home, "%USERPROFILE%")
-            .replace(&home.replace('\\', "\\\\"), "%USERPROFILE%"),
-    };
+    let errors = log::private(errors, home);
     let mut body = format!(
         "**What happened?**\n\n(Please describe it here. Any language is fine.)\n\n\
          **Link, if you don't mind sharing it:**\n\n\n\
+         **Log, if you can:**\n\n(In VidHoard, open Settings → Advanced and press “Show the log”. \
+         Then drag VidHoard.log here.)\n\n\
          **Details**\n\nVidHoard {VERSION}\n{windows}\n{tools}\n"
     );
     if !errors.is_empty() {

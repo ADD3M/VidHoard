@@ -3071,3 +3071,173 @@ pt: Contém as ferramentas que o aplicativo baixou. Ocupa {size}.
 ru: Здесь инструменты, которые скачало приложение. Занимает {size}.
 ja: アプリがダウンロードしたツールが入っています。使用容量は{size}です。
 zh: 存放本应用下载的工具，占用 {size}。
+
+What's new in VidHoard
+de: Neu in VidHoard
+es: Novedades de VidHoard
+fr: Les nouveautés de VidHoard
+it: Le novità di VidHoard
+pt: Novidades do VidHoard
+ru: Что нового в VidHoard
+ja: VidHoardの新機能
+zh: VidHoard 的新变化
+
+You now have version {version}.
+de: Du hast jetzt Version {version}.
+es: Ahora tienes la versión {version}.
+fr: Vous avez maintenant la version {version}.
+it: Ora hai la versione {version}.
+pt: Agora você tem a versão {version}.
+ru: Теперь у вас версия {version}.
+ja: 現在のバージョンは{version}です。
+zh: 您现在使用的是版本 {version}。
+
+Got it
+de: Alles klar
+es: Entendido
+fr: Compris
+it: Ho capito
+pt: Entendi
+ru: Понятно
+ja: OK
+zh: 知道了
+
+All changes
+de: Alle Änderungen
+es: Todos los cambios
+fr: Tous les changements
+it: Tutte le modifiche
+pt: Todas as mudanças
+ru: Все изменения
+ja: すべての変更点
+zh: 所有更改
+
+Log
+de: Protokoll
+es: Registro
+fr: Journal
+it: Registro
+pt: Registro
+ru: Журнал
+ja: ログ
+zh: 日志
+
+Show the log
+de: Protokoll anzeigen
+es: Mostrar el registro
+fr: Afficher le journal
+it: Mostra il registro
+pt: Mostrar o registro
+ru: Показать журнал
+ja: ログを表示
+zh: 显示日志
+
+Notes what the app does and what goes wrong. It stays on this PC unless you share it. It doesn't contain full links, but an error can show which video it was about.
+de: Hält fest, was die App macht und was schiefgeht. Es bleibt auf diesem PC, solange du es nicht teilst. Vollständige Links stehen nicht darin, aber ein Fehler kann verraten, um welches Video es ging.
+es: Anota lo que hace la aplicación y lo que falla. Se queda en este PC a menos que lo compartas. No contiene enlaces completos, pero un error puede mostrar de qué vídeo se trataba.
+fr: Note ce que fait l'application et ce qui échoue. Il reste sur ce PC tant que vous ne le partagez pas. Il ne contient pas de liens complets, mais une erreur peut révéler de quelle vidéo il s'agissait.
+it: Annota cosa fa l'app e cosa va storto. Resta su questo PC finché non lo condividi. Non contiene link completi, ma un errore può mostrare di quale video si trattava.
+pt: Anota o que o aplicativo faz e o que dá errado. Fica neste PC, a menos que você o compartilhe. Não contém links completos, mas um erro pode mostrar de qual vídeo se tratava.
+ru: Записывает, что делает приложение и что идёт не так. Остаётся на этом ПК, пока вы им не поделитесь. Полных ссылок в нём нет, но по ошибке можно понять, о каком видео речь.
+ja: アプリの動作と問題を記録します。共有しない限り、このPCの外には出ません。リンク全体は記録されませんが、エラーからどの動画かわかることがあります。
+zh: 记录应用的操作和出现的问题。除非您分享，否则它只保留在此电脑上。其中不包含完整链接，但错误信息可能会显示是哪个视频。
+
+Fits every window
+de: Passt in jedes Fenster
+es: Se adapta a cualquier ventana
+fr: S'adapte à toutes les fenêtres
+it: Si adatta a ogni finestra
+pt: Cabe em qualquer janela
+ru: Подходит для любого окна
+ja: どんなウィンドウサイズにも対応
+zh: 适应各种窗口大小
+
+Two or more columns on a big screen, and a window that can be much smaller than before.
+de: Zwei oder mehr Spalten auf großen Bildschirmen, und das Fenster kann viel kleiner sein als bisher.
+es: Dos o más columnas en pantallas grandes, y una ventana que puede ser mucho más pequeña que antes.
+fr: Deux colonnes ou plus sur un grand écran, et une fenêtre qui peut être bien plus petite qu'avant.
+it: Due o più colonne su uno schermo grande, e una finestra che può essere molto più piccola di prima.
+pt: Duas ou mais colunas em telas grandes, e uma janela que pode ser bem menor do que antes.
+ru: Две и более колонки на большом экране, а окно можно сделать гораздо меньше, чем раньше.
+ja: 大きな画面では2列以上で表示され、ウィンドウは以前よりずっと小さくできます。
+zh: 大屏幕上显示两列或更多列，窗口也可以比以前小得多。
+
+Updates have their own place
+de: Updates haben einen festen Platz
+es: Las actualizaciones tienen su propio lugar
+fr: Les mises à jour ont leur propre place
+it: Gli aggiornamenti hanno un posto tutto loro
+pt: As atualizações têm um lugar próprio
+ru: У обновлений есть своё место
+ja: アップデート専用の場所
+zh: 更新有了固定位置
+
+They're at the bottom left on every tab, and show up as soon as the app opens.
+de: Sie stehen in jedem Bereich unten links und erscheinen gleich nach dem Öffnen der App.
+es: Están abajo a la izquierda en todas las pestañas y aparecen en cuanto se abre la aplicación.
+fr: Elles sont en bas à gauche dans tous les onglets et apparaissent dès l'ouverture de l'application.
+it: Sono in basso a sinistra in ogni scheda e compaiono appena si apre l'app.
+pt: Ficam no canto inferior esquerdo em todas as abas e aparecem assim que o aplicativo abre.
+ru: Они внизу слева на каждой вкладке и появляются сразу после запуска приложения.
+ja: どのタブでも左下にあり、アプリを開くとすぐに表示されます。
+zh: 它们位于每个标签页的左下角，打开应用后立即显示。
+
+yt-dlp can always be updated
+de: yt-dlp lässt sich immer aktualisieren
+es: yt-dlp siempre se puede actualizar
+fr: yt-dlp peut toujours être mis à jour
+it: yt-dlp si può sempre aggiornare
+pt: O yt-dlp sempre pode ser atualizado
+ru: yt-dlp всегда можно обновить
+ja: yt-dlpをいつでも更新可能
+zh: yt-dlp 始终可以更新
+
+If your copy can't update itself, the app gets its own.
+de: Wenn deine Version sich nicht selbst aktualisieren kann, lädt die App ihre eigene.
+es: Si tu copia no puede actualizarse, la aplicación descarga la suya.
+fr: Si votre copie ne peut pas se mettre à jour, l'application télécharge la sienne.
+it: Se la tua copia non riesce ad aggiornarsi, l'app scarica la propria.
+pt: Se a sua cópia não conseguir se atualizar, o aplicativo baixa a dele.
+ru: Если ваша копия не может обновиться, приложение скачает свою.
+ja: お使いのものが自動で更新できない場合は、アプリが専用のものを用意します。
+zh: 如果您的版本无法自行更新，应用会下载自己的版本。
+
+Calmer loading
+de: Ruhigeres Laden
+es: Una carga más tranquila
+fr: Un chargement plus calme
+it: Caricamento più tranquillo
+pt: Carregamento mais tranquilo
+ru: Спокойная загрузка
+ja: 落ち着いた読み込み表示
+zh: 加载更平稳
+
+Pictures and details keep their place while they load, so pages don't jump.
+de: Bilder und Angaben behalten beim Laden ihren Platz, damit die Seiten nicht springen.
+es: Las imágenes y los detalles conservan su sitio mientras se cargan, así las páginas no saltan.
+fr: Les images et les détails gardent leur place pendant le chargement, donc les pages ne sautent plus.
+it: Immagini e dettagli mantengono il loro posto durante il caricamento, così le pagine non saltano.
+pt: Imagens e detalhes mantêm o lugar enquanto carregam, e as páginas não pulam.
+ru: Картинки и сведения сохраняют своё место во время загрузки, поэтому страницы не прыгают.
+ja: 画像や詳細の場所が読み込み中も確保されるので、ページがずれません。
+zh: 图片和详细信息在加载时会保留位置，页面不会跳动。
+
+A log for problems
+de: Ein Protokoll für Probleme
+es: Un registro para los problemas
+fr: Un journal pour les problèmes
+it: Un registro per i problemi
+pt: Um registro para problemas
+ru: Журнал на случай проблем
+ja: 問題を調べるためのログ
+zh: 用于排查问题的日志
+
+It helps to find out what went wrong. You can add it when you report a problem.
+de: Es hilft herauszufinden, was schiefgelaufen ist. Du kannst es anhängen, wenn du ein Problem meldest.
+es: Ayuda a averiguar qué ha fallado. Puedes añadirlo cuando informes de un problema.
+fr: Il aide à comprendre ce qui n'a pas marché. Vous pouvez le joindre quand vous signalez un problème.
+it: Aiuta a capire cosa è andato storto. Puoi aggiungerlo quando segnali un problema.
+pt: Ajuda a descobrir o que deu errado. Você pode anexá-lo ao relatar um problema.
+ru: Он помогает понять, что пошло не так. Его можно приложить к сообщению о проблеме.
+ja: 何が起きたのかを調べるのに役立ちます。問題を報告するときに添付できます。
+zh: 它有助于找出问题所在。报告问题时可以附上它。

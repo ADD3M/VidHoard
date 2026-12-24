@@ -21,6 +21,7 @@ use serde::Deserialize;
 use crate::{
     download::{Settings, explain, extra_options, hidden_command, parse_time},
     languages::t,
+    log,
 };
 
 /// Every picture is made this size, with black edges if the video has another shape.
@@ -118,7 +119,10 @@ impl Clip {
         thread::spawn(move || {
             let lookup = match look_up(&link, &settings) {
                 Ok(video) => Lookup::Found(video),
-                Err(problem) => Lookup::Failed(problem),
+                Err(problem) => {
+                    log::write(&format!("No preview from {}: {problem}", log::site(&link)));
+                    Lookup::Failed(problem)
+                }
             };
             lock(&shared).lookup = lookup.clone();
             ctx.request_repaint();

@@ -313,6 +313,21 @@ pub fn grid(ui: &mut Ui, keys: &[usize], narrowest: f32, mut contents: impl FnMu
     }
 }
 
+/// The app's icon, to draw in the app.
+pub fn app_icon(ctx: &egui::Context) -> TextureHandle {
+    let id = egui::Id::unique("app icon");
+    if let Some(icon) = ctx.data(|data| data.get_temp(id)) {
+        return icon;
+    }
+    let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
+        .expect("the icon is a valid PNG");
+    let size = [icon.width as usize, icon.height as usize];
+    let image = egui::ColorImage::from_rgba_unmultiplied(size, &icon.rgba);
+    let icon = ctx.load_texture("icon", image, egui::TextureOptions::LINEAR);
+    ctx.data_mut(|data| data.insert_temp(id, icon.clone()));
+    icon
+}
+
 /// A small number in a circle, on the corner of something.
 pub fn badge(ui: &Ui, middle: Pos2, number: usize) {
     let p = palette(ui);
