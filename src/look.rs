@@ -354,6 +354,12 @@ pub fn paint_skeleton(ui: &Ui, place: Rect, corner: u8) {
         .control
         .lerp_to_gamma(p.control_hover, wave.sin() as f32 * 0.5 + 0.5);
     ui.painter().rect_filled(place, corner, shade);
+    keep_moving(ui);
+}
+
+/// Draws the next step of an animation soon. Drawing it as fast as possible would keep the graphics
+/// card and the processor busy.
+fn keep_moving(ui: &Ui) {
     ui.ctx()
         .request_repaint_after(std::time::Duration::from_millis(33));
 }
@@ -700,7 +706,7 @@ pub fn progress(ui: &mut Ui, fraction: Option<f32>) {
     let (from, to) = match fraction {
         Some(f) => (0.0, f),
         None => {
-            ui.ctx().request_repaint();
+            keep_moving(ui);
             let t = (ui.input(|i| i.time) * 0.7).fract() as f32 * 1.3;
             ((t - 0.3).max(0.0), t.min(1.0))
         }
@@ -724,6 +730,12 @@ mod tests {
         };
         let (a, b) = (luminance(a), luminance(b));
         a.max(b) / a.min(b)
+    }
+
+    /// `run` gives up on anything that wants to be drawn again at once, all the time.
+    #[test]
+    fn a_sliding_bar_does_not_redraw_nonstop() {
+        egui_kittest::Harness::new_ui(|ui| progress(ui, None)).run();
     }
 
     #[test]
