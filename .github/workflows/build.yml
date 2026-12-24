@@ -81,7 +81,10 @@ jobs:
       # It doesn't stop a release, because a site being down for a moment says nothing about the app.
       - name: Test with the internet
         continue-on-error: ${{ github.ref_type == 'tag' }}
-        run: cargo test --locked -- --ignored --nocapture programs_are_fetched_and_run a_running_program_is_replaced files_go_to_the_recycle_bin
+        run: |
+          # An old one from pip, which can't update itself.
+          pip install --quiet --disable-pip-version-check yt-dlp==2026.11.23
+          cargo test --locked -- --ignored --nocapture programs_are_fetched_and_run a_running_program_is_replaced a_ytdlp_that_cannot_update_itself_is_replaced files_go_to_the_recycle_bin
 
       - name: Publish the release
         if: startsWith(github.ref, 'refs/tags/v')

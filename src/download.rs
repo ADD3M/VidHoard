@@ -1014,21 +1014,6 @@ pub fn hidden_command(program: &str) -> Command {
     command
 }
 
-/// Asks yt-dlp to update itself, and returns what it said.
-pub fn update_ytdlp() -> String {
-    match hidden_command("yt-dlp").arg("-U").output() {
-        Ok(output) => {
-            let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
-            text += &String::from_utf8_lossy(&output.stderr);
-            text.trim().to_owned()
-        }
-        Err(error) => format!(
-            "{} {error}",
-            t("Couldn't start yt-dlp. See Settings for how to get it.")
-        ),
-    }
-}
-
 /// Whether yt-dlp lists mutagen among the add-ons it found.
 pub fn has_mutagen() -> bool {
     hidden_command("yt-dlp")

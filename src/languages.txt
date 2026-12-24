@@ -3062,6 +3062,16 @@ ru: Папка инструментов
 ja: ツールのフォルダー
 zh: 工具文件夹
 
+Your copy of yt-dlp couldn't update itself, so the app now uses its own. Yours is still on this PC.
+de: Deine Version von yt-dlp konnte sich nicht selbst aktualisieren, deshalb nutzt die App jetzt ihre eigene. Deine ist noch auf diesem PC.
+es: Tu copia de yt-dlp no pudo actualizarse, así que la aplicación ahora usa la suya. La tuya sigue en este PC.
+fr: Votre copie de yt-dlp n'a pas pu se mettre à jour, l'application utilise donc maintenant la sienne. La vôtre est toujours sur ce PC.
+it: La tua copia di yt-dlp non è riuscita ad aggiornarsi, quindi ora l'app usa la propria. La tua è ancora su questo PC.
+pt: A sua cópia do yt-dlp não conseguiu se atualizar, então o aplicativo agora usa a dele. A sua continua neste PC.
+ru: Ваша копия yt-dlp не смогла обновиться, поэтому приложение теперь использует свою. Ваша осталась на этом ПК.
+ja: お使いの yt-dlp は自動で更新できなかったため、アプリ専用のものを使うようになりました。元の yt-dlp はこの PC に残っています。
+zh: 您的 yt-dlp 无法自行更新，因此应用现在使用自己的版本。您原来的版本仍保留在此电脑上。
+
 Holds the tools the app fetched for itself. It takes up {size}.
 de: Enthält die Programme, die die App selbst geladen hat. Er belegt {size}.
 es: Contiene las herramientas que la aplicación ha descargado. Ocupa {size}.

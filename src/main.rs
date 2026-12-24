@@ -691,8 +691,7 @@ impl App {
                 } else if ours.contains(program) {
                     tools::fetch(&tools::folder(), program, on_progress)
                 } else {
-                    said = download::update_ytdlp();
-                    Ok(())
+                    tools::update_users_ytdlp(&tools::folder(), on_progress).map(|text| said = text)
                 };
                 let mut updates = updates.lock().unwrap();
                 match result {

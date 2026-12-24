@@ -122,6 +122,23 @@ pub fn fetch(folder: &Path, program: &str, on_progress: impl Fn(f32)) -> Result<
     Ok(())
 }
 
+/// Updates a yt-dlp that the app didn't fetch, and returns what to tell the user.
+///
+/// It's asked to update itself first. Copies from pip and some other installers refuse to, and then
+/// the app fetches its own, which `add_to_path` puts before theirs.
+pub fn update_users_ytdlp(folder: &Path, on_progress: impl Fn(f32)) -> Result<String, String> {
+    if let Ok(output) = hidden_command("yt-dlp").arg("-U").output()
+        && output.status.success()
+    {
+        return Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned());
+    }
+    fetch(folder, "yt-dlp", on_progress)?;
+    Ok(t(
+        "Your copy of yt-dlp couldn't update itself, so the app now uses its own. Yours is still on this PC.",
+    )
+    .into())
+}
+
 /// Downloads a file into the new folder `part`, where it's called "download", and checks that
 /// it's the one that was published.
 pub fn download(
@@ -316,6 +333,25 @@ mod tests {
         for bad in ["", "https://github.com/a/b/releases", "x/releases/tag/new"] {
             assert_eq!(version_in(bad), None);
         }
+    }
+
+    /// GitHub installs an old yt-dlp with pip before this.
+    #[test]
+    #[ignore = "needs the internet and yt-dlp from pip"]
+    fn a_ytdlp_that_cannot_update_itself_is_replaced() {
+        let version = |program: &str| {
+            let output = hidden_command(program).arg("--version").output().unwrap();
+            String::from_utf8_lossy(&output.stdout).trim().to_owned()
+        };
+        let folder = env::temp_dir().join(format!("vidhoard-pip-{}", std::process::id()));
+        let before = version("yt-dlp");
+        let said = update_users_ytdlp(&folder, |_| ()).unwrap();
+        assert!(said.contains("the app now uses its own"), "{said}");
+        let ours = version(folder.join("yt-dlp").join("yt-dlp").to_str().unwrap());
+        println!("{before} became {ours}");
+        assert!(is_newer(&ours, &before));
+        assert_eq!(version("yt-dlp"), before, "theirs is left alone");
+        fs::remove_dir_all(folder).unwrap();
     }
 
     /// Downloads about 150 MB. The folder's name has letters from several alphabets on purpose.
