@@ -26,7 +26,7 @@ use std::{
 use clip::{Clip, Lookup};
 use download::{
     Delete, Job, Part, Request, SavedJob, Settings, State, Status, hidden_command, is_lossless,
-    parse_links, write_time,
+    parse_links, video_of, write_time,
 };
 use eframe::egui::{
     self, Align, Button, CentralPanel, Event, Frame, Id, Image, Label, Layout, Margin, Modal,
@@ -246,10 +246,7 @@ fn main() -> eframe::Result {
                 .storage
                 .and_then(|storage| eframe::get_value(storage, eframe::APP_KEY));
             let is_new = saved.is_none();
-            let mut settings = saved.unwrap_or_else(|| Settings {
-                subtitle_languages: vec![languages::of_windows().into()],
-                ..Settings::default()
-            });
+            let mut settings: Settings = saved.unwrap_or_default();
             settings.find_moved_folders();
             let memory = cc
                 .storage
@@ -850,16 +847,17 @@ impl App {
         };
         let with_status = |status| self.jobs.iter().filter(move |j| j.state().status == status);
         let mut running: Vec<&str> = with_status(Status::Running)
-            .map(|j| j.request.url.as_str())
+            .map(|j| video_of(&j.request.url))
             .collect();
         for job in with_status(Status::Waiting) {
             if running.len() >= self.settings.at_once {
                 break;
             }
-            // Two downloads of one link would fight over the same temporary files.
-            if !running.contains(&job.request.url.as_str()) {
+            // Two downloads of one video would fight over the same temporary files.
+            let video = video_of(&job.request.url);
+            if !running.contains(&video) {
                 job.start(ctx, mutagen, self.records.as_deref());
-                running.push(&job.request.url);
+                running.push(video);
             }
         }
     }
@@ -870,6 +868,9 @@ impl App {
         let Some(length) = self.clip.as_ref().and_then(Clip::duration) else {
             return Ok(Some(part));
         };
+        if download::parse_time(self.part_from.trim()).is_some_and(|from| from >= length) {
+            return Err(t("The video is shorter than the start time you chose."));
+        }
         let (from, to) = self.times(length);
         // Sites round the length, so the end of the bar means the very end of the video.
         match (from <= 0.05, to >= length - 0.05) {
@@ -2827,6 +2828,22 @@ mod tests {
     }
 
     #[test]
+    fn one_video_is_not_downloaded_twice_at_once() {
+        let mut ui = harness(Settings::default(), Memory::default());
+        // There's no such video, in case this ever starts it.
+        let links = [
+            "https://youtu.be/aaaaaaaaaaa?si=x",
+            "https://www.youtube.com/watch?v=aaaaaaaaaaa",
+        ];
+        add_job(&mut ui, links[0], Status::Running);
+        add_job(&mut ui, links[1], Status::Waiting);
+        ui.state().tools.lock().unwrap().ytdlp = Tool::Missing;
+        ui.state_mut().settings.at_once = 5;
+        ui.run();
+        assert_eq!(statuses(&ui), [Status::Running, Status::Waiting]);
+    }
+
+    #[test]
     fn a_part_can_be_chosen() {
         let mut ui = harness(Settings::default(), Memory::default());
         ui.state_mut().links = "https://example.com/a".into();
@@ -2884,6 +2901,14 @@ mod tests {
         };
         assert_eq!(times(&ui), ("0:00".into(), "3:20".into()));
         assert_eq!(ui.state().chosen_part(), Ok(None), "all of it is no part");
+        ui.state_mut().part_from = "5:00".into();
+        ui.state_mut().part_to = "6:00".into();
+        assert_eq!(
+            ui.state().chosen_part(),
+            Err("The video is shorter than the start time you chose.")
+        );
+        ui.state_mut().part_from = "0:00".into();
+        ui.state_mut().part_to = "3:20".into();
 
         let drag = |ui: &mut Harness<'_, App>, from: egui::Pos2, to: egui::Pos2| {
             ui.event(Event::PointerMoved(from));
@@ -3589,6 +3614,8 @@ mod tests {
             .unwrap()
             .click();
         ui.run();
-        assert_eq!(ui.state().settings.audio_format, "mp3");
+        let settings = &ui.state().settings;
+        assert_eq!(settings.audio_format, "mp3");
+        assert_eq!(settings.subtitle_languages, [languages::of_windows()]);
     }
 }

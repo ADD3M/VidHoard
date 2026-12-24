@@ -1,6 +1,7 @@
 //! Everything that talks to yt-dlp: building its arguments, running it and reading its output.
 
 use std::{
+    hash::{BuildHasher, RandomState},
     io::{BufReader, Read},
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
@@ -16,7 +17,11 @@ use std::{
 use eframe::egui;
 use serde::{Deserialize, Serialize};
 
-use crate::{APP_NAME, languages::t, log};
+use crate::{
+    APP_NAME,
+    languages::{self, t},
+    log,
+};
 
 /// Picker choices are stored as the exact text yt-dlp expects, so no translation step is needed.
 #[derive(Clone, Serialize, Deserialize)]
@@ -96,7 +101,7 @@ impl Default for Settings {
             check_updates: true,
             language: String::new(),
             sound_language: String::new(),
-            subtitle_languages: vec!["en".into()],
+            subtitle_languages: vec![languages::of_windows().into()],
             theme: egui::ThemePreference::System,
             accent: "mint".into(),
             text_size: 1.0,
@@ -332,8 +337,14 @@ pub fn record(folder: &Path, audio: bool) -> PathBuf {
     })
 }
 
-/// `records` is the folder with the lists made by `record`.
-fn arguments(request: &Request, has_mutagen: bool, records: Option<&Path>) -> Vec<String> {
+/// `records` is the folder with the lists made by `record`. `mark` is the start of every line that
+/// `State::read_line` should believe.
+fn arguments(
+    request: &Request,
+    has_mutagen: bool,
+    records: Option<&Path>,
+    mark: &str,
+) -> Vec<String> {
     let Request {
         url,
         audio,
@@ -353,17 +364,17 @@ fn arguments(request: &Request, has_mutagen: bool, records: Option<&Path>) -> Ve
         // `--print` would hide the lines about videos that were downloaded before.
         "--no-quiet",
         "--print",
-        "before_dl:@item|%(playlist_index|)s|%(n_entries|)s|%(title)s",
+        "before_dl:<mark>@item|%(playlist_index|)s|%(n_entries|)s|%(title)s",
         "--print",
-        "after_move:@file|%(filepath)s",
+        "after_move:<mark>@file|%(filepath)s",
         "--print",
-        "before_dl:@about|%(.{uploader,channel,creator,webpage_url,thumbnails})j",
+        "before_dl:<mark>@about|%(.{uploader,channel,creator,webpage_url,thumbnails})j",
         "--progress-template",
-        "download:@down|%(progress.downloaded_bytes|)s|%(progress.total_bytes,progress.total_bytes_estimate|)s|%(progress.speed|)s|%(progress.eta|)s|%(info.vcodec|)s",
+        "download:<mark>@down|%(progress.downloaded_bytes|)s|%(progress.total_bytes,progress.total_bytes_estimate|)s|%(progress.speed|)s|%(progress.eta|)s|%(info.vcodec|)s",
         "--progress-template",
-        "postprocess:@step|%(progress.postprocessor)s",
+        "postprocess:<mark>@step|%(progress.postprocessor)s",
     ]
-    .map(String::from)
+    .map(|argument| argument.replace("<mark>", mark))
     .to_vec();
     let mut add = |new: &[&str]| args.extend(new.iter().map(|a| a.to_string()));
 
@@ -549,6 +560,29 @@ pub fn parse_links(text: &str) -> Result<Vec<String>, String> {
     Ok(links)
 }
 
+/// What tells one video from another: the ID in a YouTube link, or else the whole link.
+pub fn video_of(link: &str) -> &str {
+    let id = || {
+        let (_, address) = link.split_once("://")?;
+        let (site, rest) = address.split_once('/')?;
+        let site = site.to_ascii_lowercase();
+        let start = if site == "youtu.be" {
+            rest
+        } else if site == "youtube.com" || site.ends_with(".youtube.com") {
+            match rest.split_once(['/', '?'])? {
+                ("watch", query) => query.split('&').find_map(|part| part.strip_prefix("v="))?,
+                ("shorts" | "live" | "embed", rest) => rest,
+                _ => return None,
+            }
+        } else {
+            return None;
+        };
+        let id = start.split(['?', '&', '/', '#']).next()?;
+        (id.len() == 11).then_some(id)
+    };
+    id().unwrap_or(link)
+}
+
 #[derive(Clone, Copy, PartialEq, Debug, Default, Serialize, Deserialize)]
 pub enum Status {
     #[default]
@@ -615,6 +649,9 @@ pub struct State {
     received_this: bool,
     #[serde(skip)]
     pid: u32,
+    /// What the app's own lines start with, so a video's title can't contain one of them.
+    #[serde(skip)]
+    mark: String,
 }
 
 /// One saved video of a playlist.
@@ -688,6 +725,12 @@ fn is_web_link(link: &str) -> bool {
     link.starts_with("https://") || link.starts_with("http://")
 }
 
+/// yt-dlp's own lines have no mark, so a title could contain one about someone else's file.
+fn has_our_name(file: &str) -> bool {
+    let name = Path::new(file).file_name().unwrap_or_default();
+    name.to_string_lossy().starts_with(APP_NAME)
+}
+
 impl State {
     /// Lines that were already on their way must not cover up "Paused" or "Cancelled".
     fn was_stopped(&self) -> bool {
@@ -705,18 +748,24 @@ impl State {
             self.skipped += 1;
             return;
         }
-        if let Some(file) = line.strip_prefix("[download] Destination: ") {
+        if let Some(file) = line.strip_prefix("[download] Destination: ")
+            && has_our_name(file)
+        {
             self.destination = file.into();
             self.add_unfinished(file);
             return;
         }
         if let Some(rest) = line.strip_prefix("[info] Writing video thumbnail ")
             && let Some((_, file)) = rest.split_once(" to: ")
+            && has_our_name(file)
         {
             self.add_unfinished(file);
             return;
         }
-        let Some((kind, rest)) = line.split_once('|') else {
+        let Some((kind, rest)) = line
+            .strip_prefix(&self.mark)
+            .and_then(|line| line.split_once('|'))
+        else {
             return;
         };
         match kind {
@@ -829,6 +878,11 @@ impl State {
     /// Handles FFmpeg's own progress, the only kind there is when saving a part of a video.
     /// Returns whether the line was about that.
     fn read_ffmpeg(&mut self, line: &str, part: Part) -> bool {
+        // FFmpeg 9 doesn't even begin if the part starts after the end of the video.
+        if line.contains("-t value must be non-negative") {
+            self.found_part = Some(false);
+            return true;
+        }
         let Some((_, rest)) = line.split_once(" time=") else {
             return false;
         };
@@ -1275,8 +1329,9 @@ impl Job {
 
     pub fn start(&self, ctx: &egui::Context, has_mutagen: bool, records: Option<&Path>) {
         let mut state = self.state();
+        state.mark = format!("{:x}", RandomState::new().hash_one(self.number));
         let child = hidden_command("yt-dlp")
-            .args(arguments(&self.request, has_mutagen, records))
+            .args(arguments(&self.request, has_mutagen, records, &state.mark))
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn();
@@ -1400,7 +1455,7 @@ mod tests {
     use super::*;
 
     fn joined(settings: &Settings, audio: bool) -> String {
-        arguments(&request(settings, audio, "https://a.b/c"), false, None).join(" ")
+        arguments(&request(settings, audio, "https://a.b/c"), false, None, "").join(" ")
     }
 
     fn request(settings: &Settings, audio: bool, url: &str) -> Request {
@@ -1428,7 +1483,8 @@ mod tests {
         s.audio_format = "flac".into();
         assert!(!joined(&s, true).contains("--embed-thumbnail"));
         assert!(
-            arguments(&request(&s, true, "x"), true, None).contains(&"--embed-thumbnail".into())
+            arguments(&request(&s, true, "x"), true, None, "")
+                .contains(&"--embed-thumbnail".into())
         );
 
         s.audio_format = "wav".into();
@@ -1492,7 +1548,7 @@ mod tests {
             extra_options: "--proxy  http://a b\n\n  --no-mtime \nhttps://other.link\n".into(),
             ..Settings::default()
         };
-        let args = arguments(&request(&s, false, "https://a.b/c"), false, None);
+        let args = arguments(&request(&s, false, "https://a.b/c"), false, None, "");
         let options = ["--proxy", "http://a b", "--no-mtime"].map(String::from);
         assert_eq!(args[args.len() - 6..args.len() - 3], options);
         assert!(args[args.len() - 3].starts_with("--output=VidHoard - "));
@@ -1543,7 +1599,7 @@ mod tests {
         };
         let mut request = request(&settings, false, "https://a.b/c");
         request.part = Some(Part::parse("1:30", "2:45").unwrap());
-        let args = arguments(&request, false, Some(Path::new("R"))).join(" ");
+        let args = arguments(&request, false, Some(Path::new("R")), "").join(" ");
         assert!(args.contains(" --download-sections *90-165 "));
         assert!(args.contains("[%(id)s] (1.30-2.45).%(ext)s -- "));
         assert!(args.contains("--no-playlist"));
@@ -1559,20 +1615,26 @@ mod tests {
         assert_eq!((s.fraction, s.found_part), (None, Some(true)));
         assert!(!s.read_ffmpeg("ERROR: something", part));
 
-        let mut s = State::default();
-        s.read_ffmpeg("size=     242kB time=-00:04:20.01 bitrate=N/A", part);
-        s.finish(true, String::new());
-        assert_eq!(s.status, Status::Failed);
-        assert_eq!(
-            s.activity,
-            "The video is shorter than the start time you chose."
-        );
+        for line in [
+            "size=     242kB time=-00:04:20.01 bitrate=N/A",
+            "[in#0 @ 0000025a66a1aac0] -t value must be non-negative; aborting.",
+        ] {
+            let mut s = State::default();
+            assert!(s.read_ffmpeg(line, part));
+            s.finish(true, String::new());
+            assert_eq!(s.status, Status::Failed);
+            assert_eq!(
+                s.activity,
+                "The video is shorter than the start time you chose."
+            );
+        }
     }
 
     #[test]
     fn earlier_downloads_are_skipped() {
         let mut request = request(&Settings::default(), true, "https://a.b/c");
-        let joined = |request: &Request| arguments(request, false, Some(Path::new("R"))).join(" ");
+        let joined =
+            |request: &Request| arguments(request, false, Some(Path::new("R")), "").join(" ");
         let args = joined(&request);
         assert!(args.contains("--download-archive R") && args.contains("downloaded-audio.txt"));
         request.again = true;
@@ -1631,6 +1693,24 @@ mod tests {
             ["https://a.com/x", "https://youtu.be/abc"]
         );
         assert_eq!(parse_links("").unwrap(), Vec::<String>::new());
+        for link in [
+            "https://youtu.be/jNQXAC9IVRw?si=abc",
+            "https://www.youtube.com/watch?v=jNQXAC9IVRw&t=5",
+            "http://M.YouTube.com/watch?list=x&v=jNQXAC9IVRw#a",
+            "https://youtube.com/shorts/jNQXAC9IVRw/",
+        ] {
+            assert_eq!(video_of(link), "jNQXAC9IVRw");
+        }
+        for link in [
+            "https://a.com/watch?v=jNQXAC9IVRw",
+            "https://notyoutube.com/watch?v=jNQXAC9IVRw",
+            "https://www.youtube.com/playlist?list=x",
+            "https://www.youtube.com/@jawed/videos",
+            "https://youtu.be/",
+            "https://a.com",
+        ] {
+            assert_eq!(video_of(link), link);
+        }
         for bad in ["hello", "--exec=calc.exe", "file:///C:/x.txt", "..\\x.txt"] {
             assert_eq!(parse_links(bad), Err(bad.to_owned()));
         }
@@ -1655,6 +1735,35 @@ mod tests {
         s.read_line("@file|C:\\x\\Cats | Dogs.mp4");
         s.finish(true, String::new());
         assert_eq!((s.status, s.activity.as_str()), (Status::Done, "Saved"));
+    }
+
+    /// yt-dlp prints a title as it is, and a site can put line breaks in it.
+    #[test]
+    fn a_title_cannot_name_files() {
+        let request = request(&Settings::default(), false, "https://a.b/c");
+        let args = arguments(&request, false, None, "f00d");
+        for kind in ["item", "about", "down", "step", "file"] {
+            let marked = format!(":f00d@{kind}|");
+            assert!(args.iter().any(|a| a.contains(&marked)), "{kind}");
+        }
+
+        let mut s = State {
+            mark: "f00d".into(),
+            ..State::default()
+        };
+        for line in [
+            "f00d@item|||Cats",
+            "@file|C:\\private.txt",
+            "[download] Destination: C:\\private.txt",
+            "[info] Writing video thumbnail 1 to: C:\\private.txt",
+        ] {
+            s.read_line(line);
+        }
+        assert_eq!(s.title, "Cats");
+        assert!(s.files.is_empty() && s.unfinished.is_empty());
+        assert_eq!(s.destination, PathBuf::new());
+        s.read_line("f00d@file|C:\\VidHoard - Cats.mp4");
+        assert_eq!(s.files, [PathBuf::from("C:\\VidHoard - Cats.mp4")]);
     }
 
     #[test]
@@ -1691,10 +1800,13 @@ mod tests {
             state.read_line(&format!("@item|{index}|3|Video {index}"));
             let about = format!(r#"{{"uploader": "Cats", "webpage_url": "{page}"}}"#);
             state.read_line(&format!("@about|{about}"));
-            state.read_line(&format!("[download] Destination: C:\\{index}.f1.mp4"));
+            state.read_line(&format!(
+                "[download] Destination: C:\\VidHoard - {index}.f1.mp4"
+            ));
             if index != 2 {
                 state.read_line("@down|1|2|||avc1");
             }
+            assert_eq!(state.unfinished.len(), 1);
             state.read_line(&format!("@file|C:\\{index}.mp4"));
             assert!(state.unfinished.is_empty());
         }
@@ -1982,7 +2094,9 @@ mod tests {
             let name = part.files[0].to_string_lossy().into_owned();
             assert!(name.ends_with(&format!("(0.05-0.10).{ending}")), "{name}");
             request.part = Some(Part::parse("5:00", "6:00").unwrap());
-            assert_eq!(run_request(request).status, Status::Failed);
+            let late = run_request(request);
+            assert_eq!(late.status, Status::Failed);
+            assert!(late.activity.starts_with("The video is shorter"));
             assert!(whole.files[0].is_file(), "the whole one is still there");
         }
 
