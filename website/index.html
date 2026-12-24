@@ -5,100 +5,128 @@
 <title>VidHoard: save videos and music to your PC</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="A free Windows app that saves video and audio from YouTube and many other sites. Paste a link, choose how you want it, and press Download.">
+<meta name="color-scheme" content="light dark">
 <link rel="canonical" href="https://vidhoard.add3m.co.uk/">
 <link rel="icon" href="img/icon.png">
+<link rel="preload" href="font/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:title" content="VidHoard">
 <meta property="og:description" content="Save videos and music to your PC. Free, for Windows 10 and 11.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://vidhoard.add3m.co.uk/">
 <meta property="og:image" content="https://vidhoard.add3m.co.uk/img/card.png">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="color-scheme" content="light dark">
 <style>
-:root{color-scheme:light dark;--field:#4fd1b0;--on-field:#0a1216;--bg:light-dark(#fff,#14171c);--soft:light-dark(#f1f3f5,#1c2027);--ink:light-dark(#14191f,#e8ebef);--weak:light-dark(#525c68,#a3adb9);--line:light-dark(#d9dee3,#323a45)}
+@font-face{font-family:Archivo;src:url(font/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:light dark;--field:#4fd1b0;--ink:#0a1216;--bg:light-dark(#fff,#14171c);--text:light-dark(#14191f,#e8ebef);--weak:light-dark(#525c68,#a3adb9);--line:light-dark(#ccd3da,#3a434f);--gap:clamp(64px,9vw,128px);--side:clamp(18px,4vw,56px)}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:16px;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
-h1,h2{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-weight:700;line-height:1.06;letter-spacing:-.022em;text-wrap:balance}
-h1{font-size:clamp(38px,5.6vw,68px)}
-h2{font-size:clamp(30px,3.8vw,46px)}
-h3{font-size:19px;line-height:1.3}
-p{max-width:62ch;text-wrap:pretty}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 Archivo,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,dl,dd,figure{margin:0;padding:0}
+h1,h2{font-weight:800;font-stretch:125%;line-height:1.04;letter-spacing:-.025em;text-wrap:balance}
+h1{font-size:clamp(34px,4.7vw,68px)}
+h2{font-size:clamp(27px,3.1vw,44px)}
+h3{font-size:20px;line-height:1.3}
+p,dd{max-width:60ch;text-wrap:pretty}
 a{color:inherit;text-underline-offset:.18em}
 img{display:block;max-width:100%;height:auto}
-:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:6px}
-.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(5vw,18px)}
-.field{background:var(--field);color:var(--on-field);transition:background-color .25s}
-section{padding-block:clamp(56px,8vw,112px)}
-
-header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;padding-block:18px}
-.name{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;text-decoration:none;margin-inline-end:auto}
-.name svg{width:34px;height:34px}
-nav{display:flex;flex-wrap:wrap;gap:0 24px}
-nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none}
-nav a:hover{text-decoration:underline}
-
-.hero{position:relative;padding-block:clamp(28px,4vw,56px) 0}
-.hero .wrap{display:grid;justify-items:center;text-align:center;gap:20px}
-.hero p{font-size:clamp(18px,1.7vw,21px);max-width:38em}
-.get{display:inline-flex;align-items:center;gap:12px;min-height:60px;padding:12px 28px;border-radius:14px;background:#0a1216;color:#fff;font-weight:700;font-size:19px;text-decoration:none}
-.get:hover{background:#222c33}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:4px}
+.wrap{max-width:1320px;margin-inline:auto;padding-inline:var(--side)}
+.field{background:var(--field);color:var(--ink);transition:background-color .25s}
+.weak{color:var(--weak)}
+.links{display:flex;flex-wrap:wrap;gap:0 clamp(12px,2vw,26px)}
+.links a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none}
+.links a:hover{text-decoration:underline}
+.get{display:inline-flex;align-items:center;gap:12px;min-height:58px;padding:12px 26px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;font-size:19px;text-decoration:none}
+.get:hover{background:#26333a}
 .get svg{width:22px;height:22px;flex:none}
-.hero .small{font-size:15.5px}
-.away{font-weight:600}
-.shot{border-radius:14px;box-shadow:0 0 0 1px #0003,0 30px 60px -18px #0a121680}
-.hero .shot{margin-top:clamp(14px,2vw,28px);margin-bottom:clamp(-150px,-9vw,-36px);width:min(100%,1080px)}
-.hero+section{padding-top:clamp(110px,17vw,270px)}
 
-.part .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:32px clamp(36px,6vw,88px);align-items:center}
-.part p{color:var(--weak);margin-top:18px;font-size:19px}
-@media(min-width:860px){.part .wrap{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 28px;padding-block:14px}
+.name{display:flex;align-items:center;gap:10px;font-weight:800;font-stretch:125%;font-size:19px;text-decoration:none}
+.name svg{width:32px;height:32px}
+.intro{display:grid;gap:22px 64px;padding-block:clamp(10px,1.6vw,36px) clamp(24px,2.2vw,44px);align-items:end}
+.intro p{font-size:19px;margin-bottom:18px}
+.intro .small{font-size:15.5px;margin:12px 0 0}
+@media(min-width:900px){.intro{grid-template-columns:7fr 5fr}}
 
-.can{background:var(--soft)}
-.can dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:36px 48px;margin-top:clamp(28px,4vw,52px)}
-.can dt{font-weight:700;font-size:21px;margin-bottom:6px}
-.can dd{color:var(--weak)}
+/* The film, and the bar that works like the one in the app. */
+.film{display:block;width:100%;height:clamp(220px,min(31vw,36vh),640px);background:#58a6e0}
+.trim{background:#0f1216;color:#e8ebef;padding-block:14px clamp(26px,3vw,44px)}
+.bar{--a:.27;--b:.65;--at:.27;position:relative;height:64px;margin-inline:max(1.2vw,8px)}
+.strip{position:absolute;inset:0 12px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;overflow:hidden;border-radius:4px}
+.strip svg{display:block;width:100%;height:64px}
+.strip::before,.strip::after{content:"";position:absolute;inset-block:0;background:#0f1216bf}
+.strip::before{left:0;width:calc(var(--a)*100%)}
+.strip::after{right:0;width:calc((1 - var(--b))*100%)}
+.chosen{position:absolute;inset-block:0;left:calc(12px + (100% - 24px)*var(--a));width:calc((100% - 24px)*(var(--b) - var(--a)));border-block:3px solid var(--field);pointer-events:none}
+.now{position:absolute;inset-block:3px;left:calc(12px + (100% - 24px)*var(--at) - 1px);width:3px;background:#fff;pointer-events:none}
+.bar input{appearance:none;position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;pointer-events:none}
+.bar input::-webkit-slider-thumb{appearance:none;pointer-events:auto;width:24px;height:64px;border:0;border-radius:6px;background:linear-gradient(var(--ink),var(--ink)) center/3px 24px no-repeat var(--field);cursor:ew-resize}
+.bar input::-moz-range-thumb{pointer-events:auto;width:24px;height:64px;border:0;border-radius:6px;background:linear-gradient(var(--ink),var(--ink)) center/3px 24px no-repeat var(--field);cursor:ew-resize}
+.bar input:focus-visible{outline:0}
+.bar input:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 3px #0f1216,0 0 0 6px #fff}
+.bar input:focus-visible::-moz-range-thumb{box-shadow:0 0 0 3px #0f1216,0 0 0 6px #fff}
+.trim .wrap{display:grid;gap:20px 64px;align-items:center;margin-top:20px}
+.trim h2{margin-bottom:10px}
+.trim .weak{color:#a3adb9}
+.play{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;font-variant-numeric:tabular-nums}
+.play button{min-height:48px;min-width:160px;padding:0 20px;border:0;border-radius:10px;background:#353d48;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.play button:hover{background:#45505e}
+@media(min-width:900px){.trim .wrap{grid-template-columns:7fr 5fr}}
 
-.colours .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:36px 64px;align-items:center}
-.colours p{margin-top:16px}
-fieldset{border:0;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,64px);gap:10px 14px}
-legend{padding:0;margin-bottom:12px;font-weight:600}
-.dot{display:grid;justify-items:center;gap:4px;font-size:14px;cursor:pointer}
-.dot input{appearance:none;width:48px;height:48px;margin:0;border-radius:50%;background:var(--c);border:4px solid var(--on-field);cursor:pointer}
-.dot input:checked{box-shadow:0 0 0 3px var(--field),0 0 0 6px var(--on-field)}
+/* The app's window runs off the edge of the page. */
+.library{padding-block:var(--gap);display:grid;gap:36px 72px;align-items:center;overflow:clip}
+.library p{margin-top:16px;color:var(--weak);font-size:19px}
+.library picture{display:block}
+.library img{border-radius:12px;box-shadow:0 0 0 1px #0003,0 28px 56px -20px #0a121699}
+@media(min-width:900px){.library{grid-template-columns:4fr 8fr;padding-inline-end:0;max-width:none;padding-inline-start:calc(max(0px,(100vw - 1320px)/2) + var(--side))}.library picture{margin-inline-end:-9vw}.library img{width:100%;max-width:none}}
 
-.start .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:36px clamp(24px,4vw,48px);margin-top:clamp(28px,4vw,52px);list-style:none;counter-reset:n}
-.start li{counter-increment:n;border-top:3px solid var(--field);padding-top:18px}
-.start li::before{content:counter(n);display:block;font-weight:700;font-size:40px;line-height:1}
-.start h3{margin:10px 0 6px}
-.start li p{color:var(--weak)}
+.list{padding-bottom:var(--gap)}
+.list dl{margin-top:28px;border-top:3px solid currentColor}
+.list div{display:grid;gap:4px 64px;padding-block:20px;border-bottom:1px solid var(--line)}
+.list dt{font-weight:700;font-stretch:112%;font-size:clamp(20px,1.9vw,26px);line-height:1.25}
+.list dd{color:var(--weak)}
+@media(min-width:760px){.list div{grid-template-columns:5fr 7fr;align-items:baseline}}
 
-.ask{background:var(--soft)}
-.ask .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 64px;align-items:start}
-.ask .list{grid-column:span 1}
-@media(min-width:1000px){.ask .wrap{grid-template-columns:1fr 2fr}}
+.colours .wrap{display:grid;gap:36px 64px;align-items:center;padding-block:clamp(48px,6vw,88px)}
+.colours p{margin-top:14px}
+fieldset{border:0;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,64px);gap:12px 14px}
+.dot{display:grid;justify-items:center;gap:5px;font-size:14px;font-weight:600;cursor:pointer}
+.dot input{appearance:none;width:48px;height:48px;margin:0;border-radius:50%;background:var(--c);border:4px solid var(--ink);cursor:pointer}
+.dot input:checked{box-shadow:0 0 0 3px var(--field),0 0 0 6px var(--ink)}
+.colours img{border-radius:12px;box-shadow:0 0 0 1px #0003,0 28px 56px -20px #0a121699}
+@media(min-width:820px){.colours .wrap{grid-template-columns:5fr 7fr}}
+
+.start{padding-block:var(--gap);display:grid;gap:40px 72px;align-items:center}
+.start ol{list-style:none;margin-top:28px;counter-reset:n}
+.start li{counter-increment:n;display:grid;grid-template-columns:44px 1fr;padding-block:14px}
+.start li::before{content:counter(n);font-weight:800;font-stretch:125%;font-size:28px;line-height:1}
+.start li p{color:var(--weak);margin-top:4px}
+.warning{background:#0a5a9c;color:#fff;padding:clamp(22px,3vw,38px);max-width:520px;justify-self:center;font-family:"Segoe UI",system-ui,sans-serif}
+.warning b{display:block;font-size:clamp(22px,2.2vw,28px);font-weight:400;line-height:1.2;margin-bottom:14px}
+.warning u{display:inline-block;margin-top:12px;padding:4px 8px;margin-left:-8px;outline:3px solid #fff;outline-offset:2px;border-radius:2px}
+.warning span{display:block;width:max-content;margin:44px 0 0 auto;padding:8px 22px;border:2px solid #fff}
+figcaption{text-wrap:balance;margin-top:12px;font-size:15px;color:var(--weak);text-align:center}
+@media(min-width:900px){.start{grid-template-columns:7fr 5fr}}
+
+.ask{padding-bottom:var(--gap);display:grid;gap:20px 64px;align-items:start}
 details{border-bottom:1px solid var(--line)}
-summary{display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:60px;padding-block:12px;font-weight:600;font-size:19px;cursor:pointer;list-style:none}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"+";font-size:28px;font-weight:400;line-height:1;color:var(--weak)}
-details[open] summary::after{content:"\2212"}
-details p{color:var(--weak);padding-bottom:18px}
+summary{min-height:58px;padding-block:14px;font-weight:600;font-size:19px;cursor:pointer}
+details p{color:var(--weak);padding-bottom:20px}
+@media(min-width:900px){.ask{grid-template-columns:4fr 8fr}}
 
-.last .wrap{display:grid;justify-items:start;gap:22px}
-footer{padding-block:32px;font-size:15.5px;color:var(--weak)}
-footer .wrap{display:grid;gap:12px}
-footer nav a{font-weight:400}
+footer .wrap{padding-block:clamp(48px,6vw,88px) 32px;display:grid;justify-items:start;gap:24px}
+footer .links{margin-top:clamp(24px,4vw,56px)}
+footer p{font-size:15px;max-width:76ch}
 [hidden]{display:none!important}
-@media(max-width:480px){fieldset{grid-template-columns:repeat(4,1fr)}header nav{gap:0 clamp(12px,4vw,20px);font-size:16px}}
+@media(max-width:480px){.links{font-size:16px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.field{transition:none}}
 </style>
 </head>
 <body>
 <header class="field">
   <div class="wrap">
-    <a class="name" href="#top" id="top"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0a1216"/><path d="M17 8v11m-5.5-5L17 19.5l5.5-5.5M10.5 25.5h13" fill="none" stroke="var(--field)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>VidHoard</a>
-    <nav aria-label="Main">
+    <a class="name" href="./"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0a1216"/><path d="M17 8v11m-5.5-5L17 19.5l5.5-5.5M10.5 25.5h13" fill="none" stroke="var(--field)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>VidHoard</a>
+    <nav class="links" aria-label="Main">
       <a href="#features">Features</a>
       <a href="#first-start">First start</a>
       <a href="#questions">Questions</a>
@@ -108,121 +136,227 @@ footer nav a{font-weight:400}
 </header>
 
 <main>
-<div class="field hero">
-  <div class="wrap">
+<div class="field">
+  <div class="wrap intro">
     <h1>Save videos and music to your PC</h1>
-    <p>Paste a link, choose how you want it, and press Download. VidHoard works with YouTube and many other sites.</p>
-    <a class="get" href="https://github.com/ADD3M/VidHoard/releases/latest/download/VidHoard.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5.5-5L12 15.5 17.5 10M4 21h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Windows</a>
-    <p class="small">Free, for Windows 10 and 11. About 18 MB, with nothing to install.</p>
-    <p class="away" id="away" hidden>VidHoard only runs on Windows, so open this page on your PC to get it.</p>
-    <picture><source media="(max-width:600px)" srcset="img/library-small.webp" width="960" height="1200"><img class="shot" src="img/library.webp" width="2480" height="1600" alt="VidHoard's Downloads tab, with a picture, title and creator for each video, and buttons to play, find or delete it" fetchpriority="high"></picture>
+    <div>
+      <p>Paste a link, choose how you want it, and press Download. VidHoard works with YouTube and many other sites.</p>
+      <a class="get" href="https://github.com/ADD3M/VidHoard/releases/latest/download/VidHoard.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5.5-5L12 15.5 17.5 10M4 21h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Windows</a>
+      <p class="small">Free, for Windows 10 and 11. About 18 MB, with nothing to install.</p>
+      <p class="small" id="away" hidden><b>You need a Windows PC for this one, so open this page there to get it.</b></p>
+    </div>
   </div>
 </div>
 
-<section class="part" id="features">
-  <div class="wrap">
-    <div>
-      <h2>Keep only the part you want</h2>
-      <p>One scene, one song, one recipe step. Drag the ends of the bar, watch your choice right there, and save just that.</p>
+<div>
+  <svg class="film" id="film" preserveAspectRatio="xMidYMid slice" role="img" aria-label="An example film: a small boat on a lake, from sunrise to a starry night"></svg>
+  <div class="trim">
+    <div class="bar" id="bar">
+      <div class="strip" id="strip" aria-hidden="true"><svg id="s1"></svg><svg id="s2"></svg><svg id="s3"></svg><svg id="s4"></svg><svg id="s5"></svg><svg id="s6"></svg><svg id="s7"></svg><svg id="s8"></svg></div>
+      <div class="chosen"></div>
+      <div class="now"></div>
+      <input type="range" id="from" min="0" max="192" value="52" aria-label="Start of the part">
+      <input type="range" id="to" min="0" max="192" value="125" aria-label="End of the part">
     </div>
-    <img class="shot" src="img/part.webp" width="1444" height="1250" loading="lazy" alt="Save only a part in VidHoard, with a preview and a bar of small pictures from the video. The chosen part is marked, from 0:52 to 2:05">
+    <div class="wrap">
+      <div>
+        <h2>Keep only the part you want</h2>
+        <p class="weak">One scene, one song, one recipe step. Drag the ends of the bar to try it: the app has one just like this.</p>
+      </div>
+      <div class="play"><button type="button" id="play">Play this part</button><span id="times"></span></div>
+    </div>
   </div>
+</div>
+
+<section class="wrap library" id="features">
+  <div>
+    <h2>Find it all again</h2>
+    <p>Every download keeps its picture and creator. Play it, show it in its folder, or delete it, which moves the file to the Recycle Bin too.</p>
+    <p>Close the app halfway if you like. Unfinished downloads wait for you.</p>
+  </div>
+  <picture><source media="(max-width:600px)" srcset="img/library-small.webp" width="960" height="1200"><img src="img/library.webp" width="2480" height="1600" loading="lazy" alt="VidHoard's Downloads tab, with a picture, title and creator for each video, and buttons to play, find or delete it"></picture>
 </section>
 
-<section class="can">
-  <div class="wrap">
-    <h2>Everything else it does</h2>
-    <dl>
-      <div><dt>Video in 4K and beyond</dt><dd>As MP4 or MKV, with subtitles in 18 languages if you want them.</dd></div>
-      <div><dt>Just the sound</dt><dd>MP3, M4A, Opus, FLAC or WAV, with cover art where the file type allows it.</dd></div>
-      <div><dt>Whole playlists</dt><dd>Several downloads at once. Videos you already have are skipped.</dd></div>
-      <div><dt>Pause and carry on</dt><dd>Close the app halfway if you like. Unfinished downloads wait for you.</dd></div>
-      <div><dt>Sponsors cut out</dt><dd>Leave out sponsored parts, intros and more on YouTube videos where viewers have marked them.</dd></div>
-      <div><dt>Nine languages</dt><dd>English, Deutsch, Español, Français, Italiano, Português, Русский, 日本語 and 简体中文.</dd></div>
-    </dl>
-  </div>
+<section class="wrap list">
+  <h2>What it saves, and how</h2>
+  <dl>
+    <div><dt>Video in 4K and beyond</dt><dd>MP4 or MKV, with subtitles in 18 languages if you want them.</dd></div>
+    <div><dt>Just the sound</dt><dd>MP3, M4A, Opus, FLAC or WAV, with cover art where the file type allows it.</dd></div>
+    <div><dt>Whole playlists</dt><dd>Several downloads at once. Videos you've downloaded before are skipped.</dd></div>
+    <div><dt>YouTube without the sponsors</dt><dd>Leaves out sponsored parts, intros and more where viewers have marked them.</dd></div>
+    <div><dt>In your language</dt><dd>English, Deutsch, Español, Français, Italiano, Português, Русский, 日本語 or 简体中文.</dd></div>
+  </dl>
 </section>
 
 <section class="field colours">
   <div class="wrap">
     <div>
       <h2>Pick your colour</h2>
-      <p>VidHoard has eight, each in a light and a dark look. Try one here and this page changes too.</p>
-      <fieldset id="dots"><legend>Colour</legend></fieldset>
+      <p>The app has eight, each in a light and a dark look. Try one, and this page changes with it.</p>
+      <fieldset id="dots" aria-label="Colour"></fieldset>
     </div>
-    <img class="shot" id="look" src="img/colour-mint-dark.webp" width="1275" height="840" loading="lazy" alt="VidHoard's Audio tab in the chosen colour">
+    <img id="look" src="img/colour-mint-dark.webp" width="1275" height="840" loading="lazy" alt="VidHoard's Audio tab in the chosen colour">
   </div>
 </section>
 
-<section class="start" id="first-start">
-  <div class="wrap">
+<section class="wrap start" id="first-start">
+  <div>
     <h2>The first time you open it</h2>
-    <ol class="cols">
-      <li><h3>Windows may warn you</h3><p>It says “Windows protected your PC”, because the app isn't signed with a paid certificate. Click <b>More info</b>, then <b>Run anyway</b>.</p></li>
-      <li><h3>Give it a minute or two</h3><p>VidHoard fetches the free tools that do the actual work: yt-dlp, FFmpeg and Deno. That's about 150 MB, once.</p></li>
-      <li><h3>Paste your first link</h3><p>Press <b>Download</b>, and the video appears in your Downloads tab.</p></li>
+    <ol>
+      <li><div><h3>Get past the Windows warning</h3><p>It appears because the app isn't signed with a paid certificate. Click <b>More info</b>, then <b>Run anyway</b>.</p></div></li>
+      <li><div><h3>Give it a minute or two</h3><p>VidHoard fetches the free tools that do the actual work: yt-dlp, FFmpeg and Deno. That's about 150 MB, once.</p></div></li>
+      <li><div><h3>Paste your first link</h3><p>Press <b>Download</b>, and the video appears in your Downloads tab.</p></div></li>
     </ol>
   </div>
+  <figure>
+    <div class="warning" aria-hidden="true"><b>Windows protected your PC</b>Windows stopped an app it doesn't know yet from starting.<br><u>More info</u><span>Don't run</span></div>
+    <figcaption>Roughly what you'll see. “Run anyway” appears after you click “More info”.</figcaption>
+  </figure>
 </section>
 
-<section class="ask" id="questions">
-  <div class="wrap">
-    <h2>Questions</h2>
-    <div class="list">
-      <details open><summary>Is it safe?</summary><p>All the code is <a href="https://github.com/ADD3M/VidHoard">public on GitHub</a>, and GitHub builds the app from it. Each <a href="https://github.com/ADD3M/VidHoard/releases/latest">release</a> has a checksum, so you can check that your copy is the real one.</p></details>
-      <details><summary>Does it really cost nothing?</summary><p>Yes. There's no paid version, no account and no adverts.</p></details>
-      <details><summary>What does it send about me?</summary><p>VidHoard collects nothing about you. It contacts the sites you download from, and GitHub to get its tools and look for updates. If you cut out sponsors, it also asks SponsorBlock which parts to leave out.</p></details>
-      <details><summary>How do updates work?</summary><p>When a newer version is out, the app tells you and can update itself. Nothing changes until you press the button.</p></details>
-      <details><summary>What if a site stops working?</summary><p>Open <b>Settings → Advanced</b> and press <b>Update</b> next to yt-dlp. Sites change often, and yt-dlp changes with them. If that doesn't help, <a href="https://github.com/ADD3M/VidHoard#if-something-goes-wrong">report the problem</a>.</p></details>
-      <details><summary>Is there a Mac or phone version?</summary><p>No, VidHoard is made for Windows only.</p></details>
-      <details><summary>What am I allowed to download?</summary><p>Please only save things you have the right to, such as your own videos, or ones whose creator or licence allows it.</p></details>
-    </div>
-  </div>
-</section>
-
-<section class="field last">
-  <div class="wrap">
-    <h2>Ready when you are</h2>
-    <a class="get" href="https://github.com/ADD3M/VidHoard/releases/latest/download/VidHoard.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5.5-5L12 15.5 17.5 10M4 21h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Windows</a>
+<section class="wrap ask" id="questions">
+  <h2>Questions</h2>
+  <div>
+    <details open><summary>Is it safe?</summary><p>All the code is <a href="https://github.com/ADD3M/VidHoard">public on GitHub</a>, and GitHub builds the app from it. Each <a href="https://github.com/ADD3M/VidHoard/releases/latest">release</a> has a checksum, so you can check that your copy is the real one.</p></details>
+    <details><summary>Does it really cost nothing?</summary><p>Yes. There's no paid version, no account and no adverts.</p></details>
+    <details><summary>What does it send about me?</summary><p>VidHoard collects nothing about you. It contacts the sites you download from, and GitHub to get its tools and look for updates. If you cut out sponsors, it also asks SponsorBlock which parts to leave out.</p></details>
+    <details><summary>How do updates work?</summary><p>When a newer version is out, the app tells you and can update itself. Nothing changes until you press the button.</p></details>
+    <details><summary>What if a site stops working?</summary><p>Open <b>Settings → Advanced</b> and press <b>Update</b> next to yt-dlp. Sites change often, and yt-dlp changes with them. If that doesn't help, <a href="https://github.com/ADD3M/VidHoard#if-something-goes-wrong">report the problem</a>.</p></details>
+    <details><summary>What am I allowed to download?</summary><p>Please only save things you have the right to, such as your own videos, or ones whose creator or licence allows it.</p></details>
   </div>
 </section>
 </main>
 
-<footer>
+<footer class="field">
   <div class="wrap">
-    <nav aria-label="More">
+    <h2>Get VidHoard</h2>
+    <a class="get" href="https://github.com/ADD3M/VidHoard/releases/latest/download/VidHoard.exe">Download for Windows</a>
+    <nav class="links" aria-label="More">
       <a href="https://github.com/ADD3M/VidHoard/releases">All versions</a>
       <a href="https://github.com/ADD3M/VidHoard#if-something-goes-wrong">Report a problem</a>
       <a href="https://github.com/ADD3M/VidHoard/blob/main/LICENSE">Licence (MIT)</a>
     </nav>
-    <p>VidHoard is a separate project from yt-dlp and FFmpeg, and isn't connected to YouTube. The videos in the pictures are made-up examples. This page has no cookies or trackers.</p>
+    <p>VidHoard is a separate project from yt-dlp and FFmpeg, and isn't connected to YouTube or Microsoft. The videos shown here are made-up examples. This page has no cookies or trackers.</p>
   </div>
 </footer>
 
 <script>
 {
+  const $ = id => document.getElementById(id);
+
+  // The film is drawn, so it's sharp at every size. t runs from 0 (sunrise) to 1 (night).
+  const mix = (colours, t) => {
+    const x = Math.min(.9999, Math.max(0, t)) * (colours.length - 1), i = Math.floor(x);
+    const part = n => [1, 3, 5].map(k => parseInt(colours[n].slice(k, k + 2), 16));
+    const [a, b] = [part(i), part(i + 1)];
+    return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * (x - i)))})`;
+  };
+  const tree = (x, y, h, fill) => `<path fill="${fill}" d="M${x} ${y - h}l${h * .2} ${h * .4}h-${h * .08}l${h * .16} ${h * .35}h-${h * .24}v${h * .27}h-${h * .08}v-${h * .27}h-${h * .24}l${h * .16}-${h * .35}h-${h * .08}Z"/>`;
+  const stars = Array.from({ length: 170 }, (_, i) => `<circle cx="${(i * 733) % 3000 - 1500}" cy="${(i * 397) % 330}" r="${.8 + i % 4 * .4}"/>`).join('');
+  function draw(svg, t) {
+    // The picture is 600 high and as wide as there's room for. It's drawn up to 3200 wide, and cropped beyond that.
+    const w = Math.min(3200, 600 * svg.clientWidth / svg.clientHeight), id = svg.id;
+    const top = mix(['#2b3a6b', '#4c7fc4', '#58a6e0', '#5b9bd6', '#5a4a8c', '#141b3d', '#0b1230'], t);
+    const low = mix(['#f2a07b', '#ffd9a0', '#cfeaf5', '#ffe0a8', '#ff8a5c', '#4a3a6e', '#1f2a52'], t);
+    const far = mix(['#7b6a94', '#8fa9c9', '#93b4d2', '#a3a8c4', '#8a5a86', '#2f3260', '#1c2548'], t);
+    const mid = mix(['#46466f', '#4f7599', '#4b7d9e', '#5f7196', '#56406f', '#1d2347', '#121a38'], t);
+    const near = mix(['#1f2c43', '#24504f', '#246052', '#3b5350', '#2c2744', '#0e142c', '#090e20'], t);
+    const sun = mix(['#ffd08a', '#fff1c4', '#fffbe6', '#ffefb8', '#ffb067', '#ff8a5c'], t / .8);
+    const angle = Math.PI * (1.02 - t * 1.25), x = w * .4 * Math.cos(angle), y = 390 - 300 * Math.sin(angle);
+    const night = Math.max(0, (t - .72) / .28), day = t < .84, edge = w / 2;
+    svg.setAttribute('viewBox', `${-w / 2} 0 ${w} 600`);
+    svg.innerHTML = `<defs><linearGradient id="${id}s" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient><linearGradient id="${id}w" x2="0" y2="1"><stop stop-color="${low}"/><stop offset="1" stop-color="${top}"/></linearGradient></defs>
+<path fill="url(#${id}s)" d="M-1600 0H1600V400H-1600Z"/><g fill="#fff" opacity="${night * .8}">${night ? stars : ''}<circle cx="${w * .24}" cy="${270 - 180 * night}" r="34" fill="#f3f1df"/></g>
+${day ? `<g fill="${sun}"><circle cx="${x}" cy="${y}" r="74" opacity=".25"/><circle cx="${x}" cy="${y}" r="44"/></g>` : ''}
+<path fill="${far}" d="M-1600 400V250L-1420 170-1280 260-1130 150-960 280-820 190-640 275-500 190-390 250-230 125-85 250 45 180 205 290 365 155 505 250 640 185 800 280 950 160 1110 265 1270 175 1420 260 1600 190V400Z"/>
+<path fill="#fff" opacity="${.75 - night * .5}" d="M-230 125-278 164-240 178-218 160-188 184-164 183ZM365 155 321 190 355 200 377 187 407 204 417 192ZM-1130 150-1172 184-1138 194-1116 180-1092 196-1080 188ZM950 160 910 192 942 200 964 188 990 204 1000 192Z"/>
+<path fill="${mid}" d="M-1600 400V310L-1380 250-1180 345-960 280-760 350-600 300-450 235-265 335-85 285 115 355 315 275 485 345 660 290 860 350 1060 270 1290 345 1600 280V400Z"/>
+<path fill="url(#${id}w)" d="M-1600 398H1600V600H-1600Z"/><path fill="${mid}" opacity=".4" d="M-1600 400H1600V415L1290 445 1060 490 860 440 660 480 485 440 315 490 115 435-85 480-265 440-450 505-600 460-760 435-960 480-1180 440-1380 495-1600 460Z"/>
+${day ? `<g fill="${sun}" opacity=".55">${[0, 1, 2, 3, 4].map(i => `<rect x="${x - 60 + i * 9 + Math.sin(t * 60 + i) * 10}" y="${424 + i * 30}" width="${120 - i * 18}" height="6" rx="3"/>`).join('')}</g>` : ''}
+<g transform="translate(${w * (t * .34 - .2)} 500)"><path fill="#c8452f" d="M-70 0H70Q50 34 0 34T-70 0Z"/><path fill="#f3e3c8" d="M-70 0H70L64 10H-64Z"/><path fill="#3a2a22" d="M-4-120h6V2h-6Z"/><path fill="#fff6e4" d="M6-116 62-14H6Z"/><path fill="#f0c987" d="M-8-100V-14H-50Z"/></g>
+<path fill="${near}" d="M-1600 600V430H${-edge - 60}C${-edge + 120} 470 ${-edge + 230} 530 ${-edge + 370} 600ZM1600 600V420H${edge + 60}C${edge - 120} 465 ${edge - 230} 530 ${edge - 340} 600Z"/>
+${[[-edge + 40, 470, 150], [-edge + 112, 500, 195], [-edge + 190, 545, 130], [edge - 180, 545, 150], [edge - 108, 505, 215], [edge - 34, 470, 170]].map(p => tree(...p, near)).join('')}`;
+  }
+
+  const film = $('film'), from = $('from'), to = $('to'), bar = $('bar'), strip = $('strip'), play = $('play');
+  const LENGTH = 192, SHORTEST = 14;
+  const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const spoken = s => `${Math.floor(s / 60)} min ${s % 60} sec`;
+  let at = +from.value, playing = 0;
+
+  function show() {
+    const [a, b] = [+from.value, +to.value];
+    bar.style.setProperty('--a', a / LENGTH);
+    bar.style.setProperty('--b', b / LENGTH);
+    bar.style.setProperty('--at', at / LENGTH);
+    from.setAttribute('aria-valuetext', spoken(a));
+    to.setAttribute('aria-valuetext', spoken(b));
+    $('times').textContent = playing ? `${clock(at)} of ${clock(b)}` : `${clock(a)} to ${clock(b)}, ${spoken(b - a)}`;
+    play.textContent = playing ? 'Stop' : 'Play this part';
+    draw(film, at / LENGTH);
+  }
+  function stop() {
+    cancelAnimationFrame(playing);
+    playing = 0;
+  }
+  function start() {
+    let before = performance.now();
+    at = +from.value;
+    const step = now => {
+      // Much faster than real time, or nobody would wait for the night.
+      at += Math.max(0, now - before) / 1000 * 18;
+      before = now;
+      playing = at < +to.value && requestAnimationFrame(step);
+      if (!playing) at = +from.value;
+      show();
+    };
+    playing = requestAnimationFrame(step);
+  }
+  from.addEventListener('input', () => {
+    stop();
+    from.value = Math.min(from.value, to.value - SHORTEST);
+    at = +from.value;
+    show();
+  });
+  to.addEventListener('input', () => {
+    stop();
+    to.value = Math.max(to.value, +from.value + SHORTEST);
+    at = +to.value;
+    show();
+  });
+  play.addEventListener('click', () => {
+    if (playing) { stop(); at = +from.value; } else start();
+    show();
+  });
+  function layout() {
+    [...strip.children].forEach((picture, i) => draw(picture, (i + .5) / strip.children.length));
+    show();
+  }
+  addEventListener('resize', layout);
+  layout();
+  // Plays once, to show that it's a film.
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) start();
+
   const dark = matchMedia('(prefers-color-scheme: dark)');
-  const picture = document.getElementById('look');
   let colour = 'mint';
-  const show = () => { picture.src = `img/colour-${colour}-${dark.matches ? 'dark' : 'light'}.webp`; };
+  const paint = () => { $('look').src = `img/colour-${colour}-${dark.matches ? 'dark' : 'light'}.webp`; };
   // The same as in src/look.rs.
-  for (const [value, name, shade] of [['mint', 'Mint', '#4fd1b0'], ['blue', 'Blue', '#6cb6ff'], ['purple', 'Purple', '#b9a0ff'], ['pink', 'Pink', '#ff93c4'], ['red', 'Red', '#ff8f85'], ['orange', 'Orange', '#ffab5e'], ['yellow', 'Yellow', '#f2cf4a'], ['grey', 'Grey', '#c3cbd5']]) {
-    const label = document.createElement('label');
-    const dot = document.createElement('input');
+  for (const [name, shade] of Object.entries({ Mint: '#4fd1b0', Blue: '#6cb6ff', Purple: '#b9a0ff', Pink: '#ff93c4', Red: '#ff8f85', Orange: '#ffab5e', Yellow: '#f2cf4a', Grey: '#c3cbd5' })) {
+    const label = document.createElement('label'), dot = document.createElement('input');
     label.className = 'dot';
     label.style.setProperty('--c', shade);
-    Object.assign(dot, { type: 'radio', name: 'colour', value, checked: value === colour });
+    Object.assign(dot, { type: 'radio', name: 'colour', checked: name === 'Mint' });
     dot.addEventListener('change', () => {
-      colour = value;
+      colour = name.toLowerCase();
       document.documentElement.style.setProperty('--field', shade);
-      show();
+      paint();
     });
     label.append(dot, name);
-    document.getElementById('dots').append(label);
+    $('dots').append(label);
   }
-  dark.addEventListener('change', show);
-  show();
-  document.getElementById('away').hidden = navigator.userAgent.includes('Windows');
+  dark.addEventListener('change', paint);
+  paint();
+  $('away').hidden = navigator.userAgent.includes('Windows');
 }
 </script>
 </body>
