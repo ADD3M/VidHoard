@@ -92,6 +92,7 @@ pub const VIDEO: &str = "\u{E714}";
 pub const AUDIO: &str = "\u{E8D6}";
 pub const DOWNLOAD: &str = "\u{E896}";
 pub const SETTINGS: &str = "\u{E713}";
+pub const UPDATE: &str = "\u{E895}";
 
 pub fn symbol(character: &str) -> RichText {
     RichText::new(character).family(icons()).size(17.0)

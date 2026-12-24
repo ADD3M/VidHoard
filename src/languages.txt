@@ -2778,16 +2778,6 @@ ru: У вас самая новая версия.
 ja: 最新バージョンです。
 zh: 您使用的已是最新版本。
 
-An update is ready. See the top of this page.
-de: Ein Update ist verfügbar. Sieh oben auf dieser Seite nach.
-es: Hay una actualización disponible. Mira la parte superior de esta página.
-fr: Une mise à jour est disponible. Regardez en haut de cette page.
-it: È disponibile un aggiornamento. Guarda in cima a questa pagina.
-pt: Há uma atualização disponível. Veja no topo desta página.
-ru: Доступно обновление. Смотрите вверху этой страницы.
-ja: 更新があります。このページの上部をご覧ください。
-zh: 有可用更新。请查看本页顶部。
-
 Couldn't look for updates. Check your internet connection.
 de: Die Suche nach Updates hat nicht geklappt. Prüfe deine Internetverbindung.
 es: No se pudieron buscar actualizaciones. Comprueba tu conexión a internet.

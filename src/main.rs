@@ -270,8 +270,6 @@ struct Memory {
     jobs: Vec<SavedJob>,
     /// The last copied link the app offered, so it doesn't offer it again.
     offered_link: String,
-    /// The updates the user said "Not now" to, such as "yt-dlp 2026.12.12".
-    hidden_updates: Vec<String>,
 }
 
 const MEMORY_KEY: &str = "memory";
@@ -485,9 +483,6 @@ struct App {
     was_busy: bool,
     tools: Arc<Mutex<Tools>>,
     updates: Arc<Mutex<Updates>>,
-    hidden_updates: Vec<String>,
-    /// The user closed the message that the new version is ready.
-    ready_hidden: bool,
     /// The programs to update as soon as nothing is using them.
     to_update: Vec<&'static str>,
     question: Option<Question>,
@@ -527,8 +522,6 @@ impl App {
             was_busy: false,
             tools: Arc::default(),
             updates: Arc::default(),
-            hidden_updates: memory.hidden_updates,
-            ready_hidden: false,
             to_update: Vec::new(),
             question: None,
             close_confirmed: false,
@@ -558,7 +551,6 @@ impl App {
         Memory {
             jobs,
             offered_link: self.offered_link.clone(),
-            hidden_updates: self.hidden_updates.clone(),
         }
     }
 
@@ -626,13 +618,11 @@ impl App {
     }
 
     fn check_updates(&mut self, ctx: &egui::Context) {
-        // Someone who asks wants to see everything.
-        self.hidden_updates.clear();
-        self.ready_hidden = false;
         let (tools, updates, ctx) = (self.tools.clone(), self.updates.clone(), ctx.clone());
         {
             let mut updates = updates.lock().unwrap();
             updates.checking = true;
+            updates.result.clear();
             updates.problem.clear();
         }
         thread::spawn(move || {
@@ -643,7 +633,8 @@ impl App {
             updates.checking = false;
             updates.result = match &found {
                 Ok(newer) if newer.is_empty() => t("You have the newest version."),
-                Ok(_) => t("An update is ready. See the top of this page."),
+                // The button says so.
+                Ok(_) => "",
                 Err(_) => t("Couldn't look for updates. Check your internet connection."),
             }
             .into();
@@ -965,7 +956,7 @@ impl App {
                         look::with_edges(ui, edge, |ui| {
                             let top = ui.cursor().top();
                             self.setup_notice(ui);
-                            self.update_notice(ui);
+                            self.update_problem(ui);
                             if ui.cursor().top() > top {
                                 ui.add_space(10.0);
                             }
@@ -986,6 +977,11 @@ impl App {
     }
 
     fn sidebar(&mut self, ui: &mut Ui, small: bool) {
+        // First, because the tabs get the room that's left.
+        Panel::bottom("updates")
+            .show_separator_line(false)
+            .frame(Frame::new())
+            .show(ui, |ui| self.update_corner(ui, small));
         ui.add_space(6.0);
         if !small {
             ui.label(strong(APP_NAME).size(18.0));
@@ -1058,103 +1054,144 @@ impl App {
         }
     }
 
-    fn update_notice(&mut self, ui: &mut Ui) {
+    /// Says what went wrong with an update. Everything else about updates is in `update_corner`.
+    fn update_problem(&mut self, ui: &mut Ui) {
         let updates = self.updates.lock().unwrap().clone();
-        let names = updates.names();
-        let hidden = names.iter().all(|name| self.hidden_updates.contains(name));
-        let has_app = |programs: &[&str]| programs.contains(&APP_NAME);
-        if updates.progress.is_some() {
-            card(ui, |ui| {
-                ui.label(strong(t("Updating…")));
-                // The app itself can be replaced while it downloads.
-                if self.tools.lock().unwrap().updating {
-                    hint(ui, t("New downloads wait until this is finished."));
+        if updates.problem.is_empty() || updates.progress.is_some() || !self.to_update.is_empty() {
+            return;
+        }
+        card(ui, |ui| {
+            ui.colored_label(
+                palette(ui).bad,
+                t("The update didn't work, so you still have the version from before."),
+            );
+            hint(ui, &updates.problem);
+            ui.horizontal_wrapped(|ui| {
+                if ui.button(t("Try again")).clicked() {
+                    self.to_update.clone_from(&updates.failed);
                 }
-                look::progress(ui, updates.progress);
+                if updates.failed.contains(&APP_NAME)
+                    && ui.button(t("Get it from the website")).clicked()
+                {
+                    open_releases(ui);
+                }
+                if ui.button(t("Not now")).clicked() {
+                    self.updates.lock().unwrap().problem.clear();
+                }
             });
+        });
+    }
+
+    /// The place for updates at the bottom left, which is there on every tab.
+    fn update_corner(&mut self, ui: &mut Ui, small: bool) {
+        let updates = self.updates.lock().unwrap().clone();
+        let names = updates.names().join(", ");
+        let version = t("Version {version}.").replace("{version}", github::VERSION);
+        let busy = updates.checking || updates.progress.is_some();
+        // What to say, what else there is to know, and the button.
+        let (title, details, button) = if updates.progress.is_some() {
+            // The app itself can be replaced while it downloads.
+            let waits = self.tools.lock().unwrap().updating;
+            let details = t("New downloads wait until this is finished.");
+            (t("Updating…"), if waits { details } else { "" }, "")
+        } else if updates.checking {
+            (t("Checking…"), "", t("Look for updates"))
         } else if !self.to_update.is_empty() {
-            card(ui, |ui| {
-                ui.label(strong(t("Waiting to update")));
-                hint(
-                    ui,
-                    t(
-                        "The update starts by itself when the downloads that are running now have finished.",
-                    ),
-                );
-                if ui.button(t("Don't update now")).clicked() {
-                    self.to_update.clear();
-                }
-            });
-        } else if !updates.problem.is_empty() {
-            card(ui, |ui| {
-                ui.colored_label(
-                    palette(ui).bad,
-                    t("The update didn't work, so you still have the version from before."),
-                );
-                hint(ui, &updates.problem);
-                ui.horizontal_wrapped(|ui| {
-                    if ui.button(t("Try again")).clicked() {
-                        self.to_update.clone_from(&updates.failed);
-                    }
-                    if has_app(&updates.failed) && ui.button(t("Get it from the website")).clicked()
-                    {
-                        open_releases(ui);
-                    }
-                    if ui.button(t("Not now")).clicked() {
-                        self.hidden_updates = names;
-                        let mut updates = self.updates.lock().unwrap();
-                        updates.problem.clear();
-                        updates.result.clear();
-                    }
-                });
-            });
-        } else if updates.ready && self.ready_hidden {
-            // It's used the next time the app opens, so there's nothing left to say.
+            let details = t(
+                "The update starts by itself when the downloads that are running now have finished.",
+            );
+            (t("Waiting to update"), details, t("Don't update now"))
         } else if updates.ready {
-            card(ui, |ui| {
-                ui.label(strong(t("The new version is ready")));
-                hint(
-                    ui,
-                    t(
-                        "Close and open the app to use it. Your settings and downloads stay as they are.",
-                    ),
-                );
-                ui.horizontal_wrapped(|ui| {
-                    if ui.button(t("Do it now")).clicked() {
-                        github::REOPEN.store(true, Ordering::Relaxed);
-                        ui.ctx().send_viewport_cmd(ViewportCommand::Close);
-                    }
-                    if ui.button(t("Not now")).clicked() {
-                        self.ready_hidden = true;
-                    }
-                });
-            });
-        } else if !hidden {
-            card(ui, |ui| {
-                ui.label(strong(t("An update is ready")));
-                hint(ui, &names.join(", "));
-                ui.horizontal_wrapped(|ui| {
-                    if ui.button(t("Update now")).clicked() {
-                        let mut programs: Vec<_> =
-                            updates.found.iter().map(|(program, _)| *program).collect();
-                        // The tools go first, because the app may be closed as soon as it's ready.
-                        programs.sort_by_key(|program| *program == APP_NAME);
-                        self.to_update = programs;
-                    }
-                    if updates
-                        .found
-                        .iter()
-                        .any(|(program, _)| *program == APP_NAME)
-                        && ui.button(t("What's new")).clicked()
-                    {
-                        open_releases(ui);
-                    }
-                    if ui.button(t("Not now")).clicked() {
-                        self.hidden_updates = names;
-                        self.updates.lock().unwrap().result.clear();
-                    }
-                });
-            });
+            let details = t(
+                "Close and open the app to use it. Your settings and downloads stay as they are.",
+            );
+            (t("The new version is ready"), details, t("Do it now"))
+        } else if !updates.found.is_empty() {
+            (t("An update is ready"), names.as_str(), t("Update now"))
+        } else {
+            let result = updates.result.as_str();
+            (version.as_str(), result, t("Look for updates"))
+        };
+        let wants_attention = button == t("Update now") || button == t("Do it now");
+
+        let clicked = if small {
+            let lines = [button, title, details];
+            let lines: Vec<&str> = lines.into_iter().filter(|line| !line.is_empty()).collect();
+            let label = lines.join("\n");
+            let size = vec2(ui.available_width(), 40.0);
+            if busy {
+                let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+                response.widget_info(|| WidgetInfo::labeled(Role::Image, true, &label));
+                let middle = Rect::from_center_size(rect.center(), vec2(20.0, 20.0));
+                Spinner::new().paint_at(ui, middle);
+                response.on_hover_text(label);
+                false
+            } else {
+                let symbol = Button::selectable(wants_attention, look::symbol(look::UPDATE));
+                let response = ui.add(symbol.min_size(size));
+                response.widget_info(|| WidgetInfo::labeled(Role::Button, true, button));
+                if response.hovered() && !updates.result.is_empty() {
+                    // A normal one goes away with a click, just when there's something to say.
+                    response.show_tooltip_text(label);
+                } else {
+                    response.clone().on_hover_text(label);
+                }
+                response.clicked()
+            }
+        } else {
+            ui.spacing_mut().item_spacing.y = 6.0;
+            if wants_attention || updates.progress.is_some() || !self.to_update.is_empty() {
+                ui.label(strong(title));
+            } else {
+                hint(ui, title);
+            }
+            // In a very low window, the tabs need the room.
+            let room = ui.ctx().content_rect().height() > 480.0;
+            if !details.is_empty() {
+                let details = Label::new(RichText::new(details).small().weak());
+                ui.add(if room { details } else { details.truncate() });
+            }
+            if updates
+                .found
+                .iter()
+                .any(|(program, _)| *program == APP_NAME)
+                && button == t("Update now")
+                && ui.link(RichText::new(t("What's new")).small()).clicked()
+            {
+                open_releases(ui);
+            }
+            if updates.progress.is_some() {
+                look::progress(ui, updates.progress);
+                false
+            } else {
+                let size = vec2(ui.available_width(), 36.0);
+                let button = Button::selectable(wants_attention, button).min_size(size);
+                let button = if wants_attention {
+                    button
+                } else {
+                    // The usual shade can't be seen on the light sidebar.
+                    button.fill(palette(ui).control_hover)
+                };
+                ui.spacing_mut().button_padding.x = 8.0;
+                ui.vertical_centered(|ui| ui.add_enabled(!busy, button).clicked())
+                    .inner
+            }
+        };
+        if !clicked {
+            return;
+        }
+        if !self.to_update.is_empty() {
+            self.to_update.clear();
+        } else if updates.ready {
+            github::REOPEN.store(true, Ordering::Relaxed);
+            ui.ctx().send_viewport_cmd(ViewportCommand::Close);
+        } else if !updates.found.is_empty() {
+            let found = updates.found.iter().map(|(program, _)| *program);
+            self.to_update = found.collect();
+            // The tools go first, because the app may be closed as soon as it's ready.
+            self.to_update.sort_by_key(|program| *program == APP_NAME);
+        } else {
+            self.check_updates(ui.ctx());
         }
     }
 
@@ -1852,26 +1889,12 @@ impl App {
                 ),
                 &mut s.offer_copied_links,
             );
-        });
-        self.updates_card(ui);
-    }
-
-    fn updates_card(&mut self, ui: &mut Ui) {
-        let updates = self.updates.lock().unwrap().clone();
-        card(ui, |ui| {
-            let version = t("Version {version}.").replace("{version}", github::VERSION);
-            let text = format!("{version} {}", updates.result);
-            if updates.checking || updates.progress.is_some() {
-                setting(ui, APP_NAME, &version, 32.0, |ui| drop(ui.spinner()));
-            } else if button_setting(ui, APP_NAME, text.trim(), t("Look for updates")) {
-                self.check_updates(ui.ctx());
-            }
             ui.separator();
             switch(
                 ui,
                 t("Look for updates when the app opens"),
                 t("Tells you when there's a newer version. Nothing is changed until you say so."),
-                &mut self.settings.check_updates,
+                &mut s.check_updates,
             );
         });
     }
@@ -3023,18 +3046,16 @@ mod tests {
         );
         ui.get_by_label("VidHoard 9.0.0, yt-dlp 3");
         ui.get_by_label("What's new");
-        click(&mut ui, "Not now");
-        assert!(ui.query_by_label(offer).is_none());
-
-        // "Not now" is remembered, but only for these versions.
-        let memory = ui.state().memory();
-        let mut ui = harness(Settings::default(), memory);
-        ui.state().updates.lock().unwrap().found = found("9.0.0");
-        ui.run();
-        assert!(ui.query_by_label(offer).is_none());
-        ui.state().updates.lock().unwrap().found = found("9.0.1");
-        ui.run();
-        ui.get_by_label(offer);
+        // It's there on every tab, and in a small window as a symbol.
+        for size in [MIN_SIZE, [980.0, 1400.0]] {
+            ui.set_size(size.into());
+            for tab in [Tab::Audio, Tab::Downloads, Tab::Settings, Tab::Video] {
+                ui.state_mut().tab = tab;
+                ui.run();
+                let button = ui.get_by_label("Update now").rect();
+                assert!(button.right() < 216.0 && button.bottom() > size[1] - 40.0);
+            }
+        }
 
         // The tools are found, so only the running download holds the update back.
         add_job(&mut ui, "https://example.com/a", Status::Running);
@@ -3091,7 +3112,8 @@ mod tests {
         assert_eq!(ui.state().to_update, ["yt-dlp", APP_NAME]);
         click(&mut ui, "Don't update now");
         click(&mut ui, "Not now");
-        assert!(ui.query_by_label(offer).is_none());
+        assert!(ui.query_by_label("VidHoard: no internet").is_none());
+        ui.get_by_label(offer);
 
         set(
             &mut ui,
@@ -3100,9 +3122,10 @@ mod tests {
                 ..Updates::default()
             },
         );
+        ui.get_by_label("The new version is ready");
         ui.get_by_label("Do it now");
-        click(&mut ui, "Not now");
-        assert!(ui.query_by_label("The new version is ready").is_none());
+        set(&mut ui, Updates::default());
+        ui.get_by_label("Look for updates");
     }
 
     #[derive(Default)]
@@ -3139,7 +3162,6 @@ mod tests {
             app.jobs[0].state().title = "Cats | \"Dogs\" é".into();
             app.jobs[1].state().errors = vec!["ERROR: x\ny".into()];
             app.offered_link = "https://example.com/offered".into();
-            app.hidden_updates = vec!["yt-dlp 3".into()];
             app.settings.audio_format = "flac".into();
         }
 
@@ -3152,7 +3174,6 @@ mod tests {
         assert!(app.tab == Tab::Downloads, "unfinished downloads are shown");
         assert_eq!(app.settings.audio_format, "flac");
         assert_eq!(app.offered_link, "https://example.com/offered");
-        assert_eq!(app.hidden_updates, ["yt-dlp 3"]);
         assert_eq!(app.jobs.len(), REMEMBERED_JOBS + 2);
         assert_eq!(
             statuses(&ui)[..3],
@@ -3162,6 +3183,13 @@ mod tests {
         assert_eq!(app.jobs[0].state().title, "Cats | \"Dogs\" é");
         assert_eq!(app.jobs[1].state().errors, ["ERROR: x\ny"]);
         assert_eq!(app.jobs[2].request.url, "https://example.com/5");
+
+        // Version 1.2.0 also saved this. Leaving it out mustn't lose anyone's list.
+        let saved = eframe::Storage::get_string(&storage, MEMORY_KEY).unwrap();
+        let older = saved.replacen('(', "(hidden_updates:[\"yt-dlp 3\"],", 1);
+        eframe::Storage::set_string(&mut storage, MEMORY_KEY, older);
+        let memory: Memory = eframe::get_value(&storage, MEMORY_KEY).unwrap();
+        assert_eq!(memory.jobs.len(), REMEMBERED_JOBS + 2);
 
         // Something unreadable, such as from a much newer version, only loses the list.
         eframe::Storage::set_string(&mut storage, MEMORY_KEY, "(jobs: 5)".into());
