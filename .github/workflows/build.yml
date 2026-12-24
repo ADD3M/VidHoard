@@ -6,9 +6,9 @@ on:
     branches: ["**"]
     tags: ["v*"]
     # None of these end up in the app. A tag is always built, whatever changed.
-    paths-ignore: ["**.md", "LICENSE", "assets/screenshot*.png", "assets/report-button.svg"]
+    paths-ignore: ["**.md", "LICENSE", "assets/screenshot*.png", "assets/report-button.svg", "website/**", ".github/workflows/website.yml"]
   pull_request:
-    paths-ignore: ["**.md", "LICENSE", "assets/screenshot*.png", "assets/report-button.svg"]
+    paths-ignore: ["**.md", "LICENSE", "assets/screenshot*.png", "assets/report-button.svg", "website/**", ".github/workflows/website.yml"]
 
 permissions:
   contents: write # to create the release

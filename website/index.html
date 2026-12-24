@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>VidHoard: save videos and music to your PC</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A free Windows app that saves video and audio from YouTube and many other sites. Paste a link, choose how you want it, and press Download.">
+<link rel="canonical" href="https://vidhoard.add3m.co.uk/">
+<link rel="icon" href="img/icon.png">
+<meta property="og:title" content="VidHoard">
+<meta property="og:description" content="Save videos and music to your PC. Free, for Windows 10 and 11.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://vidhoard.add3m.co.uk/">
+<meta property="og:image" content="https://vidhoard.add3m.co.uk/img/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="color-scheme" content="light dark">
+<style>
+:root{color-scheme:light dark;--field:#4fd1b0;--on-field:#0a1216;--bg:light-dark(#fff,#14171c);--soft:light-dark(#f1f3f5,#1c2027);--ink:light-dark(#14191f,#e8ebef);--weak:light-dark(#525c68,#a3adb9);--line:light-dark(#d9dee3,#323a45)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:16px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ol,ul,dl,dd,figure{margin:0;padding:0}
+h1,h2{font-family:"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;font-weight:700;line-height:1.06;letter-spacing:-.022em;text-wrap:balance}
+h1{font-size:clamp(38px,5.6vw,68px)}
+h2{font-size:clamp(30px,3.8vw,46px)}
+h3{font-size:19px;line-height:1.3}
+p{max-width:62ch;text-wrap:pretty}
+a{color:inherit;text-underline-offset:.18em}
+img{display:block;max-width:100%;height:auto}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px;border-radius:6px}
+.wrap{max-width:1240px;margin-inline:auto;padding-inline:max(5vw,18px)}
+.field{background:var(--field);color:var(--on-field);transition:background-color .25s}
+section{padding-block:clamp(56px,8vw,112px)}
+
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;padding-block:18px}
+.name{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px;text-decoration:none;margin-inline-end:auto}
+.name svg{width:34px;height:34px}
+nav{display:flex;flex-wrap:wrap;gap:0 24px}
+nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:600;text-decoration:none}
+nav a:hover{text-decoration:underline}
+
+.hero{position:relative;padding-block:clamp(28px,4vw,56px) 0}
+.hero .wrap{display:grid;justify-items:center;text-align:center;gap:20px}
+.hero p{font-size:clamp(18px,1.7vw,21px);max-width:38em}
+.get{display:inline-flex;align-items:center;gap:12px;min-height:60px;padding:12px 28px;border-radius:14px;background:#0a1216;color:#fff;font-weight:700;font-size:19px;text-decoration:none}
+.get:hover{background:#222c33}
+.get svg{width:22px;height:22px;flex:none}
+.hero .small{font-size:15.5px}
+.away{font-weight:600}
+.shot{border-radius:14px;box-shadow:0 0 0 1px #0003,0 30px 60px -18px #0a121680}
+.hero .shot{margin-top:clamp(14px,2vw,28px);margin-bottom:clamp(-150px,-9vw,-36px);width:min(100%,1080px)}
+.hero+section{padding-top:clamp(110px,17vw,270px)}
+
+.part .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:32px clamp(36px,6vw,88px);align-items:center}
+.part p{color:var(--weak);margin-top:18px;font-size:19px}
+@media(min-width:860px){.part .wrap{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+
+.can{background:var(--soft)}
+.can dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:36px 48px;margin-top:clamp(28px,4vw,52px)}
+.can dt{font-weight:700;font-size:21px;margin-bottom:6px}
+.can dd{color:var(--weak)}
+
+.colours .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:36px 64px;align-items:center}
+.colours p{margin-top:16px}
+fieldset{border:0;margin:26px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,64px);gap:10px 14px}
+legend{padding:0;margin-bottom:12px;font-weight:600}
+.dot{display:grid;justify-items:center;gap:4px;font-size:14px;cursor:pointer}
+.dot input{appearance:none;width:48px;height:48px;margin:0;border-radius:50%;background:var(--c);border:4px solid var(--on-field);cursor:pointer}
+.dot input:checked{box-shadow:0 0 0 3px var(--field),0 0 0 6px var(--on-field)}
+
+.start .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:36px clamp(24px,4vw,48px);margin-top:clamp(28px,4vw,52px);list-style:none;counter-reset:n}
+.start li{counter-increment:n;border-top:3px solid var(--field);padding-top:18px}
+.start li::before{content:counter(n);display:block;font-weight:700;font-size:40px;line-height:1}
+.start h3{margin:10px 0 6px}
+.start li p{color:var(--weak)}
+
+.ask{background:var(--soft)}
+.ask .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px 64px;align-items:start}
+.ask .list{grid-column:span 1}
+@media(min-width:1000px){.ask .wrap{grid-template-columns:1fr 2fr}}
+details{border-bottom:1px solid var(--line)}
+summary{display:flex;justify-content:space-between;gap:16px;align-items:center;min-height:60px;padding-block:12px;font-weight:600;font-size:19px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:28px;font-weight:400;line-height:1;color:var(--weak)}
+details[open] summary::after{content:"\2212"}
+details p{color:var(--weak);padding-bottom:18px}
+
+.last .wrap{display:grid;justify-items:start;gap:22px}
+footer{padding-block:32px;font-size:15.5px;color:var(--weak)}
+footer .wrap{display:grid;gap:12px}
+footer nav a{font-weight:400}
+[hidden]{display:none!important}
+@media(max-width:480px){fieldset{grid-template-columns:repeat(4,1fr)}header nav{gap:0 clamp(12px,4vw,20px);font-size:16px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.field{transition:none}}
+</style>
+</head>
+<body>
+<header class="field">
+  <div class="wrap">
+    <a class="name" href="#top" id="top"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0a1216"/><path d="M17 8v11m-5.5-5L17 19.5l5.5-5.5M10.5 25.5h13" fill="none" stroke="var(--field)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>VidHoard</a>
+    <nav aria-label="Main">
+      <a href="#features">Features</a>
+      <a href="#first-start">First start</a>
+      <a href="#questions">Questions</a>
+      <a href="https://github.com/ADD3M/VidHoard">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="field hero">
+  <div class="wrap">
+    <h1>Save videos and music to your PC</h1>
+    <p>Paste a link, choose how you want it, and press Download. VidHoard works with YouTube and many other sites.</p>
+    <a class="get" href="https://github.com/ADD3M/VidHoard/releases/latest/download/VidHoard.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5.5-5L12 15.5 17.5 10M4 21h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Windows</a>
+    <p class="small">Free, for Windows 10 and 11. About 18 MB, with nothing to install.</p>
+    <p class="away" id="away" hidden>VidHoard only runs on Windows, so open this page on your PC to get it.</p>
+    <picture><source media="(max-width:600px)" srcset="img/library-small.webp" width="960" height="1200"><img class="shot" src="img/library.webp" width="2480" height="1600" alt="VidHoard's Downloads tab, with a picture, title and creator for each video, and buttons to play, find or delete it" fetchpriority="high"></picture>
+  </div>
+</div>
+
+<section class="part" id="features">
+  <div class="wrap">
+    <div>
+      <h2>Keep only the part you want</h2>
+      <p>One scene, one song, one recipe step. Drag the ends of the bar, watch your choice right there, and save just that.</p>
+    </div>
+    <img class="shot" src="img/part.webp" width="1444" height="1250" loading="lazy" alt="Save only a part in VidHoard, with a preview and a bar of small pictures from the video. The chosen part is marked, from 0:52 to 2:05">
+  </div>
+</section>
+
+<section class="can">
+  <div class="wrap">
+    <h2>Everything else it does</h2>
+    <dl>
+      <div><dt>Video in 4K and beyond</dt><dd>As MP4 or MKV, with subtitles in 18 languages if you want them.</dd></div>
+      <div><dt>Just the sound</dt><dd>MP3, M4A, Opus, FLAC or WAV, with cover art where the file type allows it.</dd></div>
+      <div><dt>Whole playlists</dt><dd>Several downloads at once. Videos you already have are skipped.</dd></div>
+      <div><dt>Pause and carry on</dt><dd>Close the app halfway if you like. Unfinished downloads wait for you.</dd></div>
+      <div><dt>Sponsors cut out</dt><dd>Leave out sponsored parts, intros and more on YouTube videos where viewers have marked them.</dd></div>
+      <div><dt>Nine languages</dt><dd>English, Deutsch, Español, Français, Italiano, Português, Русский, 日本語 and 简体中文.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="field colours">
+  <div class="wrap">
+    <div>
+      <h2>Pick your colour</h2>
+      <p>VidHoard has eight, each in a light and a dark look. Try one here and this page changes too.</p>
+      <fieldset id="dots"><legend>Colour</legend></fieldset>
+    </div>
+    <img class="shot" id="look" src="img/colour-mint-dark.webp" width="1275" height="840" loading="lazy" alt="VidHoard's Audio tab in the chosen colour">
+  </div>
+</section>
+
+<section class="start" id="first-start">
+  <div class="wrap">
+    <h2>The first time you open it</h2>
+    <ol class="cols">
+      <li><h3>Windows may warn you</h3><p>It says “Windows protected your PC”, because the app isn't signed with a paid certificate. Click <b>More info</b>, then <b>Run anyway</b>.</p></li>
+      <li><h3>Give it a minute or two</h3><p>VidHoard fetches the free tools that do the actual work: yt-dlp, FFmpeg and Deno. That's about 150 MB, once.</p></li>
+      <li><h3>Paste your first link</h3><p>Press <b>Download</b>, and the video appears in your Downloads tab.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section class="ask" id="questions">
+  <div class="wrap">
+    <h2>Questions</h2>
+    <div class="list">
+      <details open><summary>Is it safe?</summary><p>All the code is <a href="https://github.com/ADD3M/VidHoard">public on GitHub</a>, and GitHub builds the app from it. Each <a href="https://github.com/ADD3M/VidHoard/releases/latest">release</a> has a checksum, so you can check that your copy is the real one.</p></details>
+      <details><summary>Does it really cost nothing?</summary><p>Yes. There's no paid version, no account and no adverts.</p></details>
+      <details><summary>What does it send about me?</summary><p>VidHoard collects nothing about you. It contacts the sites you download from, and GitHub to get its tools and look for updates. If you cut out sponsors, it also asks SponsorBlock which parts to leave out.</p></details>
+      <details><summary>How do updates work?</summary><p>When a newer version is out, the app tells you and can update itself. Nothing changes until you press the button.</p></details>
+      <details><summary>What if a site stops working?</summary><p>Open <b>Settings → Advanced</b> and press <b>Update</b> next to yt-dlp. Sites change often, and yt-dlp changes with them. If that doesn't help, <a href="https://github.com/ADD3M/VidHoard#if-something-goes-wrong">report the problem</a>.</p></details>
+      <details><summary>Is there a Mac or phone version?</summary><p>No, VidHoard is made for Windows only.</p></details>
+      <details><summary>What am I allowed to download?</summary><p>Please only save things you have the right to, such as your own videos, or ones whose creator or licence allows it.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="field last">
+  <div class="wrap">
+    <h2>Ready when you are</h2>
+    <a class="get" href="https://github.com/ADD3M/VidHoard/releases/latest/download/VidHoard.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5.5-5L12 15.5 17.5 10M4 21h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Windows</a>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <nav aria-label="More">
+      <a href="https://github.com/ADD3M/VidHoard/releases">All versions</a>
+      <a href="https://github.com/ADD3M/VidHoard#if-something-goes-wrong">Report a problem</a>
+      <a href="https://github.com/ADD3M/VidHoard/blob/main/LICENSE">Licence (MIT)</a>
+    </nav>
+    <p>VidHoard is a separate project from yt-dlp and FFmpeg, and isn't connected to YouTube. The videos in the pictures are made-up examples. This page has no cookies or trackers.</p>
+  </div>
+</footer>
+
+<script>
+{
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const picture = document.getElementById('look');
+  let colour = 'mint';
+  const show = () => { picture.src = `img/colour-${colour}-${dark.matches ? 'dark' : 'light'}.webp`; };
+  // The same as in src/look.rs.
+  for (const [value, name, shade] of [['mint', 'Mint', '#4fd1b0'], ['blue', 'Blue', '#6cb6ff'], ['purple', 'Purple', '#b9a0ff'], ['pink', 'Pink', '#ff93c4'], ['red', 'Red', '#ff8f85'], ['orange', 'Orange', '#ffab5e'], ['yellow', 'Yellow', '#f2cf4a'], ['grey', 'Grey', '#c3cbd5']]) {
+    const label = document.createElement('label');
+    const dot = document.createElement('input');
+    label.className = 'dot';
+    label.style.setProperty('--c', shade);
+    Object.assign(dot, { type: 'radio', name: 'colour', value, checked: value === colour });
+    dot.addEventListener('change', () => {
+      colour = value;
+      document.documentElement.style.setProperty('--field', shade);
+      show();
+    });
+    label.append(dot, name);
+    document.getElementById('dots').append(label);
+  }
+  dark.addEventListener('change', show);
+  show();
+  document.getElementById('away').hidden = navigator.userAgent.includes('Windows');
+}
+</script>
+</body>
+</html>
