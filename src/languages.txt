@@ -3301,3 +3301,23 @@ pt: Se a parte escolhida começar depois do fim do vídeo, o aplicativo agora av
 ru: Если выбранная часть начинается после конца видео, приложение теперь об этом сообщает.
 ja: 選んだ部分が動画の終わりより後から始まる場合は、アプリがお知らせします。
 zh: 如果您选择的片段在视频结束之后才开始，应用现在会提示您。
+
+Easier on your PC
+de: Schont deinen PC
+es: Más ligera para tu PC
+fr: Plus léger pour votre PC
+it: Più leggera per il tuo PC
+pt: Mais leve para o seu PC
+ru: Меньше нагрузки на ПК
+ja: PCへの負担を軽減
+zh: 减轻电脑负担
+
+The moving progress bar no longer keeps your graphics card and processor busy.
+de: Der laufende Fortschrittsbalken lastet Grafikkarte und Prozessor nicht mehr aus.
+es: La barra de progreso en movimiento ya no mantiene ocupados la tarjeta gráfica y el procesador.
+fr: La barre de progression animée n'occupe plus inutilement la carte graphique et le processeur.
+it: La barra di avanzamento in movimento non tiene più occupati la scheda grafica e il processore.
+pt: A barra de progresso em movimento não ocupa mais a placa de vídeo e o processador.
+ru: Движущаяся полоса загрузки больше не нагружает видеокарту и процессор.
+ja: 動く進行状況バーが、グラフィックカードやプロセッサに負担をかけ続けることはなくなりました。
+zh: 移动的进度条不再持续占用显卡和处理器。
