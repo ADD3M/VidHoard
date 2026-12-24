@@ -1879,11 +1879,14 @@ mod tests {
                 thread::sleep(std::time::Duration::from_millis(50));
             }
             let state = job.state();
+            // The videos of a playlist are kept apart.
+            let listed = state.saved.iter().flat_map(|saved| &saved.state.files);
+            let files: Vec<PathBuf> = state.files.iter().chain(listed).cloned().collect();
             println!(
-                "{:?} {} {:?} {:?}",
-                state.status, state.activity, state.files, state.errors
+                "{:?} {} {files:?} {:?}",
+                state.status, state.activity, state.errors
             );
-            (state.status, state.files.clone())
+            (state.status, files)
         };
         thread::scope(|scope| {
             for kind in ["mp4", "mkv", "mp3", "m4a", "opus", "flac", "wav"] {
