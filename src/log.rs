@@ -102,7 +102,7 @@ pub fn site(link: &str) -> &str {
 }
 
 /// Leaves out what shouldn't be shared: the user's folder, which often contains their real name,
-/// and passwords and keys inside web addresses.
+/// and everything in a link except its site.
 pub fn private(text: &str, home: &str) -> String {
     let text = match home {
         "" => text.to_owned(),
@@ -110,18 +110,21 @@ pub fn private(text: &str, home: &str) -> String {
             .replace(home, "%USERPROFILE%")
             .replace(&home.replace('\\', "\\\\"), "%USERPROFILE%"),
     };
-    let is_end = |c: char| c.is_whitespace() || "\"'<>".contains(c);
-    // Names and passwords before the site.
+    // Links end at a space here, because quotes can be part of them.
     let mut parts = text.split("://");
     let mut shown = parts.next().unwrap_or_default().to_owned();
     for part in parts {
-        let end = part.find(|c| is_end(c) || "/?#".contains(c));
-        let (site, rest) = part.split_at(end.unwrap_or(part.len()));
+        let end = part.find(char::is_whitespace).unwrap_or(part.len());
+        let (link, rest) = part.split_at(end);
         shown += "://";
-        shown += site.rsplit('@').next().unwrap_or_default();
+        shown += site(link);
+        if link.contains(['/', '?', '#']) {
+            shown += "/…";
+        }
         shown += rest;
     }
-    // Keys after it. yt-dlp also shows the last piece of a link without the rest.
+    // yt-dlp also shows the last piece of a link without the rest, which can contain keys.
+    let is_end = |c: char| c.is_whitespace() || "\"'<>".contains(c);
     let mut result = String::new();
     let mut rest = shown.as_str();
     while let Some(start) = rest.find(['?', '#']) {
@@ -147,10 +150,18 @@ mod tests {
                     and \"http://proxy:8080\": failed";
         assert_eq!(
             private(text, "C:\\Users\\Jo Smith"),
-            "ERROR: '%USERPROFILE%\\x.mp4' from https://site.com/a?… and \"http://proxy:8080\": failed"
+            "ERROR: '%USERPROFILE%\\x.mp4' from https://site.com/… and \"http://proxy:8080\": failed"
         );
         for (text, expected) in [
             ("動画 a://", "動画 a://"),
+            (
+                "ERROR: Unsupported URL: https://site.com/s/it's-private\nx",
+                "ERROR: Unsupported URL: https://site.com/…\nx",
+            ),
+            (
+                "https://a.com/?u=https://b.com/c d",
+                "https://a.com/…://b.com/… d",
+            ),
             ("[generic] x?sig=1: failed", "[generic] x?… failed"),
             ("a.com/#key=1 b", "a.com/#… b"),
             ("Is it there? a=b #1", "Is it there? a=b #1"),
