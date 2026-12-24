@@ -9,7 +9,6 @@ use std::{
     process::Command,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicUsize, Ordering},
         mpsc::{Receiver, Sender, channel},
     },
     thread,
@@ -46,8 +45,16 @@ impl Source {
     }
 }
 
+pub enum Picture {
+    Ready(TextureHandle),
+    /// It's being made.
+    Coming,
+    None,
+}
+
 struct Wish {
     source: Source,
+    name: String,
     goal: PathBuf,
     ctx: Context,
 }
@@ -61,31 +68,41 @@ pub struct Pictures {
     /// What was asked for, and whether the saved file was there by then.
     asked: HashSet<(String, bool)>,
     queue: Option<Sender<Wish>>,
-    waiting: Arc<AtomicUsize>,
+    /// The names of those being made.
+    coming: Arc<Mutex<HashSet<String>>>,
 }
 
 impl Pictures {
     /// The picture, if it's ready. Otherwise it's made in the background, if FFmpeg is free.
-    pub fn get(&mut self, ctx: &Context, source: Source, ffmpeg: bool) -> Option<TextureHandle> {
-        let folder = self.folder.as_ref()?;
-        let name = source.name()?;
+    pub fn get(&mut self, ctx: &Context, source: Source, ffmpeg: bool) -> Picture {
+        let (Some(folder), Some(name)) = (&self.folder, source.name()) else {
+            return Picture::None;
+        };
         self.used.insert(name.clone());
         if let Some(picture) = self.shown.get(&name) {
-            return Some(picture.clone());
+            return Picture::Ready(picture.clone());
         }
         let goal = folder.join(&name);
         if let Some(image) = read(&goal) {
             let picture = ctx.load_texture(&name, image, TextureOptions::LINEAR);
             self.shown.insert(name, picture.clone());
-            return Some(picture);
+            return Picture::Ready(picture);
         }
-        if ffmpeg && self.asked.insert((name, source.file.is_some())) {
-            self.waiting.fetch_add(1, Ordering::Relaxed);
-            let ctx = ctx.clone();
-            let queue = self.queue.get_or_insert_with(|| start(&self.waiting));
-            let _ = queue.send(Wish { source, goal, ctx });
+        if ffmpeg && self.asked.insert((name.clone(), source.file.is_some())) {
+            self.coming.lock().unwrap().insert(name.clone());
+            let queue = self.queue.get_or_insert_with(|| start(&self.coming));
+            let _ = queue.send(Wish {
+                source,
+                name: name.clone(),
+                goal,
+                ctx: ctx.clone(),
+            });
         }
-        None
+        if self.coming.lock().unwrap().contains(&name) {
+            Picture::Coming
+        } else {
+            Picture::None
+        }
     }
 
     /// Frees the memory of pictures that weren't on screen since the last time.
@@ -96,7 +113,7 @@ impl Pictures {
 
     /// Whether FFmpeg is making pictures right now.
     pub fn is_busy(&self) -> bool {
-        self.waiting.load(Ordering::Relaxed) > 0
+        !self.coming.lock().unwrap().is_empty()
     }
 
     /// Deletes the pictures of everything that isn't in the list any more.
@@ -117,11 +134,11 @@ impl Pictures {
 }
 
 /// Two at a time, so one slow site doesn't hold up everything.
-fn start(waiting: &Arc<AtomicUsize>) -> Sender<Wish> {
+fn start(coming: &Arc<Mutex<HashSet<String>>>) -> Sender<Wish> {
     let (sender, receiver) = channel();
     let receiver: Arc<Mutex<Receiver<Wish>>> = Arc::new(Mutex::new(receiver));
     for _ in 0..2 {
-        let (receiver, waiting) = (receiver.clone(), waiting.clone());
+        let (receiver, coming) = (receiver.clone(), coming.clone());
         thread::spawn(move || {
             loop {
                 let wish = receiver.lock().unwrap().recv();
@@ -129,7 +146,7 @@ fn start(waiting: &Arc<AtomicUsize>) -> Sender<Wish> {
                     return;
                 };
                 make(&wish.source, &wish.goal);
-                waiting.fetch_sub(1, Ordering::Relaxed);
+                coming.lock().unwrap().remove(&wish.name);
                 wish.ctx.request_repaint();
             }
         });
@@ -198,6 +215,10 @@ mod tests {
         folder
     }
 
+    fn is_ready(picture: Picture) -> bool {
+        matches!(picture, Picture::Ready(_))
+    }
+
     fn link(link: &str) -> Source {
         Source {
             links: vec![link.into()],
@@ -219,9 +240,15 @@ mod tests {
         }
         fs::write(folder.join("other.txt"), "x").unwrap();
         let ctx = Context::default();
-        assert!(pictures.get(&ctx, one.clone(), false).is_some());
-        assert!(pictures.get(&ctx, link("https://a/3.jpg"), false).is_none());
-        assert!(pictures.get(&ctx, Source::default(), false).is_none());
+        assert!(is_ready(pictures.get(&ctx, one.clone(), false)));
+        assert!(matches!(
+            pictures.get(&ctx, link("https://a/3.jpg"), false),
+            Picture::None
+        ));
+        assert!(matches!(
+            pictures.get(&ctx, Source::default(), false),
+            Picture::None
+        ));
 
         pictures.free_unused();
         assert_eq!(pictures.shown.len(), 1);
@@ -229,8 +256,8 @@ mod tests {
         assert!(pictures.shown.is_empty());
 
         pictures.keep_only([one.clone()].into_iter());
-        assert!(pictures.get(&ctx, one, false).is_some());
-        assert!(pictures.get(&ctx, two, false).is_none());
+        assert!(is_ready(pictures.get(&ctx, one, false)));
+        assert!(matches!(pictures.get(&ctx, two, false), Picture::None));
         assert!(folder.join("other.txt").exists());
         fs::remove_dir_all(folder).unwrap();
     }
@@ -293,13 +320,16 @@ mod tests {
                 None,
             ),
         ] {
-            assert!(pictures.get(&ctx, source.clone(), true).is_none());
+            assert!(matches!(
+                pictures.get(&ctx, source.clone(), true),
+                Picture::Coming
+            ));
             let begin = Instant::now();
             while pictures.is_busy() && begin.elapsed() < Duration::from_secs(30) {
                 thread::sleep(Duration::from_millis(20));
             }
             assert!(!pictures.is_busy());
-            let made = pictures.get(&ctx, source.clone(), true).is_some();
+            let made = is_ready(pictures.get(&ctx, source.clone(), true));
             assert_eq!(made, colour.is_some(), "{:?}", source.file);
             let image = read(&folder.join("pictures").join(source.name().unwrap()));
             assert_eq!(image.is_some(), colour.is_some());

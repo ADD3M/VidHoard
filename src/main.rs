@@ -29,19 +29,25 @@ use download::{
 use eframe::egui::{
     self, Align, Button, CentralPanel, Event, Frame, Id, Image, Label, Layout, Margin, Modal,
     OpenUrl, Panel, Rect, RichText, Role, ScrollArea, Sense, Spinner, Stroke, StrokeKind, TextEdit,
-    TextureHandle, ThemePreference, Ui, UserAttentionType, Vec2, ViewportBuilder, ViewportCommand,
-    WidgetInfo, vec2,
+    ThemePreference, Ui, UserAttentionType, Vec2, ViewportBuilder, ViewportCommand, WidgetInfo,
+    vec2,
 };
 use languages::t;
 use look::{
     button_setting, card, chips, dropdown, palette, primary_button, setting, strong, switch,
     toggles,
 };
-use pictures::{Pictures, Source};
+use pictures::{Picture, Pictures, Source};
 use serde::{Deserialize, Serialize};
 
 const APP_NAME: &str = "VidHoard";
-const MIN_SIZE: [f32; 2] = [800.0, 520.0];
+const MIN_SIZE: [f32; 2] = [480.0, 400.0];
+/// Below this width, the tabs on the left are only symbols.
+const SMALL_WINDOW: f32 = 840.0;
+/// The same for every tab, so nothing jumps sideways when changing between them.
+const WIDEST_PAGE: f32 = 1800.0;
+/// The Downloads tab gets as many columns as fit, if each is at least this wide.
+const NARROWEST_DOWNLOAD: f32 = 500.0;
 const INSTALL_COMMAND: &str = "winget install yt-dlp.yt-dlp";
 const MUTAGEN_COMMAND: &str = "python -m pip install mutagen";
 
@@ -919,12 +925,21 @@ impl App {
 
     fn show(&mut self, ui: &mut Ui) {
         let p = palette(ui);
+        let small = ui.available_width() < SMALL_WINDOW;
         Panel::left("tabs")
-            .exact_size(216.0)
+            .exact_size(if small { 64.0 } else { 216.0 })
             .resizable(false)
             .show_separator_line(false)
-            .frame(Frame::new().fill(p.sidebar).inner_margin(16))
-            .show(ui, |ui| self.sidebar(ui));
+            .frame(
+                Frame::new()
+                    .fill(p.sidebar)
+                    .inner_margin(if small { 10 } else { 16 }),
+            )
+            .show(ui, |ui| self.sidebar(ui, small));
+
+        // On a big screen the page is in the middle, and not so wide that it's hard to read.
+        let edge =
+            ((ui.available_width() - WIDEST_PAGE) / 2.0).max(if small { 16.0 } else { 28.0 });
 
         if let Tab::Video | Tab::Audio = self.tab {
             Panel::bottom("action")
@@ -932,9 +947,11 @@ impl App {
                 .frame(
                     Frame::new()
                         .fill(p.card)
-                        .inner_margin(Margin::symmetric(28, 14)),
+                        .inner_margin(Margin::symmetric(0, 14)),
                 )
-                .show(ui, |ui| self.action_bar(ui));
+                .show(ui, |ui| {
+                    look::with_edges(ui, edge, |ui| self.action_bar(ui))
+                });
         }
 
         CentralPanel::default()
@@ -944,8 +961,9 @@ impl App {
                     .id_salt(self.tab as u8)
                     .auto_shrink(false)
                     .show(ui, |ui| {
-                        Frame::new().inner_margin(28).show(ui, |ui| {
-                            ui.set_max_width(ui.available_width().min(780.0));
+                        let margin = if small { 18.0 } else { 28.0 };
+                        ui.add_space(margin);
+                        look::with_edges(ui, edge, |ui| {
                             let top = ui.cursor().top();
                             self.setup_notice(ui);
                             self.update_notice(ui);
@@ -959,6 +977,7 @@ impl App {
                                 Tab::Settings => self.settings_page(ui),
                             }
                         });
+                        ui.add_space(margin);
                     });
             });
 
@@ -967,11 +986,14 @@ impl App {
         }
     }
 
-    fn sidebar(&mut self, ui: &mut Ui) {
+    fn sidebar(&mut self, ui: &mut Ui, small: bool) {
         ui.add_space(6.0);
-        ui.label(strong(APP_NAME).size(18.0));
-        ui.add_space(14.0);
-        let downloads = match self.active_jobs() {
+        if !small {
+            ui.label(strong(APP_NAME).size(18.0));
+            ui.add_space(14.0);
+        }
+        let active = self.active_jobs();
+        let downloads = match active {
             0 => t("Downloads").to_owned(),
             n => format!("{} ({n})", t("Downloads")),
         };
@@ -981,13 +1003,23 @@ impl App {
             (Tab::Downloads, look::DOWNLOAD, downloads.as_str()),
             (Tab::Settings, look::SETTINGS, t("Settings")),
         ] {
-            let button = Button::selectable(self.tab == tab, (look::symbol(icon), label))
-                .min_size(vec2(ui.available_width(), 40.0));
-            // Left-aligned text; a plain `add` would centre it.
-            let clicked = ui
-                .with_layout(Layout::top_down_justified(Align::Min), |ui| ui.add(button))
-                .inner
-                .clicked();
+            let chosen = self.tab == tab;
+            let size = vec2(ui.available_width(), 40.0);
+            let clicked = if small {
+                let button = Button::selectable(chosen, look::symbol(icon)).min_size(size);
+                let response = ui.add(button).on_hover_text(label);
+                response.widget_info(|| WidgetInfo::selected(Role::Button, true, chosen, label));
+                if tab == Tab::Downloads && active > 0 {
+                    look::badge(ui, response.rect.right_top() + vec2(-9.0, 10.0), active);
+                }
+                response.clicked()
+            } else {
+                let button = Button::selectable(chosen, (look::symbol(icon), label)).min_size(size);
+                // Left-aligned text; a plain `add` would centre it.
+                ui.with_layout(Layout::top_down_justified(Align::Min), |ui| ui.add(button))
+                    .inner
+                    .clicked()
+            };
             if clicked {
                 self.tab = tab;
             }
@@ -1014,7 +1046,7 @@ impl App {
                     t("Couldn't get everything ready. Check your internet connection and try again."),
                 );
                 hint(ui, &tools.setup_problem);
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if !tools.updating && ui.button(t("Try again")).clicked() {
                         self.check_tools(ui.ctx());
                     }
@@ -1139,7 +1171,7 @@ impl App {
         ui.separator();
         ui.label(t("You copied this link. Do you want to use it?"));
         ui.add(Label::new(RichText::new(&link).small().weak()).truncate());
-        ui.horizontal(|ui| {
+        ui.horizontal_wrapped(|ui| {
             if ui.button(t("Use it")).clicked() {
                 if !self.links.is_empty() && !self.links.ends_with('\n') {
                     self.links.push('\n');
@@ -1181,7 +1213,7 @@ impl App {
             Some(Lookup::Found(_)) => {}
             Some(Lookup::Looking) => {
                 hint(ui, t("Looking up the link…"));
-                look::progress(ui, None);
+                preview_skeleton(ui);
             }
             Some(Lookup::Failed(problem)) => {
                 hint(
@@ -1201,14 +1233,15 @@ impl App {
                 let missing = [&tools.ytdlp, &tools.ffmpeg]
                     .into_iter()
                     .any(|tool| matches!(tool, Tool::Missing));
-                hint(
-                    ui,
-                    if missing {
-                        t("There's no preview for this link, but you can still type the times.")
-                    } else {
-                        t("Looking up the link…")
-                    },
-                );
+                if missing {
+                    hint(
+                        ui,
+                        t("There's no preview for this link, but you can still type the times."),
+                    );
+                } else {
+                    hint(ui, t("Looking up the link…"));
+                    preview_skeleton(ui);
+                }
             }
             None if self.links.split_whitespace().nth(1).is_some() => hint(
                 ui,
@@ -1240,7 +1273,8 @@ impl App {
                 t("Start of the part"),
                 t("End of the part"),
             ];
-            look::range_bar(ui, names, &mut range, length, &clip.strip, clip.playing());
+            let (tried, playing) = (clip.tried(), clip.playing());
+            look::range_bar(ui, names, &mut range, length, &clip.strip, tried, playing);
             if range.0 != old.0 {
                 self.part_from = write_time(range.0);
             }
@@ -1352,6 +1386,25 @@ impl App {
 
     fn action_bar(&mut self, ui: &mut Ui) {
         let audio = self.tab == Tab::Audio;
+        if ui.available_width() < 460.0 {
+            // Too narrow for one line.
+            ui.horizontal(|ui| {
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    if ui.button(t("Change…")).clicked() {
+                        self.choose_folder(audio);
+                    }
+                    ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                        self.save_to(ui, audio);
+                    });
+                });
+            });
+            ui.vertical_centered_justified(|ui| {
+                if primary_button(ui, t("Download")).clicked() {
+                    self.add_links(audio);
+                }
+            });
+            return;
+        }
         ui.horizontal(|ui| {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if primary_button(ui, t("Download")).clicked() {
@@ -1361,12 +1414,16 @@ impl App {
                     self.choose_folder(audio);
                 }
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                    ui.label(RichText::new(t("Save to")).weak());
-                    let folder = self.settings.folder_for(audio).to_string_lossy();
-                    ui.add(Label::new(folder).truncate());
+                    self.save_to(ui, audio);
                 });
             });
         });
+    }
+
+    fn save_to(&self, ui: &mut Ui, audio: bool) {
+        ui.label(RichText::new(t("Save to")).weak());
+        let folder = self.settings.folder_for(audio).to_string_lossy();
+        ui.add(Label::new(folder).truncate());
     }
 
     fn choose_folder(&mut self, audio: bool) {
@@ -1388,7 +1445,10 @@ impl App {
             t("Download video"),
             t("Paste a link, choose how you want it, and press Download."),
         );
-        self.links_card(ui);
+        look::two_columns(ui, self, Self::links_card, Self::video_options);
+    }
+
+    fn video_options(&mut self, ui: &mut Ui) {
         let s = &mut self.settings;
         card(ui, |ui| {
             chips(
@@ -1500,7 +1560,10 @@ impl App {
             t("Download audio"),
             t("Get just the sound: music, podcasts, talks and more."),
         );
-        self.links_card(ui);
+        look::two_columns(ui, self, Self::links_card, Self::audio_options);
+    }
+
+    fn audio_options(&mut self, ui: &mut Ui) {
         let s = &mut self.settings;
         card(ui, |ui| {
             chips(
@@ -1627,29 +1690,20 @@ impl App {
         };
         let (mut delete, mut report) = (None, None);
         // Newest first.
-        for (index, job) in self.jobs.iter_mut().enumerate().rev() {
-            // What's far out of sight isn't drawn, or a long list would make the app slow.
-            let id = Id::unique(("height of download", job.number));
-            let place = ui.available_rect_before_wrap();
-            let known: Option<(f32, f32)> = ui.data(|data| data.get_temp(id));
-            let height = known.filter(|(width, _)| *width == place.width());
-            let row = |height| Rect::from_min_size(place.min, vec2(place.width(), height));
-            if let Some((_, height)) = height
-                && !ui.is_rect_visible(row(height))
-            {
-                ui.allocate_space(vec2(place.width(), height));
-                continue;
-            }
-            let picture = ui.is_rect_visible(row(90.0)).then(|| {
+        let last = self.jobs.len() - 1;
+        let numbers: Vec<usize> = self.jobs.iter().rev().map(|job| job.number).collect();
+        look::grid(ui, &numbers, NARROWEST_DOWNLOAD, |ui, position| {
+            let index = last - position;
+            let job = &mut self.jobs[index];
+            // The first time, all of them are drawn to learn how high they are.
+            let place = Rect::from_min_size(ui.cursor().min, vec2(ui.available_width(), 90.0));
+            let picture = if ui.is_rect_visible(place) {
                 self.pictures
                     .get(ui.ctx(), picture_source(job), ffmpeg_is_free)
-            });
-            let action = ui.push_id(job.number, |ui| {
-                card(ui, |ui| job_row(ui, job, picture.flatten()))
-            });
-            let height = ui.cursor().top() - place.top() - ui.spacing().item_spacing.y;
-            ui.data_mut(|data| data.insert_temp(id, (place.width(), height)));
-            match action.inner {
+            } else {
+                Picture::None
+            };
+            match job_row(ui, job, picture) {
                 Some(Action::Cancel) => job.cancel(),
                 Some(Action::Pause) => job.pause(),
                 Some(Action::Retry) => job.retry(),
@@ -1658,7 +1712,7 @@ impl App {
                 Some(Action::Report) => report = Some(job.state().errors.clone()),
                 None => {}
             }
-        }
+        });
         self.pictures.free_unused();
         if let Some(index) = delete {
             let others = self.jobs.iter().enumerate().filter(|(i, _)| *i != index);
@@ -1714,12 +1768,19 @@ impl App {
             Section::General => self.general_settings(ui),
             Section::Downloads => self.download_settings(ui),
             Section::Languages => self.language_settings(ui),
-            Section::Appearance => self.appearance_settings(ui),
+            // With nothing next to it, so the choices aren't spread across a big screen.
+            Section::Appearance => {
+                look::two_columns(ui, self, Self::appearance_settings, |_, _| ());
+            }
             Section::Advanced => self.advanced_settings(ui),
         }
     }
 
     fn general_settings(&mut self, ui: &mut Ui) {
+        look::two_columns(ui, self, Self::file_settings, Self::app_settings);
+    }
+
+    fn file_settings(&mut self, ui: &mut Ui) {
         card(ui, |ui| {
             self.folder_setting(ui, t("Save downloads to"), false);
             ui.separator();
@@ -1772,6 +1833,10 @@ impl App {
                 &mut s.save_details,
             );
         });
+    }
+
+    fn app_settings(&mut self, ui: &mut Ui) {
+        let s = &mut self.settings;
         card(ui, |ui| {
             switch(
                 ui,
@@ -1824,6 +1889,10 @@ impl App {
     }
 
     fn download_settings(&mut self, ui: &mut Ui) {
+        look::two_columns(ui, self, Self::download_basics, Self::download_extras);
+    }
+
+    fn download_basics(&mut self, ui: &mut Ui) {
         let s = &mut self.settings;
         card(ui, |ui| {
             let numbers = [(1, "1"), (2, "2"), (3, "3"), (4, "4"), (5, "5")];
@@ -1874,6 +1943,10 @@ impl App {
                 }
             }
         });
+    }
+
+    fn download_extras(&mut self, ui: &mut Ui) {
+        let s = &mut self.settings;
         card(ui, |ui| {
             switch(
                 ui,
@@ -1925,6 +1998,10 @@ impl App {
     }
 
     fn language_settings(&mut self, ui: &mut Ui) {
+        look::two_columns(ui, self, Self::main_languages, Self::subtitle_languages);
+    }
+
+    fn main_languages(&mut self, ui: &mut Ui) {
         let s = &mut self.settings;
         let changed = card(ui, |ui| {
             // Each language is shown in its own words, so anyone can find theirs.
@@ -1951,6 +2028,13 @@ impl App {
                 &choices,
             );
         });
+        if changed {
+            self.apply_look(ui.ctx());
+        }
+    }
+
+    fn subtitle_languages(&mut self, ui: &mut Ui) {
+        let s = &mut self.settings;
         card(ui, |ui| {
             toggles(
                 ui,
@@ -1963,9 +2047,6 @@ impl App {
                 t("Choose as many as you like. Turn subtitles on or off on the Video tab."),
             );
         });
-        if changed {
-            self.apply_look(ui.ctx());
-        }
     }
 
     fn appearance_settings(&mut self, ui: &mut Ui) {
@@ -1993,9 +2074,15 @@ impl App {
     }
 
     fn advanced_settings(&mut self, ui: &mut Ui) {
+        look::two_columns(ui, self, Self::tools_settings, Self::expert_settings);
+    }
+
+    fn tools_settings(&mut self, ui: &mut Ui) {
         section(ui, t("Tools this app uses"));
         card(ui, |ui| self.tools_card(ui));
+    }
 
+    fn expert_settings(&mut self, ui: &mut Ui) {
         section(ui, t("For experts"));
         let s = &mut self.settings;
         card(ui, |ui| {
@@ -2090,6 +2177,12 @@ impl App {
                 && (program == "yt-dlp" || tools.ours.contains(&program));
             if tools.updating {
                 setting(ui, name, &text, 32.0, |ui| drop(ui.spinner()));
+            } else if matches!(tool, Tool::Checking) {
+                // The button comes back here once it's found.
+                let width = look::button_width(ui, t("Update"));
+                setting(ui, name, &text, width, |ui| {
+                    look::skeleton(ui, vec2(width, 32.0), 8);
+                });
             } else if !can_update {
                 setting(ui, name, &text, 0.0, |_| {});
             } else if button_setting(ui, name, &text, t("Update"))
@@ -2160,7 +2253,7 @@ impl App {
         let modal = Modal::new(Id::unique("question"))
             .frame(Frame::popup(ui.style()).inner_margin(20).corner_radius(12))
             .show(ui.ctx(), |ui| {
-                ui.set_width(400.0);
+                ui.set_width((ui.ctx().content_rect().width() - 80.0).min(400.0));
                 ui.label(strong(title).size(18.0));
                 ui.label(text);
                 ui.add_space(8.0);
@@ -2273,7 +2366,7 @@ fn picture_source(job: &Job) -> Source {
     }
 }
 
-fn job_row(ui: &mut Ui, job: &Job, picture: Option<TextureHandle>) -> Option<Action> {
+fn job_row(ui: &mut Ui, job: &Job, picture: Picture) -> Option<Action> {
     let state = job.state();
     let mut action = None;
     let title = match state.title.as_str() {
@@ -2282,13 +2375,23 @@ fn job_row(ui: &mut Ui, job: &Job, picture: Option<TextureHandle>) -> Option<Act
     };
     let file = state.files.first();
     let file = file.filter(|_| state.status == Status::Done && !state.missing);
+    // yt-dlp hasn't said yet what's behind the link.
+    let unknown = state.status == Status::Running && state.title.is_empty();
+    let picture = match picture {
+        Picture::None if unknown => Picture::Coming,
+        picture => picture,
+    };
     ui.horizontal_top(|ui| {
-        // In a small window, long translations need the room for their buttons.
-        let small = ui.available_width() < 560.0;
-        if small {
+        // In a small space, long translations need the room for their buttons.
+        let scale = match ui.available_width() {
+            ..400.0 => 0.6,
+            ..560.0 => 0.8,
+            _ => 1.0,
+        };
+        if scale < 1.0 {
             ui.spacing_mut().button_padding.x = 10.0;
         }
-        let size = vec2(160.0, 90.0) * if small { 0.8 } else { 1.0 };
+        let size = vec2(160.0, 90.0) * scale;
         if thumbnail(ui, size, job.request.audio, picture, file.is_some())
             && let Some(file) = file
         {
@@ -2300,6 +2403,10 @@ fn job_row(ui: &mut Ui, job: &Job, picture: Option<TextureHandle>) -> Option<Act
             ui.add(Label::new(strong(title)).truncate());
             if !state.creator.is_empty() {
                 ui.add(Label::new(RichText::new(&state.creator).weak()).truncate());
+            } else if unknown {
+                ui.add_space(4.0);
+                look::skeleton(ui, vec2(ui.available_width().min(140.0), 12.0), 4);
+                ui.add_space(4.0);
             }
             status_line(ui, job, &state);
             if state.status == Status::Running {
@@ -2323,13 +2430,7 @@ fn job_row(ui: &mut Ui, job: &Job, picture: Option<TextureHandle>) -> Option<Act
 }
 
 /// The picture of a download, with a sign for video or audio. Returns whether it was clicked.
-fn thumbnail(
-    ui: &mut Ui,
-    size: Vec2,
-    audio: bool,
-    picture: Option<TextureHandle>,
-    can_play: bool,
-) -> bool {
+fn thumbnail(ui: &mut Ui, size: Vec2, audio: bool, picture: Picture, can_play: bool) -> bool {
     let sense = if can_play {
         Sense::click()
     } else {
@@ -2340,10 +2441,17 @@ fn thumbnail(
     response.widget_info(|| WidgetInfo::labeled(Role::Image, true, kind));
     let p = palette(ui);
     let symbol = if audio { look::AUDIO } else { look::VIDEO };
-    let Some(picture) = picture else {
-        ui.painter().rect_filled(rect, 8, p.control);
-        look::paint_symbol(ui, rect, symbol, 26.0, p.weak);
-        return response.clicked();
+    let picture = match picture {
+        Picture::Ready(picture) => picture,
+        Picture::Coming => {
+            look::paint_skeleton(ui, rect, 8);
+            return response.clicked();
+        }
+        Picture::None => {
+            ui.painter().rect_filled(rect, 8, p.control);
+            look::paint_symbol(ui, rect, symbol, 26.0, p.weak);
+            return response.clicked();
+        }
     };
     Image::new(&picture).corner_radius(8).paint_at(ui, rect);
     // The dark corner keeps the sign visible on any picture.
@@ -2418,22 +2526,36 @@ fn job_buttons(ui: &mut Ui, state: &State, file: Option<&PathBuf>) -> Option<Act
     action
 }
 
-fn preview(ui: &mut Ui, clip: &Clip) {
+/// The place for the preview, which is the same before and after the video is found.
+fn preview_place(ui: &mut Ui) -> (Rect, egui::Response) {
     let [w, h] = clip::PICTURE.map(|side| side as f32);
-    // As big as fits, but the bar below it should stay in view.
-    let highest = (ui.ctx().content_rect().height() * 0.42).max(200.0);
+    // As big as fits, but the bar below it should stay in view. The rest of the page takes 720.
+    let window = ui.ctx().content_rect().height();
+    let highest = (window * 0.42).clamp(160.0, 320.0).max(window - 720.0);
     let width = ui.available_width().min(highest * w / h);
     let place = vec2(ui.available_width(), width * h / w);
     let (rect, response) = ui.allocate_exact_size(place, Sense::hover());
     let rect = Rect::from_center_size(rect.center(), vec2(width, place.y));
+    (rect, response)
+}
+
+/// Keeps the room for the preview, its button and the bar while the video is being looked up.
+fn preview_skeleton(ui: &mut Ui) {
+    let (rect, _) = preview_place(ui);
+    look::paint_skeleton(ui, rect, 8);
+    let button = look::button_width(ui, t("Play this part"));
+    look::skeleton(ui, vec2(button, ui.spacing().interact_size.y), 8);
+    look::skeleton(ui, vec2(ui.available_width(), look::RANGE_BAR), 4);
+}
+
+fn preview(ui: &mut Ui, clip: &Clip) {
+    let (rect, response) = preview_place(ui);
     response.widget_info(|| WidgetInfo::labeled(Role::Image, true, t("The part to save")));
     match &clip.picture {
         Some(picture) => Image::new(picture).corner_radius(8).paint_at(ui, rect),
-        None => {
-            ui.painter().rect_filled(rect, 8, clip::NO_PICTURE);
-        }
+        None => look::paint_skeleton(ui, rect, 8),
     }
-    if clip.picture.is_none() || clip.is_loading() {
+    if clip.is_loading() {
         // The circle keeps it visible on any picture.
         let dark = clip::NO_PICTURE.gamma_multiply(0.6);
         let light = clip::ON_PICTURE;
@@ -2504,7 +2626,10 @@ fn version(program: &str, argument: &str, word: usize) -> Tool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use egui_kittest::{Harness, kittest::Queryable};
+    use egui_kittest::{
+        Harness,
+        kittest::{NodeT, Queryable},
+    };
 
     /// The app without a window, the internet or anything really starting.
     fn harness(settings: Settings, memory: Memory) -> Harness<'static, App> {
@@ -3043,6 +3168,133 @@ mod tests {
         eframe::Storage::set_string(&mut storage, MEMORY_KEY, "(jobs: 5)".into());
         assert!(eframe::get_value::<Memory>(&storage, MEMORY_KEY).is_none());
         assert!(eframe::get_value::<Settings>(&storage, eframe::APP_KEY).is_some());
+    }
+
+    /// From the smallest window to a 4K screen, nothing may stick out at the sides.
+    #[test]
+    fn every_page_fits_every_window() {
+        let mut ui = harness(Settings::default(), Memory::default());
+        for status in [
+            Status::Done,
+            Status::Failed,
+            Status::Cancelled,
+            Status::Paused,
+            Status::Running,
+        ] {
+            add_job(&mut ui, "https://example.com/a?long=0123456789", status);
+        }
+        let app = ui.state_mut();
+        app.settings.subtitles = true;
+        app.settings.skip_sponsors = true;
+        app.settings.separate_audio_folder = true;
+        app.settings.file_name.clear();
+        app.offer(Some("https://example.com/copied?long=0123456789".into()));
+        let pages: Vec<(Tab, Section)> = [Tab::Video, Tab::Audio, Tab::Downloads]
+            .into_iter()
+            .map(|tab| (tab, Section::General))
+            .chain(
+                Section::ALL
+                    .iter()
+                    .map(|(section, _)| (Tab::Settings, *section)),
+            )
+            .collect();
+        for size in [
+            MIN_SIZE,
+            [683.0, 700.0],
+            [SMALL_WINDOW - 1.0, 600.0],
+            [SMALL_WINDOW, 600.0],
+            [980.0, 760.0],
+            [1366.0, 705.0],
+            [1920.0, 1017.0],
+            [3840.0, 2097.0],
+        ] {
+            ui.set_size(size.into());
+            for (tab, section) in &pages {
+                for clip in [None, Some(Clip::example(200.0))] {
+                    let app = ui.state_mut();
+                    // Everything that can go wrong at once, and then nothing.
+                    let trouble = clip.is_none();
+                    *app.tools.lock().unwrap() = Tools {
+                        ytdlp: Tool::Missing,
+                        setup_problem: if trouble { "yt-dlp: no internet" } else { "" }.into(),
+                        fetched_size: 200_000_000,
+                        ..Tools::default()
+                    };
+                    app.updates.lock().unwrap().problem = if trouble { "x: x" } else { "" }.into();
+                    app.updates.lock().unwrap().failed = vec![APP_NAME];
+                    app.question = trouble.then_some(Question::Reset);
+                    (app.tab, app.section) = (*tab, *section);
+                    app.links = "https://example.com/a".into();
+                    app.part = true;
+                    app.clip = clip;
+                    ui.run();
+                    let mut seen = 0;
+                    for node in ui.root().children_recursive() {
+                        let node = node.accesskit_node();
+                        let (Some(rect), label) = (node.bounding_box(), node.label()) else {
+                            continue;
+                        };
+                        assert!(
+                            rect.x0 >= -0.5 && rect.x1 <= f64::from(size[0]) + 0.5,
+                            "{label:?} is at {rect:?} in a window of {size:?}"
+                        );
+                        seen += 1;
+                    }
+                    assert!(seen > 8, "{seen}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_big_screen_gets_columns() {
+        let mut ui = harness(Settings::default(), Memory::default());
+        let place = |ui: &Harness<App>, name: &str| ui.get_by_label(name).rect();
+        assert!(place(&ui, "Quality").top() > place(&ui, "Links").top());
+        ui.set_size(vec2(1920.0, 1000.0));
+        ui.run();
+        assert!(place(&ui, "Quality").left() > place(&ui, "Links").left() + 400.0);
+
+        for index in 0..100 {
+            let status = match index {
+                98 => Status::Failed,
+                _ => Status::Done,
+            };
+            add_job(&mut ui, &format!("https://example.com/{index}"), status);
+        }
+        ui.state_mut().tab = Tab::Downloads;
+        ui.run();
+        let title =
+            |ui: &Harness<App>, index: usize| place(ui, &format!("https://example.com/{index}"));
+        let [first, second, third, fourth] = [99, 98, 97, 96].map(|index| title(&ui, index));
+        assert!(first.left() < second.left() && second.left() < third.left());
+        assert!(first.top() == second.top() && second.top() == third.top());
+        assert!(fourth.left() == first.left() && fourth.top() > first.bottom());
+        // The failed one in the first row makes only that row higher, and only as much as needed.
+        let fifth_row = title(&ui, 87).top() - title(&ui, 90).top();
+        let first_row = fourth.top() - first.top();
+        assert!((120.0..170.0).contains(&fifth_row), "{fifth_row}");
+        assert!(
+            (fifth_row..fifth_row + 60.0).contains(&first_row),
+            "{first_row}"
+        );
+        assert!(
+            ui.query_by_label("https://example.com/5").is_none(),
+            "what's out of sight isn't drawn"
+        );
+        // Every button belongs to its own download.
+        ui.state_mut().delete = |_| true;
+        ui.get_by_label("Try again").click();
+        ui.run();
+        assert_eq!(statuses(&ui)[98], Status::Waiting);
+
+        // Going back to a small window puts them below each other again.
+        ui.set_size(vec2(600.0, 1000.0));
+        ui.run();
+        assert!(title(&ui, 98).top() > title(&ui, 99).bottom());
+        ui.get_by_label("Settings").click();
+        ui.run();
+        assert!(ui.state().tab == Tab::Settings, "the symbols work as tabs");
     }
 
     #[test]

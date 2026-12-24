@@ -4,8 +4,9 @@ use std::sync::Arc;
 
 use eframe::egui::{
     self, Align, Align2, Button, Color32, ComboBox, CornerRadius, CursorIcon, EventFilter,
-    FontData, FontDefinitions, FontFamily, FontId, Frame, Key, Layout, Rect, Response, RichText,
-    Role, Sense, Stroke, TextStyle, TextureHandle, Theme, Ui, WidgetInfo, pos2, vec2,
+    FontData, FontDefinitions, FontFamily, FontId, Frame, Key, Layout, Pos2, Rect, Response,
+    RichText, Role, Sense, Stroke, TextStyle, TextureHandle, Theme, Ui, UiBuilder, Vec2,
+    WidgetInfo, pos2, vec2,
 };
 
 #[derive(Clone, Copy)]
@@ -187,20 +188,163 @@ pub fn strong(text: impl Into<String>) -> RichText {
     RichText::new(text).family(bold())
 }
 
+/// The room between two cards, below each other or side by side.
+const GAP: f32 = 14.0;
+/// From this width on, a page is shown in two columns.
+const TWO_COLUMNS: f32 = 1000.0;
+
 pub fn card<R>(ui: &mut Ui, contents: impl FnOnce(&mut Ui) -> R) -> R {
+    let (inner, _) = card_of_height(ui, 0.0, contents);
+    ui.add_space(GAP - ui.spacing().item_spacing.y);
+    inner
+}
+
+/// A card that is at least `height` high. Also returns how high its contents alone make it.
+fn card_of_height<R>(ui: &mut Ui, height: f32, contents: impl FnOnce(&mut Ui) -> R) -> (R, f32) {
     let p = palette(ui);
-    let inner = Frame::new()
+    let frame = Frame::new()
         .fill(p.card)
         .stroke(Stroke::new(1.0, p.line))
         .corner_radius(12)
-        .inner_margin(18)
+        .inner_margin(if ui.available_width() < 420.0 { 14 } else { 18 });
+    let edges = frame.total_margin().sum().y;
+    frame
         .show(ui, |ui| {
             ui.set_width(ui.available_width());
-            contents(ui)
+            let inner = contents(ui);
+            let needed = ui.min_rect().height() + edges;
+            // `set_min_height` would add this below what's there already.
+            let full = Rect::from_min_size(ui.min_rect().min, vec2(0.0, height - edges));
+            if height > needed {
+                ui.expand_to_include_rect(full);
+            }
+            (inner, needed)
         })
-        .inner;
-    ui.add_space(6.0);
-    inner
+        .inner
+}
+
+/// Leaves `edge` free on the left and right. A frame's margin can't be as wide as a big screen needs.
+pub fn with_edges(ui: &mut Ui, edge: f32, contents: impl FnOnce(&mut Ui)) {
+    let place = ui.available_rect_before_wrap().shrink2(vec2(edge, 0.0));
+    ui.scope_builder(UiBuilder::new().max_rect(place), contents);
+}
+
+/// Shows two parts of a page side by side if there's room, and otherwise below each other.
+pub fn two_columns<T>(
+    ui: &mut Ui,
+    state: &mut T,
+    left: impl FnOnce(&mut T, &mut Ui),
+    right: impl FnOnce(&mut T, &mut Ui),
+) {
+    if ui.available_width() < TWO_COLUMNS {
+        left(state, ui);
+        right(state, ui);
+        return;
+    }
+    let [left_place, right_place] = [0, 1].map(|index| cell(ui, 2, index));
+    let left = column(ui, left_place, |ui| left(state, ui));
+    let right = column(ui, right_place, |ui| right(state, ui));
+    ui.allocate_space(vec2(ui.available_width(), left.max(right)));
+}
+
+/// Shows something at a place of its own, and returns how high it is.
+fn column(ui: &mut Ui, place: Rect, contents: impl FnOnce(&mut Ui)) -> f32 {
+    let builder = UiBuilder::new()
+        .id_salt(place.left() as i32)
+        .max_rect(place);
+    let mut ui = ui.new_child(builder);
+    contents(&mut ui);
+    ui.min_rect().height()
+}
+
+/// The place for one of `count` columns.
+fn cell(ui: &Ui, count: usize, index: usize) -> Rect {
+    let place = ui.available_rect_before_wrap();
+    let width = (place.width() - GAP * (count - 1) as f32) / count as f32;
+    let left = place.left() + (width + GAP) * index as f32;
+    Rect::from_min_size(pos2(left, place.top()), vec2(width, place.height()))
+}
+
+/// Shows many cards, in as many columns as fit. Those in one row are equally high. `keys` tell the
+/// cards apart, and `contents` gets their position in it and whether they can be seen.
+///
+/// What's far out of sight isn't drawn, or a long list would make the app slow.
+pub fn grid(ui: &mut Ui, keys: &[usize], narrowest: f32, mut contents: impl FnMut(&mut Ui, usize)) {
+    let columns = ((ui.available_width() + GAP) / (narrowest + GAP)) as usize;
+    let columns = columns.max(1);
+    for (row, keys) in keys.chunks(columns).enumerate() {
+        let place = ui.available_rect_before_wrap();
+        let id = |key: &usize| egui::Id::unique(("height of card", *key));
+        // Remembered from the last time each of them was drawn. While the window is being resized
+        // that may be a little off, but drawing a long list again and again would be slow.
+        let known: Option<Vec<f32>> = keys
+            .iter()
+            .map(|key| ui.data(|data| data.get_temp(id(key))))
+            .collect();
+        let highest = |heights: &[f32]| heights.iter().copied().fold(0.0, f32::max);
+        let expected = known.map_or(0.0, |heights| highest(&heights));
+        let size = |height| vec2(place.width(), height);
+        let is_seen =
+            expected == 0.0 || ui.is_rect_visible(Rect::from_min_size(place.min, size(expected)));
+        let height = if is_seen {
+            let mut heights = Vec::new();
+            for (index, key) in keys.iter().enumerate() {
+                let place = cell(ui, columns, index);
+                let mut ui = ui.new_child(UiBuilder::new().id_salt(*key).max_rect(place));
+                let least = if columns > 1 { expected } else { 0.0 };
+                let ((), height) = card_of_height(&mut ui, least, |ui| {
+                    contents(ui, row * columns + index);
+                });
+                ui.data_mut(|data| data.insert_temp(id(key), height));
+                heights.push(height);
+            }
+            let height = highest(&heights);
+            if height != expected && columns > 1 {
+                // The others in this row have to become as high.
+                ui.ctx().request_repaint();
+            }
+            height
+        } else {
+            expected
+        };
+        ui.allocate_space(size(height));
+        ui.add_space(GAP - ui.spacing().item_spacing.y);
+    }
+}
+
+/// A small number in a circle, on the corner of something.
+pub fn badge(ui: &Ui, middle: Pos2, number: usize) {
+    let p = palette(ui);
+    let text = if number > 9 {
+        "9+".to_owned()
+    } else {
+        number.to_string()
+    };
+    ui.painter().circle_filled(middle, 9.0, p.accent);
+    let font = FontId::new(11.0, bold());
+    ui.painter()
+        .text(middle, Align2::CENTER_CENTER, text, font, p.on_accent);
+}
+
+/// Holds the place of something that's on its way, and gently changes its shade meanwhile.
+pub fn paint_skeleton(ui: &Ui, place: Rect, corner: u8) {
+    if !ui.is_rect_visible(place) {
+        return;
+    }
+    let p = palette(ui);
+    // Things further to the right follow a little later, which looks like a wave.
+    let wave = ui.input(|i| i.time) * 4.0 - f64::from(place.left()) / 250.0;
+    let shade = p
+        .control
+        .lerp_to_gamma(p.control_hover, wave.sin() as f32 * 0.5 + 0.5);
+    ui.painter().rect_filled(place, corner, shade);
+    ui.ctx()
+        .request_repaint_after(std::time::Duration::from_millis(33));
+}
+
+pub fn skeleton(ui: &mut Ui, size: Vec2, corner: u8) {
+    let (place, _) = ui.allocate_exact_size(size, Sense::hover());
+    paint_skeleton(ui, place, corner);
 }
 
 /// The one main action on a page.
@@ -289,6 +433,17 @@ pub fn setting(
     width: f32,
     control: impl FnOnce(&mut Ui),
 ) {
+    if width > 60.0 && ui.available_width() - width < 200.0 {
+        // Too narrow for both. The control goes below, instead of squeezing the text.
+        ui.vertical(|ui| {
+            ui.spacing_mut().item_spacing.y = 2.0;
+            ui.label(strong(title));
+            ui.label(RichText::new(explanation).small().weak());
+            ui.add_space(6.0);
+            ui.horizontal(control);
+        });
+        return;
+    }
     ui.horizontal_top(|ui| {
         let text_width = (ui.available_width() - width - 25.0).max(120.0);
         let text =
@@ -354,14 +509,19 @@ enum Hold {
     Middle(f64),
 }
 
+/// How high the bar is.
+pub const RANGE_BAR: f32 = 52.0;
+
 /// A bar for choosing a part of something `length` long. The ends can be dragged, and so can the
 /// middle, which moves the whole part. `names` are those of the bar, its start and its end.
+/// `pictures` from number `tried` on may still be on their way.
 pub fn range_bar(
     ui: &mut Ui,
     names: [&str; 3],
     range: &mut (f64, f64),
     length: f64,
     pictures: &[Option<TextureHandle>],
+    tried: usize,
     playing: Option<f64>,
 ) {
     const HANDLE: f32 = 12.0;
@@ -370,7 +530,7 @@ pub fn range_bar(
     let shortest = 0.5_f64.max(step).min(length);
     let round = |time: f64| (time / step).round() * step;
 
-    let size = vec2(ui.available_width(), 52.0);
+    let size = vec2(ui.available_width(), RANGE_BAR);
     let (rect, bar) = ui.allocate_exact_size(size, Sense::click_and_drag());
     bar.widget_info(|| WidgetInfo::labeled(Role::Group, true, names[0]));
     // The handles are next to the part, not on it, so they never cover each other.
@@ -469,9 +629,12 @@ pub fn range_bar(
     painter.rect_filled(track, 4, p.control);
     let width = track.width() / pictures.len().max(1) as f32;
     for (index, picture) in pictures.iter().enumerate() {
+        let left = track.left() + width * index as f32;
+        let place = Rect::from_min_size(pos2(left, track.top()), vec2(width, track.height()));
+        if picture.is_none() && index >= tried {
+            paint_skeleton(ui, place.shrink2(vec2(1.0, 0.0)), 4);
+        }
         if let Some(picture) = picture {
-            let left = track.left() + width * index as f32;
-            let place = Rect::from_min_size(pos2(left, track.top()), vec2(width, track.height()));
             // Cuts off the sides or the top and bottom, instead of squeezing the picture.
             let [w, h] = picture.resolution().map(|side| side as f32);
             let shape = (place.width() / place.height()) / (w / h);

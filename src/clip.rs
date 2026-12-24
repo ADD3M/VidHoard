@@ -79,6 +79,8 @@ struct Shared {
     lookup: Lookup,
     /// Pictures along the bar that haven't been handed over for drawing yet.
     strip: Vec<(usize, ColorImage)>,
+    /// How many of them were taken or couldn't be.
+    tried: usize,
     still: Option<ColorImage>,
     /// The moment to show a picture of. Only the newest wish counts.
     wanted: Option<Wish>,
@@ -175,6 +177,15 @@ impl Clip {
 
     pub fn has_pictures(&self) -> bool {
         matches!(&lock(&self.shared).lookup, Lookup::Found(video) if video.picture.is_some())
+    }
+
+    /// How many pictures along the bar have arrived or never will. The others are on their way.
+    pub fn tried(&self) -> usize {
+        let shared = lock(&self.shared);
+        match &shared.lookup {
+            Lookup::Found(video) if video.picture.is_some() => shared.tried,
+            _ => STRIP,
+        }
     }
 
     /// Asks for a picture of the start or the end of the part. It appears a little later.
@@ -520,10 +531,11 @@ fn take_pictures(video: &Video, shared: &(Mutex<Shared>, Condvar), ctx: &Context
             ctx.request_repaint();
             return;
         }
-        drop(state);
         if asked.is_none() {
             next += 1;
+            state.tried = next;
         }
+        drop(state);
         ctx.request_repaint();
     }
 }
