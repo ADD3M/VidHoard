@@ -19,7 +19,7 @@
 @font-face{font-family:Archivo;src:url(font/archivo.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
 :root{color-scheme:light dark;--field:#4fd1b0;--ink:#0a1216;--bg:light-dark(#fff,#14171c);--text:light-dark(#14191f,#e8ebef);--weak:light-dark(#525c68,#a3adb9);--line:light-dark(#ccd3da,#3a434f);--gap:clamp(64px,9vw,128px);--side:clamp(18px,4vw,56px)}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;scroll-padding-top:104px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 Archivo,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,p,ol,dl,dd,figure{margin:0;padding:0}
 h1,h2{font-weight:800;font-stretch:125%;line-height:1.04;letter-spacing:-.025em;text-wrap:balance}
@@ -38,8 +38,14 @@ img{display:block;max-width:100%;height:auto}
 .links a:hover{text-decoration:underline}
 .get{display:inline-flex;align-items:center;gap:12px;min-height:58px;padding:12px 26px;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;font-size:19px;text-decoration:none}
 .get:hover{background:#26333a}
-.get svg{width:22px;height:22px;flex:none}
+.get svg{width:22px;height:22px;flex:none;overflow:visible}
+.get:hover .arrow{animation:drop .5s cubic-bezier(.3,1.6,.6,1)}
+@keyframes drop{0%{transform:none}45%{transform:translateY(-9px)}100%{transform:none}}
 
+/* Stays at the top, above the pile. The line sets it apart from the parts with the same colour. */
+header{position:sticky;top:0;z-index:3;box-shadow:0 1px #0a121633}
+@supports(animation-timeline:scroll()){header{animation:line linear both;animation-timeline:scroll();animation-range:0 40px}}
+@keyframes line{from{box-shadow:0 1px #0a121600}}
 header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 28px;padding-block:14px}
 .name{display:flex;align-items:center;gap:10px;font-weight:800;font-stretch:125%;font-size:19px;text-decoration:none}
 .name svg{width:32px;height:32px}
@@ -50,7 +56,7 @@ header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:spac
 
 /* The film, and the bar that works like the one in the app. */
 .film{display:block;width:100%;height:clamp(220px,min(31vw,36vh),640px);background:#58a6e0}
-.trim{background:#0f1216;color:#e8ebef;padding-block:14px clamp(26px,3vw,44px)}
+.trim{background:#0f1216;color:#e8ebef;padding-top:14px}
 .bar{--a:.27;--b:.65;--at:.27;position:relative;height:64px;margin-inline:max(1.2vw,8px)}
 .strip{position:absolute;inset:0 12px;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;overflow:hidden;border-radius:4px}
 .strip svg{display:block;width:100%;height:64px}
@@ -69,9 +75,19 @@ header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:spac
 .trim h2{margin-bottom:10px}
 .trim .weak{color:#a3adb9}
 .play{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;font-variant-numeric:tabular-nums}
-.play button{min-height:48px;min-width:160px;padding:0 20px;border:0;border-radius:10px;background:#353d48;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.play button{position:relative;z-index:2;min-height:48px;min-width:160px;padding:0 20px;border:0;border-radius:10px;background:#353d48;color:inherit;font:inherit;font-weight:600;cursor:pointer}
 .play button:hover{background:#45505e}
-@media(min-width:900px){.trim .wrap{grid-template-columns:7fr 5fr}}
+.play #save{background:var(--field);color:var(--ink)}
+.play #save:hover{background:color-mix(in srgb,var(--field),#fff 30%)}
+.play p{flex-basis:100%}
+@media(min-width:900px){.trim .wrap{grid-template-columns:7fr 5fr;align-items:start}}
+
+/* The saved parts fall onto a pile. */
+.pile{position:relative;z-index:1;height:clamp(340px,34vw,480px);pointer-events:none}
+.card{position:absolute;top:0;left:0;width:var(--w);height:calc(var(--w)*.5625);overflow:hidden;border-radius:calc(var(--w)*.055);box-shadow:0 0 0 2px #0f1216,0 10px 20px #0007;background-size:100% 300%;pointer-events:auto;touch-action:pan-y;user-select:none;cursor:grab;will-change:transform}
+.card.held{cursor:grabbing;z-index:1}
+.card svg{display:block;width:100%;height:100%}
+.card span{position:absolute;right:5%;bottom:8%;padding:1px 6px;border-radius:4px;background:#0f1216d9;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
 
 /* The app's window runs off the edge of the page. */
 .library{padding-block:var(--gap);display:grid;gap:36px 72px;align-items:center;overflow:clip}
@@ -93,7 +109,17 @@ fieldset{border:0;margin:26px 0 0;padding:0;display:grid;grid-template-columns:r
 .dot{display:grid;justify-items:center;gap:5px;font-size:14px;font-weight:600;cursor:pointer}
 .dot input{appearance:none;width:48px;height:48px;margin:0;border-radius:50%;background:var(--c);border:4px solid var(--ink);cursor:pointer}
 .dot input:checked{box-shadow:0 0 0 3px var(--field),0 0 0 6px var(--ink)}
-.colours img{border-radius:12px;box-shadow:0 0 0 1px #0003,0 28px 56px -20px #0a121699}
+.looks{--x:.5;position:relative;border-radius:12px;box-shadow:0 0 0 1px #0003,0 28px 56px -20px #0a121699}
+.looks img{width:100%;border-radius:12px}
+.looks img+img{position:absolute;inset:0;clip-path:inset(0 0 0 calc(12px + (100% - 24px)*var(--x)))}
+.looks::after{content:"";position:absolute;inset-block:0;left:calc(12px + (100% - 24px)*var(--x) - 1.5px);width:3px;background:var(--field);pointer-events:none}
+.looks input{appearance:none;position:absolute;z-index:1;inset:0;width:100%;height:100%;margin:0;background:none;cursor:ew-resize}
+.looks input::-webkit-slider-thumb{appearance:none;width:24px;height:64px;border:0;border-radius:6px;background:linear-gradient(var(--ink),var(--ink)) center/3px 24px no-repeat var(--field);box-shadow:0 2px 10px #0006}
+.looks input::-moz-range-thumb{width:24px;height:64px;border:0;border-radius:6px;background:linear-gradient(var(--ink),var(--ink)) center/3px 24px no-repeat var(--field);box-shadow:0 2px 10px #0006}
+.looks input:focus-visible{outline-color:var(--ink);border-radius:12px}
+/* A new colour spreads from its dot. */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@supports(view-transition-name:none){.field{transition:none}}
 @media(min-width:820px){.colours .wrap{grid-template-columns:5fr 7fr}}
 
 .start{padding-block:var(--gap);display:grid;gap:40px 72px;align-items:center}
@@ -117,9 +143,13 @@ details p{color:var(--weak);padding-bottom:20px}
 footer .wrap{padding-block:clamp(48px,6vw,88px) 32px;display:grid;justify-items:start;gap:24px}
 footer .links{margin-top:clamp(24px,4vw,56px)}
 footer p{font-size:15px;max-width:76ch}
+/* Not scrolled to yet. The script adds this, so without it everything is there. */
+@media screen{.soon{opacity:0}}
 [hidden]{display:none!important}
 @media(max-width:480px){.links{font-size:16px}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.field{transition:none}}
+/* On phones the links have a row of their own, and only that one stays. */
+@media(max-width:560px){header{top:-46px}header .wrap{padding-block:12px 4px}.name{flex-basis:100%}html{scroll-padding-top:76px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.field{transition:none}.get:hover .arrow{animation:none}}
 </style>
 </head>
 <body>
@@ -141,7 +171,7 @@ footer p{font-size:15px;max-width:76ch}
     <h1>Save videos and music to your PC</h1>
     <div>
       <p>Paste a link, choose how you want it, and press Download. VidHoard works with YouTube and many other sites.</p>
-      <a class="get" href="https://github.com/ADD3M/VidHoard/releases/latest/download/VidHoard.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5.5-5L12 15.5 17.5 10M4 21h16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Download for Windows</a>
+      <a class="get" href="https://github.com/ADD3M/VidHoard/releases/latest/download/VidHoard.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path class="arrow" d="M12 3v12m-5.5-5L12 15.5 17.5 10"/><path d="M4 21h16"/></g></svg>Download for Windows</a>
       <p class="small">Free, for Windows 10 and 11. About 18 MB, with nothing to install.</p>
       <p class="small" id="away" hidden><b>You need a Windows PC for this one, so open this page there to get it.</b></p>
     </div>
@@ -161,10 +191,11 @@ footer p{font-size:15px;max-width:76ch}
     <div class="wrap">
       <div>
         <h2>Keep only the part you want</h2>
-        <p class="weak">One scene, one song, one recipe step. Drag the ends of the bar to try it: the app has one just like this.</p>
+        <p class="weak">One scene, one song, one recipe step. Drag the ends of the bar and save your part: the app has a bar just like this.</p>
       </div>
-      <div class="play"><button type="button" id="play">Play this part</button><span id="times"></span></div>
+      <div class="play"><button type="button" id="save">Save this part</button><button type="button" id="play">Play this part</button><span id="times"></span><p class="weak" id="count" role="status">It lands on your pile. You can grab the videos there and throw them.</p></div>
     </div>
+    <div class="pile" id="pile" aria-hidden="true"></div>
   </div>
 </div>
 
@@ -192,10 +223,14 @@ footer p{font-size:15px;max-width:76ch}
   <div class="wrap">
     <div>
       <h2>Pick your colour</h2>
-      <p>The app has eight, each in a light and a dark look. Try one, and this page changes with it.</p>
+      <p>The app has eight, each in a light and a dark look. Try one, and this page changes with it. Drag the line to compare the looks.</p>
       <fieldset id="dots" aria-label="Colour"></fieldset>
     </div>
-    <img id="look" src="img/colour-mint-dark.webp" width="1275" height="840" loading="lazy" alt="VidHoard's Audio tab in the chosen colour">
+    <div class="looks" id="looks">
+      <img src="img/colour-mint-dark.webp" width="1275" height="840" loading="lazy" alt="VidHoard's Audio tab in the chosen colour, with the dark look on the left and the light one on the right">
+      <img src="img/colour-mint-light.webp" width="1275" height="840" loading="lazy" alt="">
+      <input type="range" min="0" max="100" value="50" aria-label="How much of the dark look you see">
+    </div>
   </div>
 </section>
 
@@ -253,7 +288,8 @@ footer p{font-size:15px;max-width:76ch}
   };
   const tree = (x, y, h, fill) => `<path fill="${fill}" d="M${x} ${y - h}l${h * .2} ${h * .4}h-${h * .08}l${h * .16} ${h * .35}h-${h * .24}v${h * .27}h-${h * .08}v-${h * .27}h-${h * .24}l${h * .16}-${h * .35}h-${h * .08}Z"/>`;
   const stars = Array.from({ length: 170 }, (_, i) => `<circle cx="${(i * 733) % 3000 - 1500}" cy="${(i * 397) % 330}" r="${.8 + i % 4 * .4}"/>`).join('');
-  function draw(svg, t) {
+  // look goes from -1 to 1. Near things move further with it, which gives the picture depth.
+  function draw(svg, t, look = 0) {
     // The picture is 600 high and as wide as there's room for. It's drawn up to 3200 wide, and cropped beyond that.
     const w = Math.min(3200, 600 * svg.clientWidth / svg.clientHeight), id = svg.id;
     const top = mix(['#2b3a6b', '#4c7fc4', '#58a6e0', '#5b9bd6', '#5a4a8c', '#141b3d', '#0b1230'], t);
@@ -263,26 +299,28 @@ footer p{font-size:15px;max-width:76ch}
     const near = mix(['#1f2c43', '#24504f', '#246052', '#3b5350', '#2c2744', '#0e142c', '#090e20'], t);
     const sun = mix(['#ffd08a', '#fff1c4', '#fffbe6', '#ffefb8', '#ffb067', '#ff8a5c'], t / .8);
     const angle = Math.PI * (1.02 - t * 1.25), x = w * .4 * Math.cos(angle), y = 390 - 300 * Math.sin(angle);
+    const move = far => `<g transform="translate(${-look * far} 0)">`;
     const night = Math.max(0, (t - .72) / .28), day = t < .84, edge = w / 2;
     svg.setAttribute('viewBox', `${-w / 2} 0 ${w} 600`);
     svg.innerHTML = `<defs><linearGradient id="${id}s" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient><linearGradient id="${id}w" x2="0" y2="1"><stop stop-color="${low}"/><stop offset="1" stop-color="${top}"/></linearGradient></defs>
-<path fill="url(#${id}s)" d="M-1600 0H1600V400H-1600Z"/><g fill="#fff" opacity="${night * .8}">${night ? stars : ''}<circle cx="${w * .24}" cy="${270 - 180 * night}" r="34" fill="#f3f1df"/></g>
-${day ? `<g fill="${sun}"><circle cx="${x}" cy="${y}" r="74" opacity=".25"/><circle cx="${x}" cy="${y}" r="44"/></g>` : ''}
-<path fill="${far}" d="M-1600 400V250L-1420 170-1280 260-1130 150-960 280-820 190-640 275-500 190-390 250-230 125-85 250 45 180 205 290 365 155 505 250 640 185 800 280 950 160 1110 265 1270 175 1420 260 1600 190V400Z"/>
-<path fill="#fff" opacity="${.75 - night * .5}" d="M-230 125-278 164-240 178-218 160-188 184-164 183ZM365 155 321 190 355 200 377 187 407 204 417 192ZM-1130 150-1172 184-1138 194-1116 180-1092 196-1080 188ZM950 160 910 192 942 200 964 188 990 204 1000 192Z"/>
-<path fill="${mid}" d="M-1600 400V310L-1380 250-1180 345-960 280-760 350-600 300-450 235-265 335-85 285 115 355 315 275 485 345 660 290 860 350 1060 270 1290 345 1600 280V400Z"/>
+<path fill="url(#${id}s)" d="M-1600 0H1600V400H-1600Z"/>${move(4)}<g fill="#fff" opacity="${night * .8}">${night ? stars : ''}<circle cx="${w * .24}" cy="${270 - 180 * night}" r="34" fill="#f3f1df"/></g>
+${day ? `<g fill="${sun}"><circle cx="${x}" cy="${y}" r="74" opacity=".25"/><circle cx="${x}" cy="${y}" r="44"/></g>` : ''}</g>
+${move(12)}<path fill="${far}" d="M-1600 400V250L-1420 170-1280 260-1130 150-960 280-820 190-640 275-500 190-390 250-230 125-85 250 45 180 205 290 365 155 505 250 640 185 800 280 950 160 1110 265 1270 175 1420 260 1600 190V400Z"/>
+<path fill="#fff" opacity="${.75 - night * .5}" d="M-230 125-278 164-240 178-218 160-188 184-164 183ZM365 155 321 190 355 200 377 187 407 204 417 192ZM-1130 150-1172 184-1138 194-1116 180-1092 196-1080 188ZM950 160 910 192 942 200 964 188 990 204 1000 192Z"/></g>
+${move(24)}<path fill="${mid}" d="M-1600 400V310L-1380 250-1180 345-960 280-760 350-600 300-450 235-265 335-85 285 115 355 315 275 485 345 660 290 860 350 1060 270 1290 345 1600 280V400Z"/></g>
 <path fill="url(#${id}w)" d="M-1600 398H1600V600H-1600Z"/><path fill="${mid}" opacity=".4" d="M-1600 400H1600V415L1290 445 1060 490 860 440 660 480 485 440 315 490 115 435-85 480-265 440-450 505-600 460-760 435-960 480-1180 440-1380 495-1600 460Z"/>
 ${day ? `<g fill="${sun}" opacity=".55">${[0, 1, 2, 3, 4].map(i => `<rect x="${x - 60 + i * 9 + Math.sin(t * 60 + i) * 10}" y="${424 + i * 30}" width="${120 - i * 18}" height="6" rx="3"/>`).join('')}</g>` : ''}
-<g transform="translate(${w * (t * .34 - .2)} 500)"><path fill="#c8452f" d="M-70 0H70Q50 34 0 34T-70 0Z"/><path fill="#f3e3c8" d="M-70 0H70L64 10H-64Z"/><path fill="#3a2a22" d="M-4-120h6V2h-6Z"/><path fill="#fff6e4" d="M6-116 62-14H6Z"/><path fill="#f0c987" d="M-8-100V-14H-50Z"/></g>
-<path fill="${near}" d="M-1600 600V430H${-edge - 60}C${-edge + 120} 470 ${-edge + 230} 530 ${-edge + 370} 600ZM1600 600V420H${edge + 60}C${edge - 120} 465 ${edge - 230} 530 ${edge - 340} 600Z"/>
-${[[-edge + 40, 470, 150], [-edge + 112, 500, 195], [-edge + 190, 545, 130], [edge - 180, 545, 150], [edge - 108, 505, 215], [edge - 34, 470, 170]].map(p => tree(...p, near)).join('')}`;
+<g transform="translate(${w * (t * .34 - .2) - look * 36} 500) rotate(${Math.sin(t * 130) * 2})"><path fill="#c8452f" d="M-70 0H70Q50 34 0 34T-70 0Z"/><path fill="#f3e3c8" d="M-70 0H70L64 10H-64Z"/><path fill="#3a2a22" d="M-4-120h6V2h-6Z"/><path fill="#fff6e4" d="M6-116 62-14H6Z"/><path fill="#f0c987" d="M-8-100V-14H-50Z"/></g>
+${move(60)}<path fill="${near}" d="M-1600 600V430H${-edge - 60}C${-edge + 120} 470 ${-edge + 230} 530 ${-edge + 370} 600ZM1600 600V420H${edge + 60}C${edge - 120} 465 ${edge - 230} 530 ${edge - 340} 600Z"/>
+${[[-edge + 40, 470, 150], [-edge + 112, 500, 195], [-edge + 190, 545, 130], [edge - 180, 545, 150], [edge - 108, 505, 215], [edge - 34, 470, 170]].map(p => tree(...p, near)).join('')}</g>`;
   }
 
   const film = $('film'), from = $('from'), to = $('to'), bar = $('bar'), strip = $('strip'), play = $('play');
   const LENGTH = 192, SHORTEST = 14;
   const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
   const spoken = s => `${Math.floor(s / 60)} min ${s % 60} sec`;
-  let at = +from.value, playing = 0;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let at = +from.value, playing = 0, look = 0;
 
   function show() {
     const [a, b] = [+from.value, +to.value];
@@ -293,7 +331,7 @@ ${[[-edge + 40, 470, 150], [-edge + 112, 500, 195], [-edge + 190, 545, 130], [ed
     to.setAttribute('aria-valuetext', spoken(b));
     $('times').textContent = playing ? `${clock(at)} of ${clock(b)}` : `${clock(a)} to ${clock(b)}, ${spoken(b - a)}`;
     play.textContent = playing ? 'Stop' : 'Play this part';
-    draw(film, at / LENGTH);
+    draw(film, at / LENGTH, look);
   }
   function stop() {
     cancelAnimationFrame(playing);
@@ -335,11 +373,43 @@ ${[[-edge + 40, 470, 150], [-edge + 112, 500, 195], [-edge + 190, 545, 130], [ed
   addEventListener('resize', layout);
   layout();
   // Plays once, to show that it's a film.
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) start();
+  if (!still) start();
 
-  const dark = matchMedia('(prefers-color-scheme: dark)');
+  let target = 0, looking = 0;
+  const turn = () => {
+    look += (target - look) * .09;
+    looking = Math.abs(target - look) > .003 && requestAnimationFrame(turn);
+    if (!playing) show();
+  };
+  const lookAt = x => {
+    target = x;
+    looking ||= requestAnimationFrame(turn);
+  };
+  if (!still) {
+    film.addEventListener('pointermove', e => e.pointerType === 'mouse' && lookAt(e.clientX / innerWidth * 2 - 1));
+    film.addEventListener('pointerleave', () => lookAt(0));
+  }
+
+  const looks = $('looks'), [darkLook, lightLook, divider] = looks.children;
+  divider.addEventListener('input', () => looks.style.setProperty('--x', divider.value / 100));
   let colour = 'mint';
-  const paint = () => { $('look').src = `img/colour-${colour}-${dark.matches ? 'dark' : 'light'}.webp`; };
+  async function paint(shade, dot) {
+    const wanted = colour, files = ['dark', 'light'].map(look => `img/colour-${colour}-${look}.webp`);
+    // The pictures first, so that they change together with the page.
+    await Promise.allSettled(files.map(file => Object.assign(new Image, { src: file }).decode()));
+    if (wanted !== colour) return;
+    const change = () => {
+      document.documentElement.style.setProperty('--field', shade);
+      [darkLook.src, lightLook.src] = files;
+    };
+    if (still || !document.startViewTransition) return change();
+    const { x, y, width } = dot.getBoundingClientRect(), [cx, cy] = [x + width / 2, y + width / 2];
+    const far = Math.hypot(Math.max(cx, innerWidth - cx), Math.max(cy, innerHeight - cy));
+    document.startViewTransition(change).ready.then(() => document.documentElement.animate(
+      { clipPath: [`circle(0 at ${cx}px ${cy}px)`, `circle(${far}px at ${cx}px ${cy}px)`] },
+      { duration: 650, easing: 'cubic-bezier(.5,0,.2,1)', pseudoElement: '::view-transition-new(root)' },
+    )).catch(() => {}); // Another colour was chosen meanwhile.
+  }
   // The same as in src/look.rs.
   for (const [name, shade] of Object.entries({ Mint: '#4fd1b0', Blue: '#6cb6ff', Purple: '#b9a0ff', Pink: '#ff93c4', Red: '#ff8f85', Orange: '#ffab5e', Yellow: '#f2cf4a', Grey: '#c3cbd5' })) {
     const label = document.createElement('label'), dot = document.createElement('input');
@@ -348,14 +418,222 @@ ${[[-edge + 40, 470, 150], [-edge + 112, 500, 195], [-edge + 190, 545, 130], [ed
     Object.assign(dot, { type: 'radio', name: 'colour', checked: name === 'Mint' });
     dot.addEventListener('change', () => {
       colour = name.toLowerCase();
-      document.documentElement.style.setProperty('--field', shade);
-      paint();
+      paint(shade, dot);
     });
     label.append(dot, name);
     $('dots').append(label);
   }
-  dark.addEventListener('change', paint);
-  paint();
+
+  // The pile: boxes that fall, push each other and come to rest. Everything is in pixels and seconds.
+  const pile = $('pile'), cards = [], world = { x: 0, y: 0, vx: 0, vy: 0, w: 0, im: 0, ii: 0 };
+  const STEP = 1 / 240;
+  let held = null, moving = 0, quiet = 0, last = 0, spare = 0, made = 0, wide = pile.clientWidth, high = pile.clientHeight;
+
+  const corners = b => {
+    const [c, s] = [Math.cos(b.a), Math.sin(b.a)];
+    return [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => [b.x + c * b.hw * i - s * b.hh * j, b.y + s * b.hw * i + c * b.hh * j]);
+  };
+  // Where two boxes touch. The side with the smallest overlap decides the direction to push.
+  function touch(a, b, found) {
+    if (Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r) return;
+    let best = -Infinity, p, q, nx, ny, reach, side;
+    for (const [one, two] of [[a, b], [b, a]]) {
+      const [c, s, d, e] = [Math.cos(one.a), Math.sin(one.a), Math.cos(two.a), Math.sin(two.a)];
+      for (const [ax, ay, half, other] of [[c, s, one.hw, one.hh], [-s, c, one.hh, one.hw]]) {
+        const apart = (two.x - one.x) * ax + (two.y - one.y) * ay;
+        const gap = Math.abs(apart) - half - two.hw * Math.abs(ax * d + ay * e) - two.hh * Math.abs(ay * d - ax * e);
+        if (gap > 0) return;
+        if (gap > best + .2) {
+          const sign = apart < 0 ? -1 : 1;
+          [best, p, q, nx, ny, reach, side] = [gap, one, two, ax * sign, ay * sign, half, other];
+        }
+      }
+    }
+    // The edge of q that faces p, cut off at the ends of p's side.
+    const [d, e] = [Math.cos(q.a), Math.sin(q.a)], [u, v] = [nx * d + ny * e, ny * d - nx * e];
+    const flat = Math.abs(u) > Math.abs(v), sign = -Math.sign(flat ? u : v);
+    const [ex, ey, out, half] = flat ? [d * sign, e * sign, q.hw, q.hh] : [-e * sign, d * sign, q.hh, q.hw];
+    const along = ([x, y]) => (y - p.y) * nx - (x - p.x) * ny;
+    let ends = [1, -1].map(k => [q.x + ex * out - ey * half * k, q.y + ey * out + ex * half * k]);
+    const [from, to] = ends.map(along);
+    if (Math.max(from, to) < -side || Math.min(from, to) > side) return;
+    ends = [from, to].map(at => {
+      const k = from === to ? 0 : (Math.min(side, Math.max(-side, at)) - from) / (to - from);
+      return [ends[0][0] + (ends[1][0] - ends[0][0]) * k, ends[0][1] + (ends[1][1] - ends[0][1]) * k];
+    });
+    for (const [x, y] of ends) {
+      const deep = reach - (x - p.x) * nx - (y - p.y) * ny;
+      if (deep > 0) found.push({ a: p, b: q, x, y, nx, ny, deep });
+    }
+  }
+  const push = (b, x, y, ix, iy) => {
+    b.vx += ix * b.im;
+    b.vy += iy * b.im;
+    b.w += (x * iy - y * ix) * b.ii;
+  };
+  function simulate() {
+    const found = [];
+    for (const b of cards) {
+      b.vy += 2400 * STEP;
+      b.w *= .998;
+      const fast = Math.hypot(b.vx, b.vy) / 2600;
+      if (fast > 1) { b.vx /= fast; b.vy /= fast; }
+    }
+    if (held) {
+      const { b } = held, [c, s] = [Math.cos(b.a), Math.sin(b.a)];
+      const [x, y] = [c * held.x - s * held.y, s * held.x + c * held.y];
+      const k = .3 / (b.im + b.ii * (x * x + y * y));
+      push(b, x, y, ((held.toX - b.x - x) * 25 - b.vx + b.w * y) * k, ((held.toY - b.y - y) * 25 - b.vy - b.w * x) * k);
+      b.w *= .985;
+    }
+    cards.forEach((b, i) => {
+      for (const [x, y] of corners(b)) {
+        if (y > high) found.push({ a: world, b, x, y, nx: 0, ny: -1, deep: y - high });
+        if (x < 0) found.push({ a: world, b, x, y, nx: 1, ny: 0, deep: -x });
+        if (x > wide) found.push({ a: world, b, x, y, nx: -1, ny: 0, deep: x - wide });
+      }
+      for (let j = i + 1; j < cards.length; j++) touch(b, cards[j], found);
+    });
+    for (const c of found) {
+      const { a, b, nx, ny } = c;
+      [c.ax, c.ay, c.bx, c.by, c.up, c.rub] = [c.x - a.x, c.y - a.y, c.x - b.x, c.y - b.y, 0, 0];
+      const weight = (x, y) => 1 / (a.im + b.im + a.ii * (c.ax * y - c.ay * x) ** 2 + b.ii * (c.bx * y - c.by * x) ** 2);
+      c.kn = weight(nx, ny);
+      c.kt = weight(-ny, nx);
+      c.speed = (x, y) => (b.vx - b.w * c.by - a.vx + a.w * c.ay) * x + (b.vy + b.w * c.bx - a.vy - a.w * c.ax) * y;
+      const into = c.speed(nx, ny);
+      c.bounce = Math.max(Math.min(300, Math.max(0, c.deep - .6) * 36), into < -150 ? -into * .22 : 0);
+    }
+    for (let i = 0; i < 9; i++) for (const c of found) {
+      const { a, b, nx, ny } = c;
+      const up = Math.max(0, c.up + (c.bounce - c.speed(nx, ny)) * c.kn), n = up - c.up;
+      c.up = up;
+      push(a, c.ax, c.ay, -nx * n, -ny * n);
+      push(b, c.bx, c.by, nx * n, ny * n);
+      const rub = Math.max(-up * .42, Math.min(up * .42, c.rub - c.speed(-ny, nx) * c.kt)), t = rub - c.rub;
+      c.rub = rub;
+      push(a, c.ax, c.ay, ny * t, -nx * t);
+      push(b, c.bx, c.by, -ny * t, nx * t);
+    }
+    let calm = !held;
+    for (const b of cards) {
+      b.x += b.vx * STEP;
+      b.y += b.vy * STEP;
+      b.a += b.w * STEP;
+      if (Math.hypot(b.vx, b.vy) > 14 || Math.abs(b.w) > .15) calm = false;
+    }
+    quiet = calm ? quiet + STEP : 0;
+  }
+  const place = () => cards.forEach(b => { b.card.style.transform = `translate(${b.x - b.hw}px,${b.y - b.hh}px) rotate(${b.a}rad)`; });
+  function frame(now) {
+    spare = Math.min(.034, spare + (now - last) / 1000);
+    last = now;
+    for (; spare >= STEP; spare -= STEP) simulate();
+    place();
+    // Once everything lies still, nothing is worked out any more.
+    moving = quiet < .4 && requestAnimationFrame(frame);
+  }
+  function wake() {
+    quiet = 0;
+    if (still && !held) {
+      for (let i = 0; i < 2400 && quiet < .4; i++) simulate();
+      place();
+    } else if (!moving) {
+      last = performance.now();
+      moving = requestAnimationFrame(frame);
+    }
+  }
+  // A card starts at x, y and shows a drawing, one of the pictures in pile.webp, or a moment of the film.
+  function drop({ drawing, picture, moment, long }, x, y, a) {
+    const w = Math.max(92, Math.min(190, innerWidth * .14)), card = document.createElement('div');
+    card.className = 'card';
+    card.style.setProperty('--w', `${w}px`);
+    if (picture !== undefined) card.style.background = `url(img/pile.webp) 0 ${picture * 50}%/100% 300%`;
+    else card.innerHTML = `<svg id="card${made++}" viewBox="0 0 160 90">${drawing ?? ''}</svg>`;
+    pile.append(card);
+    if (moment !== undefined) draw(card.firstChild, moment);
+    if (long) card.append(Object.assign(document.createElement('span'), { textContent: long }));
+    const [hw, hh] = [w / 2, w * .28125], b = { card, saved: !!long, hw, hh, r: Math.hypot(hw, hh), x: Math.max(hw, Math.min(wide - hw, x)), y, a, vx: 0, vy: 0, w: 0, im: 1, ii: 3 / (hw * hw + hh * hh) };
+    cards.push(b);
+    // Only as many as leave the buttons above free. The oldest saved part goes first.
+    if (cards.length > Math.max(example.length + 1, wide * high * .42 / (w * w * .5625))) {
+      const old = cards.splice(cards.findIndex(one => one.saved), 1)[0].card;
+      old.animate({ opacity: 0 }, { duration: 250, fill: 'forwards' }).onfinish = () => old.remove();
+    }
+    card.addEventListener('dragstart', e => e.preventDefault());
+    card.addEventListener('pointerdown', e => {
+      if (e.button) return;
+      const box = pile.getBoundingClientRect(), [toX, toY] = [e.clientX - box.x, e.clientY - box.y];
+      const [c, s, dx, dy] = [Math.cos(b.a), Math.sin(b.a), toX - b.x, toY - b.y];
+      held = { b, toX, toY, x: c * dx + s * dy, y: c * dy - s * dx };
+      card.setPointerCapture(e.pointerId);
+      card.classList.add('held');
+      wake();
+    });
+    card.addEventListener('pointermove', e => {
+      if (held?.b !== b) return;
+      const box = pile.getBoundingClientRect();
+      [held.toX, held.toY] = [e.clientX - box.x, e.clientY - box.y];
+    });
+    card.addEventListener('lostpointercapture', () => {
+      if (held?.b === b) held = null;
+      card.classList.remove('held');
+      wake();
+    });
+    wake();
+    return b;
+  }
+  $('save').addEventListener('click', () => {
+    const [a, b] = [+from.value, +to.value], box = pile.getBoundingClientRect(), track = bar.getBoundingClientRect();
+    const middle = (a + b) / 2 / LENGTH;
+    // It jumps out of the bar, from the part that was chosen.
+    const card = drop({ moment: middle, long: clock(b - a) }, track.x + track.width * middle - box.x, track.y + 32 - box.y, 0);
+    [card.vx, card.vy, card.w] = [(middle < .5 ? 1 : -1) * 160, -620, (middle < .5 ? 1 : -1) * 2.5];
+    $('count').textContent = `Saved ${clock(a)} to ${clock(b)}. It's on your pile.`;
+  });
+  new ResizeObserver(() => {
+    const before = high;
+    [wide, high] = [pile.clientWidth, pile.clientHeight];
+    for (const b of cards) b.y += high - before;
+    if (cards.length) wake();
+  }).observe(pile);
+
+  const badge = music => `<rect x="6" y="6" width="26" height="24" rx="5" fill="#0f1216b8"/><path fill="#fff" d="${music ? 'M15 22.5a3 2.4 0 1 1-1.6-2.1V11.5l10-2v10.6a3 2.4 0 1 1-1.6-2.1V13.3l-6.8 1.4Z' : 'M14 12v12l11-6Z'}"/>`;
+  const example = [
+    { picture: 0 },
+    { drawing: `<path fill="#2f8f83" d="M0 0h160v90H0z"/><path fill="#267a70" d="M0 0h20L70 90H50ZM60 0h20l50 90h-20ZM120 0h20l20 36v36Z"/><rect x="96" y="44" width="58" height="10" rx="5" fill="#1b1f26"/><circle cx="72" cy="49" r="33" fill="#1b1f26"/><circle cx="72" cy="49" r="28" fill="#333a45"/><path fill="#fff" d="M52 46c2-14 18-17 27-11s17 7 15 18-13 15-21 13-23-4-21-20Z"/><circle cx="72" cy="49" r="9" fill="#ffb52e"/>${badge()}` },
+    { picture: 2 },
+    { drawing: `<path fill="#8fd3f2" d="M0 0h160v90H0z"/><g fill="#fff"><ellipse cx="38" cy="52" rx="22" ry="7"/><ellipse cx="50" cy="46" rx="14" ry="8"/><ellipse cx="138" cy="24" rx="18" ry="6"/></g><path fill="#5fb574" d="M0 90V74q40-16 80-4t80-6v26Z"/><path stroke="#6b3f2a" stroke-width="1.5" d="m85 49 7 13m16-13-7 13"/><path fill="#e8553f" d="M97 8c18 0 27 13 27 24 0 13-16 21-19 26H89c-3-5-19-13-19-26 0-11 9-24 27-24Z"/><path fill="#ffd15c" d="M97 8c7 0 11 13 11 24s-5 21-6 26H92c-1-5-6-15-6-26s4-24 11-24Z"/><rect x="91" y="62" width="12" height="9" rx="2" fill="#8a5233"/>${badge()}` },
+    { moment: .74 },
+    { drawing: `<path fill="#6b4fd0" d="M0 0h160v90H0z"/><path fill="#8468e6" d="M0 62 160 18v24L0 86Z"/><rect x="38" y="18" width="90" height="56" rx="6" fill="#1c1a2b"/><rect x="45" y="24" width="76" height="32" rx="3" fill="#ffd9e6"/><path fill="#ff7aa8" d="M45 48h76v4H45z"/><rect x="58" y="31" width="50" height="14" rx="7" fill="#1c1a2b"/><circle cx="67" cy="38" r="4.5" fill="#fff"/><circle cx="99" cy="38" r="4.5" fill="#fff"/><path fill="#39365a" d="m58 74 4-11h42l4 11Z"/>${badge(true)}` },
+    { picture: 1 },
+    { drawing: `<path fill="#171c40" d="M0 0h160v90H0z"/><g fill="#fff"><circle cx="50" cy="20" r="1.2"/><circle cx="22" cy="56" r="1.4"/><circle cx="142" cy="16" r="1.4"/><circle cx="110" cy="34" r="1"/><circle cx="64" cy="74" r="1.2"/><circle cx="104" cy="10" r="1.2"/></g><circle cx="132" cy="72" r="26" fill="#ff8a5c"/><path fill="#e06a45" d="M107 78q26 8 51-2-3 20-26 22-19-2-25-20Z"/><g transform="translate(74 44) rotate(48)"><path fill="#ffb52e" d="M-5 18H5L0 36Z"/><path fill="#e8553f" d="M-7 4-16 20-6 17ZM7 4 16 20 6 17Z"/><path fill="#f3f1ea" d="M0-28C11-14 11 6 7 18H-7C-11 6-11-14 0-28Z"/><circle cy="-6" r="4.5" fill="#4b9fd6"/></g>${badge()}` },
+    { moment: .3 },
+  ];
+  new IntersectionObserver((seen, watcher) => {
+    if (!seen.some(entry => entry.isIntersecting)) return;
+    watcher.disconnect();
+    example.forEach((one, i) => {
+      const fall = () => drop(one, wide * (.12 + i * .37 % .76), -160 - (still ? i * 150 : 0), i * 1.7 % 1 - .5);
+      if (still) fall(); else setTimeout(fall, i * 110);
+    });
+  }, { threshold: .15 }).observe(pile);
+
+  // Things pop in when they're first scrolled to, one after the other.
+  if (!still) {
+    const watcher = new IntersectionObserver(seen => seen.filter(entry => entry.isIntersecting).forEach(({ target }, i) => {
+      watcher.unobserve(target);
+      target.classList.remove('soon');
+      const from = target.matches('picture, .looks, figure') ? 'translateY(80px) rotate(-4deg) scale(.86)' : 'translateY(36px) scale(.92)';
+      target.animate({ opacity: [0, 1, 1], transform: [from, 'none'] }, { duration: 650, delay: i * 65, easing: 'cubic-bezier(.25,1.5,.45,1)', fill: 'backwards' });
+    }), { rootMargin: '0px 0px -8%' });
+    for (const one of document.querySelectorAll('.library > *, .list h2, .list dl > div, .colours h2, .colours p, .dot, .looks, .start h2, .start li, .start figure, .ask h2, details, footer h2, footer .get')) {
+      if (one.getBoundingClientRect().top < innerHeight) continue;
+      one.classList.add('soon');
+      watcher.observe(one);
+    }
+  }
+
   $('away').hidden = navigator.userAgent.includes('Windows');
 }
 </script>
