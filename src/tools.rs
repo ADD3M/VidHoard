@@ -354,7 +354,7 @@ mod tests {
         fs::remove_dir_all(folder).unwrap();
     }
 
-    /// Downloads about 150 MB. The folder's name has letters from several alphabets on purpose.
+    /// Downloads about 160 MB. The folder's name has letters from several alphabets on purpose.
     #[test]
     #[ignore = "needs the internet"]
     fn programs_are_fetched_and_run() {

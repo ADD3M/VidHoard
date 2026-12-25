@@ -40,8 +40,7 @@ jobs:
           gh run download $run --name VidHoard
           if ($LASTEXITCODE -eq 0 -and (Test-Path VidHoard.exe)) { "found=true" >> $env:GITHUB_OUTPUT }
 
-      - run: rustup update stable --no-self-update && rustup default stable
-        if: steps.tested.outputs.found != 'true'
+      # The Rust that GitHub's machines come with. Updating it takes time, and then every library is compiled again.
       - id: rust
         if: steps.tested.outputs.found != 'true'
         run: |

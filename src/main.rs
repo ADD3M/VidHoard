@@ -15,6 +15,7 @@ mod tools;
 
 use std::{
     collections::HashSet,
+    fs,
     os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::Command,
@@ -229,6 +230,9 @@ fn main() -> eframe::Result {
     log::start(&log::folder());
     let exe = std::env::current_exe().unwrap_or_default();
     github::clean_up(exe.clone());
+    if eframe::storage_dir(APP_NAME).is_some_and(|folder| bring_back_settings(&folder)) {
+        log::write("The settings were damaged, so the copy is used");
+    }
     let icon = eframe::icon_data::from_png_bytes(include_bytes!("../assets/icon.png"))
         .expect("the icon is a valid PNG");
     let options = eframe::NativeOptions {
@@ -302,6 +306,36 @@ impl Default for Memory {
 }
 
 const MEMORY_KEY: &str = "memory";
+
+/// Where eframe saves the settings and the list of downloads, and the copy of the last good one.
+/// eframe empties the file before it writes, so a full drive or a power cut can leave half of it.
+fn settings_files(folder: &Path) -> (PathBuf, PathBuf) {
+    (folder.join("app.ron"), folder.join("app.ron.copy"))
+}
+
+fn is_whole(file: &Path) -> bool {
+    // Line breaks inside the values are written as `\n`, so only the real end looks like this.
+    fs::read(file).is_ok_and(|text| text.ends_with(b"\n}"))
+}
+
+fn copy_settings(folder: &Path) {
+    let (file, copy) = settings_files(folder);
+    let part = folder.join("app.ron.part");
+    // Renamed at the end, or a full drive could ruin the copy too.
+    if is_whole(&file) && fs::copy(&file, &part).is_ok() && is_whole(&part) {
+        let _ = fs::rename(&part, copy);
+    }
+}
+
+/// Returns whether the copy was needed.
+fn bring_back_settings(folder: &Path) -> bool {
+    let (file, copy) = settings_files(folder);
+    // Someone who deleted the file wants to start over.
+    let damaged = file.exists() && !is_whole(&file) && is_whole(&copy);
+    let brought_back = damaged && fs::rename(copy, file).is_ok();
+    copy_settings(folder);
+    brought_back
+}
 /// How many finished downloads are remembered. Unfinished ones always are.
 const REMEMBERED_JOBS: usize = 1000;
 
@@ -2046,7 +2080,7 @@ impl App {
                     t("Forget them"),
                 ) {
                     for audio in [false, true] {
-                        let _ = std::fs::remove_file(download::record(folder, audio));
+                        let _ = fs::remove_file(download::record(folder, audio));
                     }
                 }
             }
@@ -2504,6 +2538,10 @@ impl eframe::App for App {
 
     fn save(&mut self, storage: &mut dyn eframe::Storage) {
         self.sort_out();
+        if let Some(folder) = &self.records {
+            // What was saved the last time, because the new one is only written after this.
+            copy_settings(folder);
+        }
         eframe::set_value(storage, eframe::APP_KEY, &self.settings);
         eframe::set_value(storage, MEMORY_KEY, &self.memory());
     }
@@ -2844,6 +2882,30 @@ mod tests {
     fn statuses(ui: &Harness<App>) -> Vec<Status> {
         let jobs = ui.state().jobs.iter();
         jobs.map(|job| job.state().status).collect()
+    }
+
+    #[test]
+    fn damaged_settings_come_back() {
+        let folder = std::env::temp_dir().join(format!("vidhoard-copy-{}", std::process::id()));
+        fs::create_dir_all(&folder).unwrap();
+        let (file, copy) = settings_files(&folder);
+        let start = || {
+            bring_back_settings(&folder);
+            fs::read_to_string(&file).unwrap_or_default()
+        };
+        assert_eq!(start(), "", "a first start");
+        let good = "{\n    \"app\": \"(a:1)\",\n}";
+        fs::write(&file, good).unwrap();
+        assert_eq!(start(), good);
+        for damaged in ["", "{\n    \"app\": \"(a:1)", "{\n    \"app\": \"(x:{\\n}"] {
+            fs::write(&file, damaged).unwrap();
+            copy_settings(&folder);
+            assert_eq!(fs::read_to_string(&copy).unwrap(), good, "kept");
+            assert_eq!(start(), good, "{damaged:?}");
+        }
+        fs::remove_file(&file).unwrap();
+        assert_eq!(start(), "", "deleted to start over");
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

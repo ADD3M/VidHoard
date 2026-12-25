@@ -765,8 +765,8 @@ fn in_pieces<T>(
 }
 
 fn to_samples(bytes: &[u8]) -> Vec<f32> {
-    let sample = |bytes: &[u8]| f32::from_le_bytes(bytes.try_into().expect("four bytes"));
-    bytes.chunks_exact(4).map(sample).collect()
+    let (samples, _) = bytes.as_chunks();
+    samples.iter().copied().map(f32::from_le_bytes).collect()
 }
 
 /// The sound as it arrives from FFmpeg. If that takes a while, there's silence in between, which
