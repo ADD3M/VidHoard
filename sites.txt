@@ -1,0 +1,10 @@
+2026.12.12
+https://commons.wikimedia.org/wiki/File:Big_Buck_Bunny_4K.webm => wikimedia.org 634.553 source
+https://archive.org/details/BigBuckBunny_124 => archive.org 596.46 2
+https://vimeo.com/1084537 => ERROR: [vimeo] 1084537: The web client only works when logged-in. Use --cookies, --cookies-from-browser, --username and --password, --netrc-cmd, or --netrc (vimeo) to pro
+https://www.ted.com/talks/ken_robinson_says_schools_kill_creativity => TedTalk 1151 h264-1200k
+https://www.youtube.com/watch?v=jNQXAC9IVRw => ERROR: [youtube] jNQXAC9IVRw: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See
+https://www.youtube.com/watch?v=aqz-KE-bpKQ => ERROR: [youtube] aqz-KE-bpKQ: Sign in to confirm you’re not a bot. This helps protect our community. Use --cookies-from-browser or --cookies for the authentication. See
+https://media.ccc.de/v/36c3-10652-bahnmining_-_punktlichkeit_ist_eine_zier => media.ccc.de 3709 deu-eng-h264-hd
+https://soundcloud.com/forss/flickermood => soundcloud 213.886 hls_aac_160k
+https://www.dailymotion.com/video/x5kesuj => dailymotion 187 hls-380
