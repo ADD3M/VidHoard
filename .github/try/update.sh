@@ -1,5 +1,5 @@
 # Temporary. An older app updates itself to the published one.
-T=$PWD/.github/try; O=$HOME/out; mkdir -p $O "$HOME/My apps ü"; cp VidHoard.AppImage "$HOME/My apps ü/VidHoard.AppImage"; cd "$HOME/My apps ü"; chmod 750 VidHoard.AppImage
+T=$PWD/.github/try; O=$HOME/out; unset WAYLAND_DISPLAY; mkdir -p $O "$HOME/My apps ü"; cp VidHoard.AppImage "$HOME/My apps ü/VidHoard.AppImage"; cd "$HOME/My apps ü"; chmod 750 VidHoard.AppImage
 export DISPLAY=:9; Xvfb :9 -screen 0 1280x900x24 & sleep 2; openbox & sleep 1
 /usr/libexec/at-spi-bus-launcher --launch-immediately & sleep 1
 gdbus call --session --dest org.a11y.Bus --object-path /org/a11y/bus --method org.freedesktop.DBus.Properties.Set org.a11y.Status IsEnabled '<true>'

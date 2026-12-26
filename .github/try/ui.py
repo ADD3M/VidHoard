@@ -30,7 +30,7 @@ def act(n):
     for i in range(Atspi.Action.get_n_actions(n) if n.get_action_iface() else 0):
         if Atspi.Action.get_action_name(n, i).lower() in ('click', 'press', 'activate', 'open', 'default.activate', 'toggle', ''): return Atspi.Action.do_action(n, i)
     return 'no action'
-who = 'vidhoard'
+who = 'apprun'
 args = sys.argv[1:]
 if args[0].startswith('@'): who = args.pop(0)[1:]
 Atspi.init()

@@ -30,7 +30,7 @@ jobs:
         with: {name: old}
       - run: |
           sudo apt-get update -qq; sudo apt-get install -qq --no-install-recommends xvfb openbox wmctrl imagemagick libegl1 libgl1-mesa-dri mesa-vulkan-drivers at-spi2-core gir1.2-atspi-2.0 python3-gi libglib2.0-bin fuse3 > /dev/null
-          timeout 240 dbus-run-session -- bash .github/try/update.sh > ~/update.txt 2>&1; mv ~/update.txt ~/out/
+          mkdir -p ~/out; timeout 240 dbus-run-session -- bash .github/try/update.sh > ~/out/update.txt 2>&1
       - if: always()
         run: &send |
           cd ~/out && git init -q . && git add -A && git -c user.name=try -c user.email=try@localhost commit -qm out && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/try/${{ github.job }}${{ matrix.on }}
@@ -47,23 +47,9 @@ jobs:
       - uses: actions/checkout@v7
       - run: |
           sudo apt-get update -qq
-          common="wl-clipboard ffmpeg pulseaudio-utils pipewire-pulse pipewire-alsa wireplumber at-spi2-core gir1.2-atspi-2.0 python3-gi libglib2.0-bin fuse3 dbus-user-session dbus-bin xdg-utils desktop-file-utils libegl1 libgl1-mesa-dri mesa-vulkan-drivers xwayland fonts-noto-cjk"
+          common="wayland-utils python3-pil wl-clipboard ffmpeg pulseaudio-utils pipewire-pulse pipewire-alsa wireplumber at-spi2-core gir1.2-atspi-2.0 python3-gi libglib2.0-bin fuse3 dbus-user-session dbus-bin xdg-utils desktop-file-utils libegl1 libgl1-mesa-dri mesa-vulkan-drivers xwayland fonts-noto-cjk"
           if [ ${{ matrix.name }} = gnome ]; then more="gnome-shell nautilus xdg-desktop-portal-gnome xdg-desktop-portal-gtk yaru-theme-gtk adwaita-icon-theme"; else more="kwin-wayland plasma-workspace dolphin xdg-desktop-portal-kde kde-spectacle kio breeze"; fi
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -yqq --no-install-recommends $common $more > ~/apt.txt 2>&1 || tail -5 ~/apt.txt
-          mkdir -p ~/out; timeout 420 bash .github/try/desktop.sh ${{ matrix.name }} > ~/out/desktop.txt 2>&1; tail -5 ~/apt.txt > ~/out/apt.txt
-      - if: always()
-        run: *send
-  sites:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - run: mkdir -p ~/out; bash .github/try/sites.sh > ~/out/sites.txt 2>&1
-      - if: always()
-        run: *send
-  systems:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7
-      - run: timeout 400 bash .github/try/tools.sh
+          mkdir -p ~/out; timeout 420 bash .github/try/desktop.sh ${{ matrix.name }} > ~/out/desktop.txt 2>&1 || true; tail -5 ~/apt.txt > ~/out/apt.txt
       - if: always()
         run: *send
