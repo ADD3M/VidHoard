@@ -3372,6 +3372,26 @@ ru: Движущаяся полоса загрузки больше не наг�
 ja: 動く進行状況バーが、グラフィックカードやプロセッサに負担をかけ続けることはなくなりました。
 zh: 移动的进度条不再持续占用显卡和处理器。
 
+VidHoard for Linux
+de: VidHoard für Linux
+es: VidHoard para Linux
+fr: VidHoard pour Linux
+it: VidHoard per Linux
+pt: VidHoard para Linux
+ru: VidHoard для Linux
+ja: Linux版VidHoard
+zh: Linux 版 VidHoard
+
+The app now runs on Linux too. You can download it for a Linux PC from the same page as this one.
+de: Die App läuft jetzt auch unter Linux. Du kannst sie für einen Linux-PC auf derselben Seite herunterladen wie diese hier.
+es: La aplicación ahora también funciona en Linux. Puedes descargarla para un PC con Linux en la misma página que esta.
+fr: L'application fonctionne désormais aussi sous Linux. Vous pouvez la télécharger pour un PC Linux sur la même page que celle-ci.
+it: Ora l'app funziona anche su Linux. Puoi scaricarla per un PC Linux dalla stessa pagina di questa.
+pt: O aplicativo agora também funciona no Linux. Você pode baixá-lo para um PC com Linux na mesma página deste.
+ru: Приложение теперь работает и в Linux. Его можно скачать для компьютера с Linux на той же странице, что и это.
+ja: アプリがLinuxでも動くようになりました。Linuxパソコン用は、このアプリと同じページからダウンロードできます。
+zh: 本应用现在也能在 Linux 上运行。您可以在同一页面下载适用于 Linux 电脑的版本。
+
 Your settings are safer
 de: Deine Einstellungen sind sicherer
 es: Tus ajustes están más seguros

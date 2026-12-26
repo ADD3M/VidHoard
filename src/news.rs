@@ -9,6 +9,13 @@ type Change = (&'static str, &'static str);
 /// Newest version first. `the_newest_version_has_news` makes sure none is forgotten.
 pub const NEWS: &[(&str, &[Change])] = &[
     (
+        "1.3.0",
+        &[(
+            "VidHoard for Linux",
+            "The app now runs on Linux too. You can download it for a Linux PC from the same page as this one.",
+        )],
+    ),
+    (
         "1.2.5",
         &[(
             "Your settings are safer",
