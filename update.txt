@@ -1,0 +1,79 @@
+The XKEYBOARD keymap compiler (xkbcomp) reports:
+> Warning:          Could not resolve keysym XF86CameraAccessEnable
+> Warning:          Could not resolve keysym XF86CameraAccessDisable
+> Warning:          Could not resolve keysym XF86CameraAccessToggle
+> Warning:          Could not resolve keysym XF86NextElement
+> Warning:          Could not resolve keysym XF86PreviousElement
+> Warning:          Could not resolve keysym XF86AutopilotEngageToggle
+> Warning:          Could not resolve keysym XF86MarkWaypoint
+> Warning:          Could not resolve keysym XF86Sos
+> Warning:          Could not resolve keysym XF86NavChart
+> Warning:          Could not resolve keysym XF86FishingChart
+> Warning:          Could not resolve keysym XF86SingleRangeRadar
+> Warning:          Could not resolve keysym XF86DualRangeRadar
+> Warning:          Could not resolve keysym XF86RadarOverlay
+> Warning:          Could not resolve keysym XF86TraditionalSonar
+> Warning:          Could not resolve keysym XF86ClearvuSonar
+> Warning:          Could not resolve keysym XF86SidevuSonar
+> Warning:          Could not resolve keysym XF86NavInfo
+Errors from xkbcomp are not fatal to the X server
+Openbox-Message: Unable to find a valid menu file "/var/lib/openbox/debian-menu.xml"
+dbus-daemon[3425]: [session uid=1001 pid=3425] Activating service name='ca.desrt.dconf' requested by ':1.0' (uid=1001 pid=3438 comm="/usr/libexec/at-spi-bus-launcher --launch-immediat" label="unconfined")
+dbus-daemon[3425]: [session uid=1001 pid=3425] Successfully activated service 'ca.desrt.dconf'
+()
+a819396bbd4d40386b269b76080cf1aa508ad41f13e59ddfbba758321c59da28  VidHoard.AppImage
+dbus-daemon[3445]: Activating service name='org.a11y.atspi.Registry' requested by ':1.0' (uid=1001 pid=3459 comm="python3 /home/runner/work/VidHoard/VidHoard/.githu" label="unconfined")
+dbus-daemon[3445]: Successfully activated service 'org.a11y.atspi.Registry'
+SpiRegistry daemon is running with well-known name - org.a11y.atspi.Registry
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+there: Update now
+MISSING: Settings
+MISSING: Appearance
+MISSING: Light
+/home/runner/work/VidHoard/VidHoard/.github/try/ui.py:31: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  if Atspi.Action.get_action_name(n, i).lower() in ('click', 'press', 'activate', 'open', 'default.activate', 'toggle', ''): return Atspi.Action.do_action(n, i)
+press Update now True
+there: Do it now
+total 19288
+drwxr-xr-x  2 runner runner     4096 Dec 26 11:43 .
+drwxr-x--- 15 runner runner     4096 Dec 26 11:43 ..
+-rwxr-x---  1 runner runner  9632248 Dec 26 11:43 VidHoard.AppImage
+-rwxr-x---  1 runner runner 10107384 Dec 26 11:43 VidHoard.AppImage.old
+/home/runner/work/VidHoard/VidHoard/.github/try/ui.py:31: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  if Atspi.Action.get_action_name(n, i).lower() in ('click', 'press', 'activate', 'open', 'default.activate', 'toggle', ''): return Atspi.Action.do_action(n, i)
+press Do it now True
+libEGL warning: DRI3 error: Could not get DRI3 device
+libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
+before 3456, now 3568
+total 9416
+drwxr-xr-x  2 runner runner    4096 Dec 26 11:43 .
+drwxr-x--- 15 runner runner    4096 Dec 26 11:43 ..
+-rwxr-x---  1 runner runner 9632248 Dec 26 11:43 VidHoard.AppImage
+90d229c1022265b4d58e7a0e67b78a217a5e65645c476c4dbf85276d6bc34753  VidHoard.AppImage
+90d229c1022265b4d58e7a0e67b78a217a5e65645c476c4dbf85276d6bc34753  VidHoard.AppImage
+label: Version 1.3.0.
+link: What's new
+label: The safe choice. Above 1080p, sites often only offer newer formats, so you may get one of those.
+label: What's new in VidHoard
+label: You now have version 1.3.0.
+/home/runner/My apps ü/VidHoard.AppImage on /tmp/.mount_VidHoaLlepIK type fuse.VidHoard.AppImage (ro,nosuid,nodev,relatime,user_id=1001,group_id=1001)
+/home/runner/My apps ü/VidHoard.AppImage on /tmp/.mount_VidHoaPKeFGo type fuse.VidHoard.AppImage (ro,nosuid,nodev,relatime,user_id=1001,group_id=1001)
+/tmp/.mount_VidHoaLlepIK
+/tmp/.mount_VidHoaPKeFGo
+2026-12-26 11:43:28  VidHoard 1.2.9 started
+2026-12-26 11:43:29  Looked for a newer version of the app: Ok(Some(("VidHoard", "1.3.0")))
+2026-12-26 11:43:39  Ubuntu 24.04.5 LTS (, )
+    yt-dlp 2026.12.12 (fetched by the app)
+    FFmpeg N-130785-g19653953bc-20261225 (fetched by the app)
+    Deno 2.9.10 (fetched by the app)
+2026-12-26 11:43:47  Updated VidHoard: Ok(())
+2026-12-26 11:43:48  Closed
+2026-12-26 11:43:48  VidHoard 1.3.0 started
+2026-12-26 11:43:48  Looked for a newer version of the app: Ok(None)
+2026-12-26 11:43:48  Ubuntu 24.04.5 LTS (, )
+    yt-dlp 2026.12.12 (fetched by the app)
+    FFmpeg N-130785-g19653953bc-20261225 (fetched by the app)
+    Deno 2.9.10 (fetched by the app)
+closed
+ls: cannot access '/tmp/.mount_*': No such file or directory
