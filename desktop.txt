@@ -1,0 +1,223 @@
+total 0
+drwx------ 4 runner runner 160 Dec 26 11:30 .
+drwxr-xr-x 3 root   root    60 Dec 26 11:29 ..
+srw-rw-rw- 1 runner runner   0 Dec 26 11:30 bus
+drwx------ 2 runner runner 160 Dec 26 11:30 gnupg
+srw------- 1 runner runner   0 Dec 26 11:30 openssh_agent
+srw-rw-rw- 1 runner runner   0 Dec 26 11:30 pk-debconf-socket
+srw-rw-rw- 1 runner runner   0 Dec 26 11:30 snapd-session-agent.socket
+drwxr-xr-x 7 runner runner 220 Dec 26 11:42 systemd
+Running as unit: shell.service; invocation ID: b1a61d645c514c458ecd626e13ddbb6c
+XAUTHORITY=/run/user/1001/.mutter-Xwaylandauth.V0LW03
+()
+()
+
+## desktop
+Using Wayland display name 'wayland-try'
+Registering session with GDM
+Error loading calendars: Error calling StartServiceByName for org.gnome.Shell.CalendarServer: Process org.gnome.Shell.CalendarServer exited with status 1
+Error registering session with GDM: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.DisplayManager was not provided by any .service files
+Failed to launch ibus-daemon: Failed to execute child process “ibus-daemon” (No such file or directory)
+Error looking up permission: GDBus.Error:org.freedesktop.portal.Error.NotFound: No entry for geolocation
+Failed to register AuthenticationAgent
+GNOME Shell started at Sat Dec 26 2026 11:42:53 GMT+0000 (Coordinated Universal Time)
+Registering display with GDM
+Error registering display with GDM: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.gnome.DisplayManager was not provided by any .service files
+No permission to control network connections: Polkit.Error: GDBus.Error:org.freedesktop.PolicyKit1.Error.Failed: Action org.freedesktop.NetworkManager.network-control is not registered
+Failed to start camera monitor
+DISPLAY=:0
+active
+active
+active
+Server Name: PulseAudio (on PipeWire 1.6.2)
+Default Sink: @DEFAULT_SINK@
+
+## start
+there: Paste
+tools after 4 s
+application: AppRun
+label: Version 1.3.0.
+link: What's new
+toggle button: Look for updates
+label: VidHoard
+toggle button:  Video
+toggle button:  Audio
+toggle button:  Downloads
+toggle button:  Settings
+button: Download
+button: Change…
+label: Save to
+label: /home/runner/Downloads
+label: Getting things ready…
+label: Fetching the free tools this app needs. This only happens once, and you can already add links.
+label: Download video
+label: Paste a link, choose how you want it, and press Download.
+label: Links
+button: Paste
+label: One per line. Works with YouTube and many other sites.
+entry: Links
+label: Save only a part
+label: Choose one scene or song on a bar with pictures from the video.
+toggle button: Save only a part
+label: Quality
+toggle button: Best available
+toggle button: 4K
+toggle button: 1440p
+toggle button: 1080p
+toggle button: 720p
+toggle button: 480p
+toggle button: 360p
+label: If a video isn't available in this quality, you get the closest one.
+label: File type
+toggle button: MP4
+toggle button: MKV
+label: Plays on almost every phone, TV and computer.
+label: Include subtitles
+label: Adds subtitles you can turn on and off in your player.
+toggle button: Include subtitles
+label: Use the video's thumbnail
+label: Shows the thumbnail as the file's picture in your folders.
+toggle button: Use the video's thumbnail
+label: Smoothness
+toggle button: Smoothest
+toggle button: Up to 30 per second
+label: Smoother video makes bigger files. This only matters if the site offers both.
+label: Compatibility
+toggle button: Works everywhere
+toggle button: Smaller files
+label: The safe choice. Above 1080p, sites often only offer newer formats, so you may get one of those.
+
+## clipboard
+/home/runner/work/VidHoard/VidHoard/.github/try/ui.py:31: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  if Atspi.Action.get_action_name(n, i).lower() in ('click', 'press', 'activate', 'open', 'default.activate', 'toggle', ''): return Atspi.Action.do_action(n, i)
+press Paste True
+entry: Links = 'http://127.0.0.1:8000/A%20test,%2050%25%20&%20more.mp4\n'
+
+## folder
+/home/runner/work/VidHoard/VidHoard/.github/try/ui.py:31: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  if Atspi.Action.get_action_name(n, i).lower() in ('click', 'press', 'activate', 'open', 'default.activate', 'toggle', ''): return Atspi.Action.do_action(n, i)
+press Change… True
+['gnome-shell', 'xdg-desktop-portal-gtk', 'AppRun']
+MISSING: Audio
+MISSING: Download audio
+FROZEN while the picker is open
+org.freedesktop.impl.portal.PermissionStore  7225 xdg-permission- runner :1.9          use
+org.freedesktop.impl.portal.desktop.gnome       - -               -      (activatable) -  
+org.freedesktop.impl.portal.desktop.gtk      7291 xdg-desktop-por runner :1.17         use
+org.freedesktop.portal.Desktop               7277 xdg-desktop-por runner :1.13         use
+org.freedesktop.portal.Documents             7282 xdg-document-po runner :1.14         use
+org.freedesktop.portal.Tracker                  - -               -      (activatable) -  
+-- portal
+application: xdg-desktop-portal-gtk
+-- nautilus
+-- zenity
+MISSING: Video
+
+## part
+/home/runner/work/VidHoard/VidHoard/.github/try/ui.py:31: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  if Atspi.Action.get_action_name(n, i).lower() in ('click', 'press', 'activate', 'open', 'default.activate', 'toggle', ''): return Atspi.Action.do_action(n, i)
+press Save only a part True
+MISSING: Play this part
+MISSING: Stop
+/home/runner/work/VidHoard/VidHoard/.github/try/ui.py:31: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  if Atspi.Action.get_action_name(n, i).lower() in ('click', 'press', 'activate', 'open', 'default.activate', 'toggle', ''): return Atspi.Action.do_action(n, i)
+press Save only a part True
+[Parsed_volumedetect_0 @ 0x7fc070002000] mean_volume: -91.0 dB
+[Parsed_volumedetect_0 @ 0x7fc070002000] max_volume: -91.0 dB
+
+## download
+/home/runner/work/VidHoard/VidHoard/.github/try/ui.py:31: DeprecationWarning: Atspi.Action.get_action_name is deprecated
+  if Atspi.Action.get_action_name(n, i).lower() in ('click', 'press', 'activate', 'open', 'default.activate', 'toggle', ''): return Atspi.Action.do_action(n, i)
+press Download True
+MISSING: Downloads
+Films
+toggle button:  Settings
+button: Download
+button: Change…
+label: Save to
+label: /home/runner/Downloads
+label: Download video
+label: Paste a link, choose how you want it, and press Download.
+label: Links
+button: Paste
+label: One per line. Works with YouTube and many other sites.
+entry: Links = 'http://127.0.0.1:8000/A%20test,%2050%25%20&%20more.mp4\n'
+label: Save only a part
+label: Choose one scene or song on a bar with pictures from the video.
+toggle button: Save only a part
+label: Quality
+toggle button: Best available
+toggle button: 4K
+toggle button: 1440p
+toggle button: 1080p
+toggle button: 720p
+toggle button: 480p
+toggle button: 360p
+label: If a video isn't available in this quality, you get the closest one.
+label: File type
+toggle button: MP4
+toggle button: MKV
+label: Plays on almost every phone, TV and computer.
+label: Include subtitles
+label: Adds subtitles you can turn on and off in your player.
+toggle button: Include subtitles
+MISSING: Play
+cat: /home/runner/out/opened.log: No such file or directory
+MISSING: Show in folder
+
+## second
+second start: 0
+
+## delete
+MISSING: Delete
+Films
+ls: cannot access '/home/runner/.local/share/Trash/files': No such file or directory
+
+## keyboard
+MISSING: Video
+
+## languages
+MISSING: Settings
+MISSING: Appearance
+toggle button:  Settings
+button: Download
+button: Change…
+label: Save to
+label: /home/runner/Downloads
+label: Download video
+label: Paste a link, choose how you want it, and press Download.
+label: Links
+button: Paste
+label: One per line. Works with YouTube and many other sites.
+entry: Links = 'http://127.0.0.1:8000/A%20test,%2050%25%20&%20more.mp4\n'
+label: Save only a part
+label: Choose one scene or song on a bar with pictures from the video.
+toggle button: Save only a part
+label: Quality
+toggle button: Best available
+toggle button: 4K
+toggle button: 1440p
+toggle button: 1080p
+toggle button: 720p
+
+## processor
+0.0%  169108
+
+## log
+2026-12-26 11:43:00  VidHoard 1.3.0 started
+2026-12-26 11:43:01  Looked for a newer version of the app: Ok(None)
+2026-12-26 11:43:05  Ubuntu 26.04.1 LTS (ubuntu:GNOME, wayland)
+    yt-dlp 2026.12.12 (fetched by the app)
+    FFmpeg 8.0.1-3ubuntu2
+    Deno 2.9.10 (fetched by the app)
+
+xkbcommon: ERROR: /usr/share/X11/locale/en_US.UTF-8/Compose:1661:1: unrecognized keysym "dead_hamza" on left-hand side
+xkbcommon: ERROR: /usr/share/X11/locale/en_US.UTF-8/Compose:1662:1: unrecognized keysym "dead_hamza" on left-hand side
+xkbcommon: ERROR: /usr/share/X11/locale/en_US.UTF-8/Compose:1663:1: unrecognized keysym "dead_hamza" on left-hand side
+xkbcommon: ERROR: /usr/share/X11/locale/en_US.UTF-8/Compose:1664:1: unrecognized keysym "dead_hamza" on left-hand side
+xkbcommon: ERROR: /usr/share/X11/locale/en_US.UTF-8/Compose:1665:1: unrecognized keysym "dead_hamza" on left-hand side
+MESA-EGL: warning: failed to get driver name for fd -1
+MESA-EGL: warning: MESA-LOADER: failed to retrieve device information
+MESA-EGL: warning: failed to get driver name for fd -1
+MESA: error: ZINK: failed to choose pdev
+MESA-EGL: warning: egl: failed to create dri2 screen
