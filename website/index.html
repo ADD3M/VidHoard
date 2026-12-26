@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <title>VidHoard: save videos and music to your PC</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A free Windows app that saves video and audio from YouTube and many other sites. Paste a link, choose how you want it, and press Download.">
+<meta name="description" content="A free app for Windows and Linux that saves video and audio from YouTube and many other sites. Paste a link, choose how you want it, and press Download.">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#063b31">
 <link rel="canonical" href="https://vidhoard.add3m.co.uk/">
 <link rel="icon" href="img/icon.png">
 <link rel="preload" href="font/hankengrotesk.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:title" content="VidHoard">
-<meta property="og:description" content="Save videos and music to your PC. Free, for Windows 10 and 11.">
+<meta property="og:description" content="Save videos and music to your PC. Free, for Windows and Linux.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://vidhoard.add3m.co.uk/">
 <meta property="og:image" content="https://vidhoard.add3m.co.uk/img/card.png">
@@ -231,10 +231,10 @@ footer .end p{font-size:16px;color:var(--on-weak);max-width:68ch}
   <div class="wrap">
     <h1>Save videos and music to your PC</h1>
     <div>
-      <p class="large">VidHoard is a free app for Windows. It works with YouTube and many other sites.</p>
+      <p class="large">VidHoard is a free app for Windows and Linux. It works with YouTube and many other sites.</p>
       <a class="get" id="get" href="https://github.com/ADD3M/VidHoard/releases/latest/download/VidHoard.exe"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v10M5.5 8.5l4.5 4.5 4.5-4.5M3 17.5h14"/></svg>Download for Windows</a>
-      <p class="small">For Windows 10 and 11. About 18 MB, with nothing to install.</p>
-      <p class="small" id="away" hidden>You need a Windows PC for this one, so open this page there to get it.</p>
+      <p class="small" id="for">For Windows 10 and 11. About 18 MB, with nothing to install. There's one for <a href="https://github.com/ADD3M/VidHoard/releases/latest/download/VidHoard.AppImage">Linux</a> too.</p>
+      <p class="small" id="away" hidden>You need a PC for this one, so open this page there to get it.</p>
       <ol class="steps" id="steps">
         <li><button type="button" aria-pressed="true"><b>1</b><b>Paste a link</b><span>From YouTube or another site.</span></button></li>
         <li><button type="button" aria-pressed="false"><b>2</b><b>Choose how you want it</b><span>How sharp, which file type, or just the sound.</span></button></li>
@@ -335,6 +335,7 @@ footer .end p{font-size:16px;color:var(--on-weak);max-width:68ch}
       <details open><summary>Is it safe?</summary><p>All the code is <a href="https://github.com/ADD3M/VidHoard">public on GitHub</a>, and GitHub builds the app from it. Each <a href="https://github.com/ADD3M/VidHoard/releases/latest">release</a> has a checksum, so you can check that your copy is the real one.</p></details>
       <details><summary>Does it really cost nothing?</summary><p>Yes. There's no paid version, no account and no adverts.</p></details>
       <details><summary>What does it send about me?</summary><p>VidHoard collects nothing about you. It contacts the sites you download from, and GitHub to get its tools and look for updates. If you cut out sponsors, it also asks SponsorBlock which parts to leave out.</p></details>
+      <details><summary>How do I open it on Linux?</summary><p id="linux">Right-click the file, open <b>Properties</b> and turn on <b>Executable as Program</b>, which some desktops call something similar. Then open it. It works on Ubuntu 22.04, Debian 12, Fedora and other systems from 2022 or later, on a PC with an Intel or AMD processor.</p></details>
       <details><summary>How do updates work?</summary><p>When a newer version is out, the app tells you and can update itself. Nothing changes until you press the button.</p></details>
       <details><summary>What if a site stops working?</summary><p>Open <b>Settings → Advanced</b> and press <b>Update</b> next to yt-dlp. Sites change often, and yt-dlp changes with them. If that doesn't help, <a href="https://github.com/ADD3M/VidHoard#if-something-goes-wrong">report the problem</a>.</p></details>
       <details><summary>What am I allowed to download?</summary><p>Please only save things you have the right to, such as your own videos, or ones whose creator or licence allows it.</p></details>
@@ -363,7 +364,16 @@ footer .end p{font-size:16px;color:var(--on-weak);max-width:68ch}
 {
   const $ = id => document.getElementById(id);
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  $('away').hidden = navigator.userAgent.includes('Windows');
+  const system = navigator.userAgent;
+  const linux = system.includes('Linux') && !system.includes('Android');
+  $('away').hidden = linux || system.includes('Windows');
+  if (linux) {
+    for (const get of document.querySelectorAll('.get')) {
+      get.href = get.href.replace('.exe', '.AppImage');
+      get.lastChild.data = get.lastChild.data.replace('Windows', 'Linux');
+    }
+    $('for').innerHTML = 'About 10 MB, with nothing to install. Here\'s <a href="#linux">how to open it</a>.';
+  }
 
   // The three steps move the app's window. They run once by themselves, until someone presses one.
   const stage = $('stage'), pictures = stage.querySelectorAll('.cam img'), steps = [...$('steps').querySelectorAll('button')];
