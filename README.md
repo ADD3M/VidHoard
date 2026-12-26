@@ -2,7 +2,7 @@
 
 A simple Windows app for saving video and audio from YouTube and many other sites. Paste a link, choose how you want it, and press Download.
 
-![The Video tab, with a box for links and buttons for quality and file type](assets/screenshot.png)
+![The Video tab, with a link in the box and buttons for quality and file type](assets/screenshot.png)
 
 ## Download
 
@@ -23,6 +23,10 @@ A simple Windows app for saving video and audio from YouTube and many other site
 - **A library of your downloads**, with each video's picture and creator. Play one, find it in its folder, or delete it, which also moves the file to the Recycle Bin. Unfinished downloads are still there after you close the app, and wait for you to resume them.
 - **Your own way of working:** folders, file names, speed limits, dubbed sound, cutting out sponsors, light or dark look, eight colours and four text sizes.
 - **Nine languages:** English, Deutsch, Español, Français, Italiano, Português (Brasil), Русский, 日本語 and 简体中文.
+
+![Saving only a part: a preview of a boat on a lake at sunset, and a bar of small pictures with the chosen 41 seconds marked](assets/screenshot-part.png)
+
+![The Downloads tab, with one video downloading and three saved ones, each with its picture, title and creator](assets/screenshot-downloads.png)
 
 Every file's name starts with "VidHoard", such as `VidHoard - Me at the zoo.mp4`. You choose what comes after it, and you can rename files as usual.
 
