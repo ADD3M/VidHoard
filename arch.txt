@@ -1,0 +1,22 @@
+Unable to find image 'archlinux:latest' locally
+latest: Pulling from library/archlinux
+ad824bf90649: Pulling fs layer
+844c1e93f594: Pulling fs layer
+ad824bf90649: Waiting
+844c1e93f594: Waiting
+844c1e93f594: Verifying Checksum
+844c1e93f594: Download complete
+ad824bf90649: Verifying Checksum
+ad824bf90649: Download complete
+ad824bf90649: Pull complete
+844c1e93f594: Pull complete
+Digest: sha256:ff915a70e9b20e35d4bd0b596df4d5955ad252c3df03b9fcc8f71890ea5ae334
+Status: Downloaded newer image for archlinux:latest
+without xdg-open
+without zenity
+2026-12-26 11:30:21  VidHoard 1.3.0 started
+2026-12-26 11:30:21  Looked for a newer version of the app: Ok(None)
+2026-12-26 11:30:39  Arch Linux (, )
+    yt-dlp 2026.12.12 (fetched by the app)
+    FFmpeg N-130785-g19653953bc-20261225 (fetched by the app)
+    Deno 2.9.10 (fetched by the app)

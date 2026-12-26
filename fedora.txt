@@ -1,0 +1,18 @@
+Unable to find image 'fedora:latest' locally
+latest: Pulling from library/fedora
+8e1cce5a4d4b: Pulling fs layer
+8e1cce5a4d4b: Waiting
+8e1cce5a4d4b: Verifying Checksum
+8e1cce5a4d4b: Download complete
+8e1cce5a4d4b: Pull complete
+Digest: sha256:a7d72ba2745b100a3351087472e5ee7b2450af7cf331e7673007e3817612839c
+Status: Downloaded newer image for fedora:latest
+without dbus-send
+without xdg-open
+without zenity
+2026-12-26 11:30:48  VidHoard 1.3.0 started
+2026-12-26 11:30:49  Looked for a newer version of the app: Ok(None)
+2026-12-26 11:30:57  Fedora Linux 45 (Container Image) (, )
+    yt-dlp 2026.12.12 (fetched by the app)
+    FFmpeg N-130785-g19653953bc-20261225 (fetched by the app)
+    Deno 2.9.10 (fetched by the app)

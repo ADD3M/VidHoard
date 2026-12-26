@@ -1,0 +1,18 @@
+Unable to find image 'opensuse/tumbleweed:latest' locally
+latest: Pulling from opensuse/tumbleweed
+b9329544e3a5: Pulling fs layer
+b9329544e3a5: Verifying Checksum
+b9329544e3a5: Download complete
+b9329544e3a5: Pull complete
+Digest: sha256:aba9751da1ca666ed4bfa528227bce2b4901fcef466f7b6282717d681a61eb21
+Status: Downloaded newer image for opensuse/tumbleweed:latest
+without gio
+without dbus-send
+without xdg-open
+without zenity
+2026-12-26 11:30:54  VidHoard 1.3.0 started
+2026-12-26 11:30:55  Looked for a newer version of the app: Ok(None)
+2026-12-26 11:31:04  openSUSE Tumbleweed (, )
+    yt-dlp 2026.12.12 (fetched by the app)
+    FFmpeg N-130785-g19653953bc-20261225 (fetched by the app)
+    Deno 2.9.10 (fetched by the app)

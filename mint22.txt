@@ -1,0 +1,75 @@
+Unable to find image 'linuxmintd/mint22-amd64:latest' locally
+latest: Pulling from linuxmintd/mint22-amd64
+e51aee9c82ec: Pulling fs layer
+23eb03fb0b7b: Pulling fs layer
+1572ca39484c: Pulling fs layer
+c2d16347258d: Pulling fs layer
+62564d2edf5c: Pulling fs layer
+5061c8340a99: Pulling fs layer
+d3fc8dae556f: Pulling fs layer
+23eb03fb0b7b: Waiting
+327f4a9c7368: Pulling fs layer
+ddb47720889e: Pulling fs layer
+30cf5f4c4ed2: Pulling fs layer
+7f55620c853e: Pulling fs layer
+1572ca39484c: Waiting
+c2d16347258d: Waiting
+05166ffb010c: Pulling fs layer
+f910a7495ed5: Pulling fs layer
+62564d2edf5c: Waiting
+d3fc8dae556f: Waiting
+5061c8340a99: Waiting
+327f4a9c7368: Waiting
+f910a7495ed5: Waiting
+ddb47720889e: Waiting
+05166ffb010c: Waiting
+7f55620c853e: Waiting
+30cf5f4c4ed2: Waiting
+e51aee9c82ec: Verifying Checksum
+e51aee9c82ec: Download complete
+c2d16347258d: Verifying Checksum
+c2d16347258d: Download complete
+1572ca39484c: Verifying Checksum
+1572ca39484c: Download complete
+23eb03fb0b7b: Verifying Checksum
+23eb03fb0b7b: Download complete
+62564d2edf5c: Verifying Checksum
+62564d2edf5c: Download complete
+5061c8340a99: Verifying Checksum
+5061c8340a99: Download complete
+d3fc8dae556f: Verifying Checksum
+d3fc8dae556f: Download complete
+327f4a9c7368: Verifying Checksum
+327f4a9c7368: Download complete
+ddb47720889e: Verifying Checksum
+ddb47720889e: Download complete
+30cf5f4c4ed2: Verifying Checksum
+30cf5f4c4ed2: Download complete
+05166ffb010c: Verifying Checksum
+05166ffb010c: Download complete
+7f55620c853e: Verifying Checksum
+7f55620c853e: Download complete
+e51aee9c82ec: Pull complete
+f910a7495ed5: Verifying Checksum
+f910a7495ed5: Download complete
+23eb03fb0b7b: Pull complete
+1572ca39484c: Pull complete
+c2d16347258d: Pull complete
+62564d2edf5c: Pull complete
+5061c8340a99: Pull complete
+d3fc8dae556f: Pull complete
+327f4a9c7368: Pull complete
+ddb47720889e: Pull complete
+30cf5f4c4ed2: Pull complete
+7f55620c853e: Pull complete
+05166ffb010c: Pull complete
+f910a7495ed5: Pull complete
+Digest: sha256:34ff53d1dca48a73486c3051425306421278225ae02b6d5066a3c940183cae1f
+Status: Downloaded newer image for linuxmintd/mint22-amd64:latest
+without zenity
+2026-12-26 11:31:00  VidHoard 1.3.0 started
+2026-12-26 11:31:00  Looked for a newer version of the app: Ok(None)
+2026-12-26 11:31:12  Ubuntu 24.04.5 LTS (, )
+    yt-dlp 2026.12.12 (fetched by the app)
+    FFmpeg N-130785-g19653953bc-20261225 (fetched by the app)
+    Deno 2.9.10 (fetched by the app)
