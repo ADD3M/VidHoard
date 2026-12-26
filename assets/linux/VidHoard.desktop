@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=VidHoard
+Comment=Save videos and music to your computer
+Exec=AppRun
+Icon=VidHoard
+Categories=AudioVideo;Network;
+StartupWMClass=VidHoard

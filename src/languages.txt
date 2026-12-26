@@ -134,6 +134,16 @@ ru: Ваши загрузки, старые и новые. Если удалит
 ja: これまでのダウンロードの一覧です。ここで削除すると、ファイルもごみ箱に移動します。
 zh: 您的所有下载，包括以前的。在这里删除时，文件也会移到回收站。
 
+Your downloads, old and new. Deleting one here also moves its file to the bin.
+de: Deine alten und neuen Downloads. Wenn du hier einen löschst, kommt auch seine Datei in den Papierkorb.
+es: Tus descargas, antiguas y nuevas. Al eliminar una aquí, su archivo también va a la papelera.
+fr: Vos téléchargements, anciens et nouveaux. En supprimer un ici place aussi son fichier dans la corbeille.
+it: I tuoi download, vecchi e nuovi. Se ne elimini uno qui, anche il suo file va nel Cestino.
+pt: Seus downloads, antigos e novos. Excluir um aqui também move o arquivo dele para a lixeira.
+ru: Ваши загрузки, старые и новые. Если удалить загрузку здесь, её файл тоже попадёт в корзину.
+ja: これまでのダウンロードの一覧です。ここで削除すると、ファイルもゴミ箱に移動します。
+zh: 您的所有下载，包括以前的。在这里删除时，文件也会移到回收站。
+
 Changes are saved automatically and apply to new downloads.
 de: Änderungen werden automatisch gespeichert und gelten für neue Downloads.
 es: Los cambios se guardan solos y se aplican a las descargas nuevas.
@@ -832,6 +842,16 @@ ru: Для всего, кроме MP3, вашему yt-dlp нужно беспл
 ja: MP3以外では、yt-dlpに無料の追加機能が必要です。ターミナルを開き、このコマンドを貼り付けてEnterを押し、アプリを開き直してください。それまでは画像なしで保存されます。
 zh: 除 MP3 外，您的 yt-dlp 需要一个免费的附加组件。打开终端，粘贴此命令并按回车，然后重新打开本应用。在此之前，文件将不带图片保存。
 
+Your yt-dlp needs a free add-on called mutagen to do this for anything but MP3. Until it's installed, files are saved without a picture.
+de: Außer bei MP3 braucht dein yt-dlp dafür die kostenlose Erweiterung mutagen. Bis sie installiert ist, werden Dateien ohne Bild gespeichert.
+es: Salvo para MP3, tu yt-dlp necesita un complemento gratuito llamado mutagen. Hasta que lo instales, los archivos se guardan sin imagen.
+fr: Sauf pour le MP3, votre yt-dlp a besoin d'un module gratuit appelé mutagen. Tant qu'il n'est pas installé, les fichiers sont enregistrés sans image.
+it: Tranne che per gli MP3, il tuo yt-dlp ha bisogno di un componente gratuito chiamato mutagen. Finché non è installato, i file vengono salvati senza immagine.
+pt: Exceto para MP3, seu yt-dlp precisa de um complemento gratuito chamado mutagen. Até ele ser instalado, os arquivos são salvos sem imagem.
+ru: Для всего, кроме MP3, вашему yt-dlp нужно бесплатное дополнение mutagen. Пока оно не установлено, файлы сохраняются без картинки.
+ja: MP3以外では、yt-dlpに無料の追加機能「mutagen」が必要です。インストールするまでは画像なしで保存されます。
+zh: 除 MP3 外，您的 yt-dlp 需要一个名为 mutagen 的免费附加组件。在安装之前，文件将不带图片保存。
+
 # -- The list of downloads --
 
 Nothing here yet
@@ -1395,6 +1415,16 @@ pt: O Windows não permite salvar nesse local. Escolha outra pasta em Configura�
 ru: Windows не разрешает сохранять туда. Выберите другую папку в настройках или закройте файл, если он открыт.
 ja: Windowsがその場所への保存を許可していません。「設定」で別のフォルダーを選ぶか、ファイルを開いている場合は閉じてください。
 zh: Windows 不允许保存到该位置。请在“设置”中选择其他文件夹，如果文件已打开请将其关闭。
+
+The app isn't allowed to save there. Pick a different folder in Settings.
+de: Die App darf dort nicht speichern. Wähle in den Einstellungen einen anderen Ordner.
+es: La aplicación no tiene permiso para guardar ahí. Elige otra carpeta en Ajustes.
+fr: L'application n'est pas autorisée à enregistrer à cet endroit. Choisissez un autre dossier dans les Réglages.
+it: L'app non ha il permesso di salvare lì. Scegli un'altra cartella nelle Impostazioni.
+pt: O aplicativo não tem permissão para salvar nesse local. Escolha outra pasta em Configurações.
+ru: Приложению не разрешено сохранять туда. Выберите другую папку в настройках.
+ja: アプリにその場所への保存が許可されていません。「設定」で別のフォルダーを選んでください。
+zh: 本应用无权保存到该位置。请在“设置”中选择其他文件夹。
 
 Couldn't reach the site. Check your internet connection and try again.
 de: Die Seite ist nicht erreichbar. Prüfe deine Internetverbindung und versuche es erneut.
@@ -2111,6 +2141,16 @@ pt: Igual ao Windows
 ru: Как в Windows
 ja: Windowsと同じ
 zh: 与 Windows 相同
+
+Same as this computer
+de: Wie dieser Computer
+es: Igual que este equipo
+fr: Comme cet ordinateur
+it: Come questo computer
+pt: Igual a este computador
+ru: Как на этом компьютере
+ja: このパソコンと同じ
+zh: 与此电脑相同
 
 Sound language
 de: Tonsprache

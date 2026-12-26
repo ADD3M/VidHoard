@@ -8,8 +8,6 @@ use std::{
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
-use windows_sys::Win32::System::SystemInformation::GetLocalTime;
-
 const NAME: &str = "VidHoard.log";
 /// Where the notes go when the file gets too big, so there are never more than two.
 const OLDER_NAME: &str = "VidHoard older.log";
@@ -81,16 +79,36 @@ pub fn write(text: &str) {
     }
 }
 
+#[cfg(windows)]
 fn now() -> String {
     // SAFETY: it only fills in the time, and can't fail.
     let time = unsafe {
         let mut time = std::mem::zeroed();
-        GetLocalTime(&mut time);
+        windows_sys::Win32::System::SystemInformation::GetLocalTime(&mut time);
         time
     };
     format!(
         "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
         time.wYear, time.wMonth, time.wDay, time.wHour, time.wMinute, time.wSecond
+    )
+}
+
+#[cfg(not(windows))]
+fn now() -> String {
+    // SAFETY: both only read and fill in values that live here. Zeros are a valid time.
+    let time = unsafe {
+        let mut time = std::mem::zeroed();
+        libc::localtime_r(&libc::time(std::ptr::null_mut()), &mut time);
+        time
+    };
+    format!(
+        "{:04}-{:02}-{:02} {:02}:{:02}:{:02}",
+        time.tm_year + 1900,
+        time.tm_mon + 1,
+        time.tm_mday,
+        time.tm_hour,
+        time.tm_min,
+        time.tm_sec
     )
 }
 

@@ -2,7 +2,7 @@
 name = "vidhoard"
 version = "1.2.5"
 edition = "2024"
-description = "A simple Windows app for saving video and audio with yt-dlp"
+description = "A simple app for saving video and audio with yt-dlp"
 license = "MIT"
 repository = "https://github.com/ADD3M/VidHoard"
 
@@ -15,7 +15,16 @@ rodio = { version = "0.23.0", default-features = false, features = ["playback"] 
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 sys-locale = "0.3"
+
+[target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_SystemInformation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+
+# What comes with Windows, but not with every Linux.
+[target.'cfg(not(windows))'.dependencies]
+libc = "0.2"
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2"] }
 
 [dev-dependencies]
 egui_kittest = { version = "0.38.1", features = ["eframe"] }

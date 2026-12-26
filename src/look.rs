@@ -111,21 +111,45 @@ pub fn paint_symbol(ui: &Ui, place: Rect, character: &str, size: f32, colour: Co
 }
 
 pub fn install_fonts(ctx: &egui::Context) {
-    // Windows' own interface font; egui's built-in fonts stay as the fallback.
+    // Windows' own interface font. Every Linux has different ones, so there the app brings its own.
+    // egui's built-in fonts stay as the fallback.
     let mut fonts = FontDefinitions::default();
     let fallback = fonts.families[&FontFamily::Proportional].clone();
     fonts.families.insert(bold(), fallback.clone());
     fonts.families.insert(icons(), fallback);
-    for (family, file) in [
+    #[cfg(windows)]
+    let ours = [
         (FontFamily::Proportional, "segoeui.ttf"),
         (bold(), "seguisb.ttf"),
         // On Windows 10 and 11.
         (icons(), "segmdl2.ttf"),
-    ] {
-        if let Ok(bytes) = std::fs::read(format!("C:\\Windows\\Fonts\\{file}")) {
-            fonts
-                .font_data
-                .insert(file.into(), Arc::new(FontData::from_owned(bytes)));
+    ]
+    .map(|(family, file)| {
+        let font = std::fs::read(format!("C:\\Windows\\Fonts\\{file}"));
+        (family, file, font.map(FontData::from_owned).ok())
+    });
+    #[cfg(not(windows))]
+    let ours = [
+        (
+            FontFamily::Proportional,
+            "text",
+            include_bytes!("../assets/linux/text.ttf").as_slice(),
+        ),
+        (
+            bold(),
+            "strong",
+            include_bytes!("../assets/linux/strong.ttf"),
+        ),
+        (
+            icons(),
+            "icons",
+            include_bytes!("../assets/linux/icons.ttf"),
+        ),
+    ]
+    .map(|(family, name, font)| (family, name, Some(FontData::from_static(font))));
+    for (family, file, font) in ours {
+        if let Some(font) = font {
+            fonts.font_data.insert(file.into(), Arc::new(font));
             fonts
                 .families
                 .entry(family)

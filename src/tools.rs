@@ -1,8 +1,12 @@
 //! Fetches the programs this app runs, for people who don't have them. It draws nothing.
-//! Programs that come with Windows do the downloading, checking and unpacking.
+//! Programs that come with Windows do the downloading, checking and unpacking. Not every Linux has
+//! curl or something for zip files, so there the app does those two itself.
 
+#[cfg(not(windows))]
+use std::time::Instant;
 use std::{
-    env, fs, io,
+    env::{self, consts::EXE_SUFFIX},
+    fs, io,
     path::{Path, PathBuf},
     process::{Child, Stdio},
     sync::Mutex,
@@ -13,6 +17,7 @@ use std::{
 use crate::{download::hidden_command, languages::t};
 
 /// (program, its official download, the checksums published with it, what to unpack)
+#[cfg(windows)]
 const SOURCES: &[(&str, &str, &str, &[&str])] = &[
     (
         "yt-dlp",
@@ -34,12 +39,49 @@ const SOURCES: &[(&str, &str, &str, &[&str])] = &[
     ),
 ];
 
-/// The Windows program doing the work right now.
+#[cfg(not(windows))]
+const SOURCES: &[(&str, &str, &str, &[&str])] = &[
+    (
+        "yt-dlp",
+        // The one in a single file unpacks itself into the temporary folder on every start. That's
+        // slow, and what it unpacked stays there each time a download is paused.
+        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux.zip",
+        "https://github.com/yt-dlp/yt-dlp/releases/latest/download/SHA2-256SUMS",
+        &[],
+    ),
+    (
+        "ffmpeg",
+        "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-linux64-gpl.tar.xz",
+        "https://github.com/yt-dlp/FFmpeg-Builds/releases/download/latest/checksums.sha256",
+        &[
+            "--strip-components=2",
+            "--no-same-owner",
+            "--wildcards",
+            "--exclude=*ffplay*",
+            "*/bin/*",
+        ],
+    ),
+    (
+        "deno",
+        "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip",
+        "https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip.sha256sum",
+        &[],
+    ),
+];
+
+/// The system's program doing the work right now.
 static RUNNING: Mutex<Option<Child>> = Mutex::new(None);
 /// Held while fetching or asking for something, because `RUNNING` has room for one program.
 static BUSY: Mutex<()> = Mutex::new(());
 
+/// Where the app keeps what it fetches. On Linux, the settings are there too.
+#[cfg(not(windows))]
+pub fn app_folder() -> PathBuf {
+    eframe::storage_dir(crate::APP_NAME).unwrap_or_else(|| env::temp_dir().join(crate::APP_NAME))
+}
+
 /// Where the app keeps what it fetches.
+#[cfg(windows)]
 pub fn app_folder() -> PathBuf {
     env::var_os("LOCALAPPDATA")
         .map_or_else(env::temp_dir, PathBuf::from)
@@ -54,7 +96,7 @@ pub fn folder() -> PathBuf {
 pub fn is_ours(program: &str) -> bool {
     folder()
         .join(program)
-        .join(format!("{program}.exe"))
+        .join(format!("{program}{EXE_SUFFIX}"))
         .is_file()
 }
 
@@ -64,7 +106,7 @@ pub fn add_to_path() {
     let mut path = std::ffi::OsString::new();
     for (program, ..) in SOURCES {
         path.push(folder().join(program));
-        path.push(";");
+        path.push(if cfg!(windows) { ";" } else { ":" });
     }
     path.push(env::var_os("PATH").unwrap_or_default());
     // SAFETY: called at the start of `main`, before there are other threads.
@@ -73,12 +115,22 @@ pub fn add_to_path() {
 
 /// The space the fetched programs take up, in bytes.
 pub fn size(folder: &Path) -> u64 {
-    SOURCES
-        .iter()
-        .filter_map(|(program, ..)| fs::read_dir(folder.join(program)).ok())
-        .flat_map(|files| files.flatten())
-        .filter_map(|file| file.metadata().ok())
-        .map(|file| file.len())
+    fn size_of(folder: PathBuf) -> u64 {
+        let files = fs::read_dir(folder).into_iter().flatten().flatten();
+        files
+            .filter_map(|file| Some((file.path(), file.metadata().ok()?)))
+            .map(|(path, about)| {
+                if about.is_dir() {
+                    size_of(path)
+                } else {
+                    about.len()
+                }
+            })
+            .sum()
+    }
+    let programs = SOURCES.iter();
+    programs
+        .map(|(program, ..)| size_of(folder.join(program)))
         .sum()
 }
 
@@ -94,14 +146,23 @@ pub fn fetch(folder: &Path, program: &str, on_progress: impl Fn(f32)) -> Result<
     // Everything happens in a separate folder, so a half-finished program is never used.
     let part = folder.join(format!("{program}.part"));
     download(&part, url, checksums, on_progress)?;
-    if url.ends_with(".zip") {
-        let arguments: Vec<&str> = ["-xf", "download"].iter().chain(*unpack).copied().collect();
-        let _busy = BUSY.lock().unwrap();
-        run(&part, "tar", &arguments, &|| ())?;
-        fs::remove_file(part.join("download")).map_err(text)?;
-    } else {
-        let exe = part.join(format!("{program}.exe"));
+    let exe = part.join(format!("{program}{EXE_SUFFIX}"));
+    if url.ends_with(".exe") {
         fs::rename(part.join("download"), exe).map_err(text)?;
+    } else {
+        #[cfg(not(windows))]
+        let zip = url
+            .ends_with(".zip")
+            .then(|| unzip(&part, &exe))
+            .transpose()?;
+        #[cfg(windows)]
+        let zip = None::<()>;
+        if zip.is_none() {
+            let arguments: Vec<&str> = ["-xf", "download"].iter().chain(*unpack).copied().collect();
+            let _busy = BUSY.lock().unwrap();
+            run(&part, "tar", &arguments, &|| ())?;
+        }
+        fs::remove_file(part.join("download")).map_err(text)?;
     }
 
     // The older one is only moved aside, so it can come back if something goes wrong.
@@ -152,46 +213,135 @@ pub fn download(
     remove(part).map_err(text)?;
     fs::create_dir_all(part).map_err(text)?;
 
-    let curl = |url: &str, file: &str, on_wait: &dyn Fn()| {
-        let options = "-sSfL --proto =https --proto-redir =https --retry 2 --connect-timeout 20 \
-                       --speed-limit 1000 --speed-time 30 -D headers -o";
-        let arguments: Vec<&str> = options.split_whitespace().chain([file, url]).collect();
-        run(part, "curl", &arguments, on_wait)
-    };
-    curl(checksums, "checksums", &|| ())?;
-    curl(url, "download", &|| {
-        let headers = fs::read_to_string(part.join("headers")).unwrap_or_default();
-        let done = fs::metadata(part.join("download")).map_or(0, |file| file.len());
-        if let Some(total) = content_length(&headers) {
-            on_progress((done as f32 / total).min(1.0));
-        }
-    })?;
+    get(part, checksums, "checksums", &|_| ())?;
+    get(part, url, "download", &on_progress)?;
 
-    let checksum = run(
-        part,
-        "certutil",
-        &["-hashfile", "download", "SHA256"],
-        &|| (),
-    )?;
+    let (program, arguments): (_, &[&str]) = if cfg!(windows) {
+        ("certutil", &["-hashfile", "download", "SHA256"])
+    } else {
+        ("sha256sum", &["download"])
+    };
+    let checksum = run(part, program, arguments, &|| ())?;
     let published = fs::read_to_string(part.join("checksums")).map_err(text)?;
     if !is_genuine(&published, &checksum) {
         return Err(t("The download was damaged. Please try again.").into());
     }
-    fs::remove_file(part.join("checksums")).map_err(text)?;
-    fs::remove_file(part.join("headers")).map_err(text)
+    fs::remove_file(part.join("checksums")).map_err(text)
+}
+
+/// Saves a page or file from the internet as `file` in the folder `part`.
+#[cfg(windows)]
+fn get(part: &Path, url: &str, file: &str, on_progress: &dyn Fn(f32)) -> Result<(), String> {
+    let options = "-sSfL --proto =https --proto-redir =https --retry 2 --connect-timeout 20 \
+                   --speed-limit 1000 --speed-time 30 -D headers -o";
+    let arguments: Vec<&str> = options.split_whitespace().chain([file, url]).collect();
+    run(part, "curl", &arguments, &|| {
+        let headers = fs::read_to_string(part.join("headers")).unwrap_or_default();
+        let done = fs::metadata(part.join(file)).map_or(0, |file| file.len());
+        if let Some(total) = content_length(&headers) {
+            on_progress((done as f32 / total).min(1.0));
+        }
+    })?;
+    fs::remove_file(part.join("headers")).map_err(|error| error.to_string())
+}
+
+/// Saves a page or file from the internet as `file` in the folder `part`.
+#[cfg(not(windows))]
+fn get(part: &Path, url: &str, file: &str, on_progress: &dyn Fn(f32)) -> Result<(), String> {
+    use std::io::{Read, Write};
+    let try_it = || -> io::Result<()> {
+        let mut body = agent(10)
+            .get(url)
+            .call()
+            .map_err(io::Error::other)?
+            .into_body();
+        let total = body.content_length();
+        let mut from = body.as_reader();
+        let mut to = fs::File::create(part.join(file))?;
+        let (mut piece, mut done, mut told) = (vec![0; 1 << 16], 0, Instant::now());
+        loop {
+            let length = from.read(&mut piece)?;
+            if length == 0 {
+                return Ok(());
+            }
+            to.write_all(&piece[..length])?;
+            done += length;
+            if let Some(total) = total
+                && told.elapsed() > Duration::from_millis(100)
+            {
+                told = Instant::now();
+                on_progress((done as f32 / total as f32).min(1.0));
+            }
+        }
+    };
+    let result = try_it().or_else(|_| {
+        thread::sleep(Duration::from_secs(1));
+        try_it()
+    });
+    result.map_err(|error| error.to_string())
+}
+
+#[cfg(not(windows))]
+#[expect(
+    deprecated,
+    reason = "ring is smaller, and these downloads are no secret"
+)]
+fn agent(redirects: u32) -> ureq::Agent {
+    use ureq::tls::TlsConfig;
+    let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
+    let tls = TlsConfig::builder().unversioned_rustls_crypto_provider(provider);
+    ureq::Agent::config_builder()
+        .https_only(true)
+        .max_redirects(redirects)
+        .max_redirects_will_error(false)
+        .timeout_connect(Some(Duration::from_secs(20)))
+        .timeout_recv_response(Some(Duration::from_secs(40)))
+        .timeout_per_read(Some(Duration::from_secs(30)))
+        .tls_config(tls.build())
+        .build()
+        .into()
+}
+
+/// Unpacks "download" in the folder `part`, and gives the program in it its usual name.
+#[cfg(not(windows))]
+fn unzip(part: &Path, exe: &Path) -> Result<(), String> {
+    let file = fs::File::open(part.join("download")).map_err(|error| error.to_string())?;
+    let unpacked = zip::ZipArchive::new(file).and_then(|mut zip| zip.extract(part));
+    unpacked.map_err(|error| error.to_string())?;
+    let _ = fs::rename(part.join("yt-dlp_linux"), exe);
+    Ok(())
 }
 
 /// The version of the newest release on a GitHub project's page, such as "1.2.0".
 pub fn newest(page: &str) -> Result<String, String> {
+    // GitHub answers with the address of the newest release, which ends with its version.
+    let address = format!("{page}/releases/latest");
+    version_in(&leads_to(&address)?).ok_or_else(|| format!("no version at {address}"))
+}
+
+/// The address a page sends its visitors to, or nothing.
+#[cfg(windows)]
+fn leads_to(address: &str) -> Result<String, String> {
     let _busy = BUSY.lock().unwrap();
     let folder = app_folder();
     fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
-    // GitHub answers with the address of the newest release, which ends with its version.
     let options = "-sS --proto =https --connect-timeout 20 --max-time 40 -o NUL -w %{redirect_url}";
-    let address = format!("{page}/releases/latest");
-    let arguments: Vec<&str> = options.split_whitespace().chain([&*address]).collect();
-    version_in(&run(&folder, "curl", &arguments, &|| ())?)
-        .ok_or_else(|| format!("no version at {address}"))
+    let arguments: Vec<&str> = options.split_whitespace().chain([address]).collect();
+    run(&folder, "curl", &arguments, &|| ())
+}
+
+/// The address a page sends its visitors to, or nothing.
+#[cfg(not(windows))]
+fn leads_to(address: &str) -> Result<String, String> {
+    let reply = agent(0)
+        .get(address)
+        .call()
+        .map_err(|error| error.to_string())?;
+    let to = reply
+        .headers()
+        .get("location")
+        .and_then(|to| to.to_str().ok());
+    Ok(to.unwrap_or_default().to_owned())
 }
 
 fn version_in(address: &str) -> Option<String> {
@@ -234,7 +384,7 @@ pub fn remove(folder: &Path) -> io::Result<()> {
     }
 }
 
-/// Runs a program that comes with Windows and returns what it printed. It runs inside `folder`
+/// Runs a program that comes with the system and returns what it printed. It runs inside `folder`
 /// and is given bare file names, because some of them can't read paths in every alphabet.
 fn run(
     folder: &Path,
@@ -242,8 +392,13 @@ fn run(
     arguments: &[&str],
     on_wait: &dyn Fn(),
 ) -> Result<String, String> {
-    let windows = env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
-    let child = hidden_command(&format!("{windows}\\System32\\{program}.exe"))
+    let path = if cfg!(windows) {
+        let windows = env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
+        format!("{windows}\\System32\\{program}.exe")
+    } else {
+        program.into()
+    };
+    let child = hidden_command(&path)
         .args(arguments)
         .current_dir(folder)
         .stdout(Stdio::piped())
@@ -274,6 +429,7 @@ fn run(
 }
 
 /// The size of the file in curl's record of the replies. Redirects come first, so the last counts.
+#[cfg(any(windows, test))]
 fn content_length(headers: &str) -> Option<f32> {
     headers
         .lines()
@@ -284,13 +440,18 @@ fn content_length(headers: &str) -> Option<f32> {
         .filter(|size| *size > 0.0)
 }
 
-/// Whether the published checksums include the one certutil printed. Its other lines are in
-/// the language of Windows, and old versions put spaces inside the checksum.
-fn is_genuine(published: &str, certutil: &str) -> bool {
+/// Whether the published checksums include the one certutil or sha256sum printed. certutil's other
+/// lines are in the language of Windows, and old versions put spaces inside the checksum.
+/// sha256sum adds the file's name.
+fn is_genuine(published: &str, printed: &str) -> bool {
     let published = published.to_lowercase();
-    certutil
+    printed
         .lines()
-        .map(|line| line.replace(' ', "").to_lowercase())
+        .map(|line| {
+            line.trim_end_matches("download")
+                .replace(' ', "")
+                .to_lowercase()
+        })
         .filter(|line| line.len() == 64 && line.chars().all(|c| c.is_ascii_hexdigit()))
         .any(|checksum| published.contains(&checksum))
 }
@@ -310,6 +471,11 @@ mod tests {
             &certutil(&sum.replace("cf", "cf "))
         ));
         assert!(!is_genuine(&list, &certutil(&sum.replace('4', "5"))));
+        assert!(is_genuine(&list, &format!("{sum}  download\n")));
+        assert!(!is_genuine(
+            &list,
+            &format!("{}  download\n", sum.replace('4', "5"))
+        ));
         assert!(!is_genuine(&list, ""));
         assert!(!is_genuine("", &certutil(sum)));
 
@@ -378,6 +544,7 @@ mod tests {
                 "--version"
             };
             let exe = folder.join(program).join(program);
+            assert!(!folder.join(program).join("download").exists());
             let output = hidden_command(exe.to_str().unwrap())
                 .arg(argument)
                 .output()

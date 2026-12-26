@@ -16,7 +16,6 @@ mod tools;
 use std::{
     collections::HashSet,
     fs,
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::Command,
     sync::{Arc, Mutex, atomic::Ordering},
@@ -51,8 +50,16 @@ const SMALL_WINDOW: f32 = 840.0;
 const WIDEST_PAGE: f32 = 1800.0;
 /// The Downloads tab gets as many columns as fit, if each is at least this wide.
 const NARROWEST_DOWNLOAD: f32 = 500.0;
+#[cfg(windows)]
 const INSTALL_COMMAND: &str = "winget install yt-dlp.yt-dlp";
+#[cfg(windows)]
 const MUTAGEN_COMMAND: &str = "python -m pip install mutagen";
+/// For the app's language and look.
+const SAME_AS_SYSTEM: &str = if cfg!(windows) {
+    "Same as Windows"
+} else {
+    "Same as this computer"
+};
 
 /// (what yt-dlp is given, words shown)
 type Choices = [(&'static str, &'static str)];
@@ -164,7 +171,7 @@ const SPOKEN_LANGUAGES: &Choices = &[
     ("vi", "Vietnamese"),
 ];
 const LOOKS: &[(ThemePreference, &str)] = &[
-    (ThemePreference::System, "Same as Windows"),
+    (ThemePreference::System, SAME_AS_SYSTEM),
     (ThemePreference::Light, "Light"),
     (ThemePreference::Dark, "Dark"),
 ];
@@ -228,7 +235,7 @@ fn main() -> eframe::Result {
         return Ok(());
     };
     log::start(&log::folder());
-    let exe = std::env::current_exe().unwrap_or_default();
+    let exe = github::exe();
     github::clean_up(exe.clone());
     if eframe::storage_dir(APP_NAME).is_some_and(|folder| bring_back_settings(&folder)) {
         log::write("The settings were damaged, so the copy is used");
@@ -266,6 +273,11 @@ fn main() -> eframe::Result {
             app.pictures.keep_only(app.jobs.iter().map(picture_source));
             app.offer(copied_link());
             app.check_tools(&cc.egui_ctx);
+            #[cfg(not(windows))]
+            {
+                one_window::answer(&tools::app_folder(), cc.egui_ctx.clone());
+                follow_desktop(cc.egui_ctx.clone());
+            }
             Ok(Box::new(app))
         }),
     );
@@ -279,6 +291,36 @@ fn main() -> eframe::Result {
         let _ = Command::new(exe).spawn();
     }
     result
+}
+
+/// Finds out whether the desktop is light or dark, which egui only knows on Windows and macOS.
+// shortcut: only asks on start, listen for `SettingChanged` if people miss that.
+#[cfg(not(windows))]
+fn follow_desktop(ctx: egui::Context) {
+    thread::spawn(move || {
+        let answer = hidden_command("dbus-send")
+            .args(["--session", "--print-reply"])
+            .arg("--dest=org.freedesktop.portal.Desktop")
+            .arg("/org/freedesktop/portal/desktop")
+            .arg("org.freedesktop.portal.Settings.Read")
+            .args(["string:org.freedesktop.appearance", "string:color-scheme"])
+            .output();
+        let Ok(answer) = answer.map(|output| String::from_utf8_lossy(&output.stdout).into_owned())
+        else {
+            return;
+        };
+        // 1 is dark. 0 is "no preference", which is what desktops say when they're light.
+        if answer.contains("uint32") {
+            let dark = answer.contains("uint32 1");
+            let theme = if dark {
+                egui::Theme::Dark
+            } else {
+                egui::Theme::Light
+            };
+            ctx.options_mut(|options| options.fallback_theme = theme);
+            ctx.request_repaint();
+        }
+    });
 }
 
 /// What the app remembers between starts, apart from the settings. It's saved separately, so a
@@ -703,7 +745,7 @@ impl App {
             ctx.request_repaint();
             log::write(&format!(
                 "{}\n{}",
-                github::windows_version(),
+                github::system_version(),
                 found.versions()
             ));
             if !found.setup_problem.is_empty() {
@@ -780,9 +822,7 @@ impl App {
                 };
                 on_progress(0.0);
                 let result = if *program == APP_NAME {
-                    std::env::current_exe()
-                        .map_err(|error| error.to_string())
-                        .and_then(|exe| github::update_app(&exe, on_progress))
+                    github::update_app(&github::exe(), on_progress)
                 } else if ours.contains(program) {
                     tools::fetch(&tools::folder(), program, on_progress)
                 } else {
@@ -1772,6 +1812,18 @@ impl App {
             && !tools.mutagen
             && download::cover_art_needs_mutagen(&s.audio_format);
         card(ui, |ui| {
+            #[cfg(not(windows))]
+            if unavailable {
+                ui.label(t("Add cover art"));
+                hint(
+                    ui,
+                    t(
+                        "Your yt-dlp needs a free add-on called mutagen to do this for anything but MP3. Until it's installed, files are saved without a picture.",
+                    ),
+                );
+                return;
+            }
+            #[cfg(windows)]
             if unavailable {
                 setting(
                     ui,
@@ -1783,14 +1835,14 @@ impl App {
                     |ui| copy_button(ui, MUTAGEN_COMMAND),
                 );
                 ui.code(MUTAGEN_COMMAND);
-            } else {
-                switch(
-                    ui,
-                    t("Add cover art"),
-                    t("Uses the video's thumbnail as the album picture."),
-                    &mut s.cover_art,
-                );
+                return;
             }
+            switch(
+                ui,
+                t("Add cover art"),
+                t("Uses the video's thumbnail as the album picture."),
+                &mut s.cover_art,
+            );
         });
     }
 
@@ -1798,9 +1850,13 @@ impl App {
         page_title(
             ui,
             t("Downloads"),
-            t(
-                "Your downloads, old and new. Deleting one here also moves its file to the Recycle Bin.",
-            ),
+            if cfg!(windows) {
+                t(
+                    "Your downloads, old and new. Deleting one here also moves its file to the Recycle Bin.",
+                )
+            } else {
+                t("Your downloads, old and new. Deleting one here also moves its file to the bin.")
+            },
         );
         if self.jobs.is_empty() {
             card(ui, |ui| {
@@ -2147,7 +2203,7 @@ impl App {
         let s = &mut self.settings;
         let changed = card(ui, |ui| {
             // Each language is shown in its own words, so anyone can find theirs.
-            let mut choices = vec![("", t("Same as Windows"))];
+            let mut choices = vec![("", t(SAME_AS_SYSTEM))];
             choices.extend(languages::ALL);
             dropdown(
                 ui,
@@ -2363,15 +2419,18 @@ impl App {
         if !tools.missing().is_empty() {
             ui.separator();
             ui.label(strong(t("How to install what's missing")));
-            ui.label(t(
-                "1. Open the Start menu, type “Terminal” and press Enter.",
-            ));
-            ui.horizontal_wrapped(|ui| {
-                ui.label(t("2. Paste this and press Enter:"));
-                ui.code(INSTALL_COMMAND);
-                copy_button(ui, INSTALL_COMMAND);
-            });
-            ui.label(t("3. When it finishes, close this app and open it again."));
+            #[cfg(windows)]
+            {
+                ui.label(t(
+                    "1. Open the Start menu, type “Terminal” and press Enter.",
+                ));
+                ui.horizontal_wrapped(|ui| {
+                    ui.label(t("2. Paste this and press Enter:"));
+                    ui.code(INSTALL_COMMAND);
+                    copy_button(ui, INSTALL_COMMAND);
+                });
+                ui.label(t("3. When it finishes, close this app and open it again."));
+            }
             if ui.link(t("Other ways to install")).clicked() {
                 ui.ctx().open_url(OpenUrl::new_tab(
                     "https://github.com/yt-dlp/yt-dlp/wiki/Installation",
@@ -2801,6 +2860,7 @@ fn text_box(ui: &mut Ui, text: &mut String) -> egui::Response {
     )
 }
 
+#[cfg(windows)]
 fn copy_button(ui: &mut Ui, command: &str) {
     if ui.button(t("Copy")).clicked() {
         ui.ctx().copy_text(command.into());
@@ -2813,11 +2873,51 @@ fn open_releases(ui: &Ui) {
 }
 
 /// Opens a folder, or a file in its usual app.
+#[cfg(not(windows))]
+fn open(path: &Path) {
+    let mut command = hidden_command("xdg-open");
+    command.arg(path);
+    // It may take as long as that app is open.
+    thread::spawn(move || {
+        let result = command.output();
+        if !result.as_ref().is_ok_and(|output| output.status.success()) {
+            log::write(&format!("xdg-open: {result:?}"));
+        }
+    });
+}
+
+#[cfg(not(windows))]
+fn show_in_folder(file: &Path) {
+    let file = file.to_owned();
+    thread::spawn(move || {
+        // Every file manager answers to this. A plain address, or commas would split it.
+        let path = file.to_string_lossy();
+        let path: Vec<String> = path.split('/').map(github::encoded).collect();
+        let shown = hidden_command("dbus-send")
+            .args(["--session", "--print-reply"])
+            .arg("--dest=org.freedesktop.FileManager1")
+            .arg("/org/freedesktop/FileManager1")
+            .arg("org.freedesktop.FileManager1.ShowItems")
+            .arg(format!("array:string:file://{}", path.join("/")))
+            .arg("string:")
+            .output();
+        if !shown.is_ok_and(|output| output.status.success())
+            && let Some(folder) = file.parent()
+        {
+            open(folder);
+        }
+    });
+}
+
+/// Opens a folder, or a file in its usual app.
+#[cfg(windows)]
 fn open(path: &Path) {
     let _ = Command::new("explorer").arg(path).spawn();
 }
 
+#[cfg(windows)]
 fn show_in_folder(file: &Path) {
+    use std::os::windows::process::CommandExt;
     // Explorer needs the quotes around the path only, which `arg` would not do.
     let _ = Command::new("explorer")
         .raw_arg(format!("/select,\"{}\"", file.display()))

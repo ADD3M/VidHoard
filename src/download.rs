@@ -3,7 +3,6 @@
 use std::{
     hash::{BuildHasher, RandomState},
     io::{BufReader, Read},
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::{
@@ -355,6 +354,8 @@ fn arguments(
     let audio = *audio;
     let mut args: Vec<String> = [
         "--ignore-config",
+        // Always so on Windows. On Linux, it's for drives that people also use with Windows.
+        "--windows-filenames",
         "--encoding",
         "utf-8",
         "--color",
@@ -1028,9 +1029,13 @@ pub fn explain(error: &str) -> String {
     } else if has(&["no space left"]) {
         t("Your drive is full.")
     } else if has(&["permission denied", "access is denied"]) {
-        t(
-            "Windows won't allow saving there. Pick a different folder in Settings, or close the file if it's open.",
-        )
+        if cfg!(windows) {
+            t(
+                "Windows won't allow saving there. Pick a different folder in Settings, or close the file if it's open.",
+            )
+        } else {
+            t("The app isn't allowed to save there. Pick a different folder in Settings.")
+        }
     } else if has(&[
         "getaddrinfo",
         "timed out",
@@ -1058,14 +1063,35 @@ pub fn explain(error: &str) -> String {
     text.to_owned()
 }
 
-/// A command that doesn't flash a console window.
+/// A command that doesn't flash a console window. On Linux, `end` can end it with its helpers.
 pub fn hidden_command(program: &str) -> Command {
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let mut command = Command::new(program);
+    #[cfg(windows)]
+    {
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        std::os::windows::process::CommandExt::creation_flags(&mut command, CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    std::os::unix::process::CommandExt::process_group(&mut command, 0);
+    command.stdin(Stdio::null());
     command
-        .creation_flags(CREATE_NO_WINDOW)
-        .stdin(Stdio::null());
-    command
+}
+
+/// Ends a program and everything it started.
+#[cfg(windows)]
+fn end(pid: u32) {
+    let _ = hidden_command("taskkill")
+        .args(["/T", "/F", "/PID", &pid.to_string()])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+}
+
+/// Ends a program and everything it started.
+#[cfg(not(windows))]
+fn end(pid: u32) {
+    // SAFETY: it only sends a signal. A negative number means the group `hidden_command` made.
+    unsafe { libc::kill(-(pid as i32), libc::SIGKILL) };
 }
 
 /// Whether yt-dlp lists mutagen among the add-ons it found.
@@ -1284,7 +1310,7 @@ impl Job {
         found.dedup();
         // Never a folder, and nothing Windows could read as more than one file.
         found.retain(|file| {
-            let one = !file.to_string_lossy().contains(['*', '?']);
+            let one = !cfg!(windows) || !file.to_string_lossy().contains(['*', '?']);
             one && file.is_absolute() && file.is_file() && !others.saved.contains(file)
         });
         found
@@ -1416,11 +1442,7 @@ impl Job {
         if state.status == Status::Running {
             // yt-dlp starts helpers (Python, FFmpeg) that outlive it unless the whole tree is ended.
             // The pid can't have been reused: the reader thread holds the process open while Running.
-            let _ = hidden_command("taskkill")
-                .args(["/T", "/F", "/PID", &state.pid.to_string()])
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status();
+            end(state.pid);
         }
         if matches!(state.status, Status::Running | Status::Waiting) {
             state.status = status;
@@ -1453,6 +1475,8 @@ impl Job {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const DRIVE: &str = if cfg!(windows) { "C:\\" } else { "/" };
 
     fn joined(settings: &Settings, audio: bool) -> String {
         arguments(&request(settings, audio, "https://a.b/c"), false, None, "").join(" ")
@@ -1737,6 +1761,27 @@ mod tests {
         assert_eq!((s.status, s.activity.as_str()), (Status::Done, "Saved"));
     }
 
+    #[cfg(not(windows))]
+    #[test]
+    fn helpers_end_with_their_program() {
+        let mut child = hidden_command("sh")
+            .args(["-c", "sleep 60 & echo $!; wait"])
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut helper = String::new();
+        let mut said = BufReader::new(child.stdout.take().unwrap());
+        std::io::BufRead::read_line(&mut said, &mut helper).unwrap();
+        assert!(
+            Path::new("/proc").join(helper.trim()).exists(),
+            "it's running"
+        );
+        end(child.id());
+        assert!(!child.wait().unwrap().success());
+        // This only comes to an end when nobody can write anymore, and the helper could.
+        assert_eq!(said.read_to_string(&mut helper).unwrap(), 0);
+    }
+
     /// yt-dlp prints a title as it is, and a site can put line breaks in it.
     #[test]
     fn a_title_cannot_name_files() {
@@ -1757,13 +1802,13 @@ mod tests {
             "[download] Destination: C:\\private.txt",
             "[info] Writing video thumbnail 1 to: C:\\private.txt",
         ] {
-            s.read_line(line);
+            s.read_line(&line.replace("C:\\", DRIVE));
         }
         assert_eq!(s.title, "Cats");
         assert!(s.files.is_empty() && s.unfinished.is_empty());
         assert_eq!(s.destination, PathBuf::new());
-        s.read_line("f00d@file|C:\\VidHoard - Cats.mp4");
-        assert_eq!(s.files, [PathBuf::from("C:\\VidHoard - Cats.mp4")]);
+        s.read_line(&format!("f00d@file|{DRIVE}VidHoard - Cats.mp4"));
+        assert_eq!(s.files, [Path::new(DRIVE).join("VidHoard - Cats.mp4")]);
     }
 
     #[test]
@@ -1801,13 +1846,13 @@ mod tests {
             let about = format!(r#"{{"uploader": "Cats", "webpage_url": "{page}"}}"#);
             state.read_line(&format!("@about|{about}"));
             state.read_line(&format!(
-                "[download] Destination: C:\\VidHoard - {index}.f1.mp4"
+                "[download] Destination: {DRIVE}VidHoard - {index}.f1.mp4"
             ));
             if index != 2 {
                 state.read_line("@down|1|2|||avc1");
             }
             assert_eq!(state.unfinished.len(), 1);
-            state.read_line(&format!("@file|C:\\{index}.mp4"));
+            state.read_line(&format!("@file|{DRIVE}{index}.mp4"));
             assert!(state.unfinished.is_empty());
         }
         let saved = job.take_saved();
@@ -1817,8 +1862,13 @@ mod tests {
             let file = state.files[0].to_string_lossy().into_owned();
             (job.request.url.clone(), state.title.clone(), file)
         };
-        let expected =
-            |url: &str, n: usize| (url.to_owned(), format!("Video {n}"), format!("C:\\{n}.mp4"));
+        let expected = |url: &str, n: usize| {
+            (
+                url.to_owned(),
+                format!("Video {n}"),
+                format!("{DRIVE}{n}.mp4"),
+            )
+        };
         let found: Vec<_> = saved.iter().map(about).collect();
         // A page that isn't on the web is ignored.
         let links = ["https://a.b/1", "https://a.b/list", "https://a.b/3"];
@@ -1838,7 +1888,8 @@ mod tests {
 
         // Lists from before each video had its own entry.
         job.state().status = Status::Done;
-        job.state().files = vec!["C:\\VidHoard - A.mp4".into(), "C:\\B.mp4".into()];
+        let files = ["VidHoard - A.mp4", "B.mp4"].map(|name| Path::new(DRIVE).join(name));
+        job.state().files = files.to_vec();
         let back = Job::restore(job.save());
         let saved = back.take_saved();
         assert!(back.is_used_up());

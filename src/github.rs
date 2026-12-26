@@ -9,7 +9,7 @@ use std::{
     thread,
 };
 
-use crate::{download::hidden_command, log, tools};
+use crate::{log, tools};
 
 pub const PAGE: &str = env!("CARGO_PKG_REPOSITORY");
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -17,9 +17,28 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 /// Whether to open the app again after it closes, to use the version that was just installed.
 pub static REOPEN: AtomicBool = AtomicBool::new(false);
 
+/// What the app is called on the Releases page. Copies people have look for exactly these names.
+const DOWNLOAD: &str = if cfg!(windows) {
+    "VidHoard.exe"
+} else {
+    "VidHoard.AppImage"
+};
+
+/// The file people open. An AppImage shows its contents as a folder while it's running, and the
+/// program itself is in there.
+pub fn exe() -> PathBuf {
+    let exe = std::env::current_exe().unwrap_or_default();
+    let part_of = |folder| exe.starts_with(folder);
+    // Without this check, it could be another AppImage that started this one.
+    match std::env::var_os("APPIMAGE") {
+        Some(file) if std::env::var_os("APPDIR").is_some_and(part_of) => file.into(),
+        _ => exe,
+    }
+}
+
 /// Downloads the newest version of the app and puts it in place of this one.
 pub fn update_app(exe: &Path, on_progress: impl Fn(f32)) -> Result<(), String> {
-    let url = format!("{PAGE}/releases/latest/download/VidHoard.exe");
+    let url = format!("{PAGE}/releases/latest/download/{DOWNLOAD}");
     install(exe, &url, &format!("{url}.sha256"), on_progress)
 }
 
@@ -41,6 +60,9 @@ fn replace(exe: &Path, new: &Path) -> io::Result<()> {
     let (old, beside) = (with_ending(exe, ".old"), with_ending(exe, ".new"));
     // First into the same folder, because a file can't be renamed onto another drive.
     let done = fs::copy(new, &beside).and_then(|_| {
+        // It has to be allowed to run, like the one before it.
+        #[cfg(not(windows))]
+        fs::set_permissions(&beside, fs::metadata(exe)?.permissions())?;
         remove_file(&old)?;
         fs::rename(exe, &old)?;
         tools::patiently(|| fs::rename(&beside, exe)).inspect_err(|_| {
@@ -74,9 +96,25 @@ fn with_ending(file: &Path, ending: &str) -> PathBuf {
     name.into()
 }
 
+/// Such as "Ubuntu 26.04 LTS (GNOME, wayland)".
+#[cfg(not(windows))]
+pub fn system_version() -> String {
+    let about = fs::read_to_string("/etc/os-release").unwrap_or_default();
+    let name = about
+        .lines()
+        .find_map(|line| line.strip_prefix("PRETTY_NAME="))
+        .unwrap_or("Linux");
+    let [desktop, screen] = ["XDG_CURRENT_DESKTOP", "XDG_SESSION_TYPE"]
+        .map(|name| std::env::var(name).unwrap_or_default());
+    format!("{} ({desktop}, {screen})", name.trim_matches('"'))
+}
+
 /// Such as "Microsoft Windows [Version 10.0.26100.1]".
-pub fn windows_version() -> String {
-    let output = hidden_command("cmd").args(["/c", "ver"]).output();
+#[cfg(windows)]
+pub fn system_version() -> String {
+    let output = crate::download::hidden_command("cmd")
+        .args(["/c", "ver"])
+        .output();
     output.map_or(String::new(), |output| {
         String::from_utf8_lossy(&output.stdout).trim().to_owned()
     })
@@ -85,19 +123,19 @@ pub fn windows_version() -> String {
 /// The address of a new problem report with the details filled in. It's in English, for whoever
 /// reads the reports. Nothing is sent until the user presses the button on that page.
 pub fn report(tools: &str, errors: &[String]) -> String {
-    let windows = windows_version();
+    let system = system_version();
     let home = std::env::home_dir().unwrap_or_default();
-    report_address(&windows, tools, &errors.join("\n"), &home.to_string_lossy())
+    report_address(&system, tools, &errors.join("\n"), &home.to_string_lossy())
 }
 
-fn report_address(windows: &str, tools: &str, errors: &str, home: &str) -> String {
+fn report_address(system: &str, tools: &str, errors: &str, home: &str) -> String {
     let errors = log::private(errors, home);
     let mut body = format!(
         "**What happened?**\n\n(Please describe it here. Any language is fine.)\n\n\
          **Link, if you don't mind sharing it:**\n\n\n\
          **Log, if you can:**\n\n(In VidHoard, open Settings → Advanced and press “Show the log”. \
          Then drag VidHoard.log here.)\n\n\
-         **Details**\n\nVidHoard {VERSION}\n{windows}\n{tools}\n"
+         **Details**\n\nVidHoard {VERSION}\n{system}\n{tools}\n"
     );
     if !errors.is_empty() {
         body += "\n```\n";
@@ -111,7 +149,7 @@ fn report_address(windows: &str, tools: &str, errors: &str, home: &str) -> Strin
 }
 
 /// Text as it has to be written in an address.
-fn encoded(text: &str) -> String {
+pub fn encoded(text: &str) -> String {
     text.bytes()
         .map(|byte| match byte {
             b if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) => char::from(b).to_string(),
@@ -123,6 +161,7 @@ fn encoded(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::download::hidden_command;
 
     fn scratch(name: &str) -> PathBuf {
         let folder = std::env::temp_dir().join(format!("vidhoard-{name}-{}", std::process::id()));
@@ -169,10 +208,16 @@ mod tests {
     fn a_running_program_is_replaced() {
         let folder = scratch("update");
         let exe = folder.join("VidHoard ünï.exe");
-        let windows = std::env::var("SystemRoot").unwrap();
-        fs::copy(format!("{windows}\\System32\\PING.EXE"), &exe).unwrap();
+        let (program, arguments, new): (_, &[&str], _) = if cfg!(windows) {
+            let windows = std::env::var("SystemRoot").unwrap();
+            let ping = format!("{windows}\\System32\\PING.EXE");
+            (ping, &["-n", "60", "127.0.0.1"], "yt-dlp.exe")
+        } else {
+            ("/bin/sleep".into(), &["60"], "yt-dlp_linux")
+        };
+        fs::copy(program, &exe).unwrap();
         let mut running = hidden_command(exe.to_str().unwrap())
-            .args(["-n", "60", "127.0.0.1"])
+            .args(arguments)
             .spawn()
             .unwrap();
 
@@ -181,10 +226,10 @@ mod tests {
         // The wrong checksums: the app must stay as it was.
         let before = fs::metadata(&exe).unwrap().len();
         let wrong = format!("{releases}/SHA2-512SUMS");
-        assert!(install(&exe, &format!("{releases}/yt-dlp.exe"), &wrong, |_| ()).is_err());
+        assert!(install(&exe, &format!("{releases}/{new}"), &wrong, |_| ()).is_err());
         assert_eq!(fs::metadata(&exe).unwrap().len(), before);
 
-        install(&exe, &format!("{releases}/yt-dlp.exe"), &list, |_| ()).unwrap();
+        install(&exe, &format!("{releases}/{new}"), &list, |_| ()).unwrap();
         assert!(running.try_wait().unwrap().is_none(), "it's still running");
         let version = hidden_command(exe.to_str().unwrap())
             .arg("--version")

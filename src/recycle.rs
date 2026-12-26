@@ -1,14 +1,9 @@
-//! Moves files to Windows' Recycle Bin.
+//! Moves files to the Recycle Bin.
 
-use std::{os::windows::ffi::OsStrExt, path::PathBuf, thread, time::Duration};
-
-use windows_sys::Win32::UI::Shell::{
-    FO_DELETE, FOF_ALLOWUNDO, FOF_FILESONLY, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT,
-    FOF_WANTNUKEWARNING, SHFILEOPSTRUCTW, SHFileOperationW,
-};
+use std::{path::PathBuf, thread, time::Duration};
 
 /// Whether all of them are gone from their folders. Some drives have no Recycle Bin, and then
-/// Windows asks before it deletes anything for good.
+/// Windows asks before it deletes anything for good. On Linux, those files stay where they are.
 pub fn recycle(files: &[PathBuf]) -> bool {
     // A program that was just stopped may keep a file open for a moment.
     for wait in [0, 300, 700] {
@@ -21,8 +16,33 @@ pub fn recycle(files: &[PathBuf]) -> bool {
     !files.iter().any(|file| file.exists())
 }
 
-/// Returns whether someone said no.
+/// Returns whether there's no point in trying again.
+#[cfg(not(windows))]
 fn move_to_bin(files: &[PathBuf]) -> bool {
+    // The desktop's own tool. It never deletes anything for good.
+    let output = crate::download::hidden_command("gio")
+        .args(["trash", "--"])
+        .args(files.iter().filter(|file| file.exists()))
+        .output();
+    let problem = match &output {
+        Ok(output) => String::from_utf8_lossy(&output.stderr),
+        Err(error) => error.to_string().into(),
+    };
+    if !problem.is_empty() {
+        crate::log::write(&format!("Moving to the bin: {problem}"));
+    }
+    true
+}
+
+/// Returns whether someone said no.
+#[cfg(windows)]
+fn move_to_bin(files: &[PathBuf]) -> bool {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::UI::Shell::{
+        FO_DELETE, FOF_ALLOWUNDO, FOF_FILESONLY, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT,
+        FOF_WANTNUKEWARNING, SHFILEOPSTRUCTW, SHFileOperationW,
+    };
+
     // Each name ends with a zero, and so does the list.
     let mut names: Vec<u16> = Vec::new();
     for file in files.iter().filter(|file| file.exists()) {
@@ -55,9 +75,16 @@ fn move_to_bin(files: &[PathBuf]) -> bool {
 mod tests {
     use super::*;
     use std::fs;
-    use windows_sys::Win32::UI::Shell::{SHQUERYRBINFO, SHQueryRecycleBinW};
 
+    #[cfg(not(windows))]
     fn in_the_bin() -> i64 {
+        let bin = dirs::data_dir().unwrap().join("Trash/files");
+        fs::read_dir(bin).map_or(0, |files| files.count() as i64)
+    }
+
+    #[cfg(windows)]
+    fn in_the_bin() -> i64 {
+        use windows_sys::Win32::UI::Shell::{SHQUERYRBINFO, SHQueryRecycleBinW};
         let mut info = SHQUERYRBINFO {
             cbSize: size_of::<SHQUERYRBINFO>() as u32,
             i64Size: 0,
@@ -71,7 +98,13 @@ mod tests {
     #[test]
     #[ignore = "puts two small files in the Recycle Bin"]
     fn files_go_to_the_recycle_bin() {
-        let folder = std::env::temp_dir().join(format!("vidhoard-bin-{}", std::process::id()));
+        // Linux has no bin for temporary files.
+        let place = if cfg!(windows) {
+            std::env::temp_dir()
+        } else {
+            dirs::home_dir().unwrap()
+        };
+        let folder = place.join(format!("vidhoard-bin-{}", std::process::id()));
         fs::create_dir_all(&folder).unwrap();
         let files = ["Cats & Dogs é 日本 [x].mp4", "Cats.en.srt"].map(|name| folder.join(name));
         for file in &files {
@@ -87,12 +120,13 @@ mod tests {
         assert!(recycle(&files), "gone already");
 
         // One that is open can't go, and stays where it is.
-        let open = {
+        #[cfg(windows)]
+        {
             use std::os::windows::fs::OpenOptionsExt;
-            fs::OpenOptions::new().read(true).share_mode(1).open(&other)
-        };
-        assert!(!recycle(std::slice::from_ref(&other)) && other.exists());
-        drop(open);
+            let open = fs::OpenOptions::new().read(true).share_mode(1).open(&other);
+            assert!(!recycle(std::slice::from_ref(&other)) && other.exists());
+            drop(open);
+        }
         fs::remove_dir_all(folder).unwrap();
     }
 }

@@ -8,13 +8,6 @@ use std::{
     time::Duration,
 };
 
-use windows_sys::{
-    Win32::UI::WindowsAndMessaging::{
-        FindWindowW, IsIconic, SW_RESTORE, SetForegroundWindow, ShowWindow,
-    },
-    core::w,
-};
-
 /// Holds the app's place for as long as it's kept. `None` means the app is open already.
 pub struct Claim(
     #[expect(dead_code, reason = "the file is locked until it's closed")] Option<File>,
@@ -27,7 +20,7 @@ pub fn claim(folder: &Path) -> Option<Claim> {
     for _ in 0..12 {
         match try_claim(folder) {
             Some(claim) => return Some(claim),
-            None if show_window() => return None,
+            None if show_window(folder) => return None,
             None => thread::sleep(Duration::from_millis(250)),
         }
     }
@@ -46,7 +39,46 @@ fn try_claim(folder: &Path) -> Option<Claim> {
     }
 }
 
-fn show_window() -> bool {
+/// Where a second start knocks, because on Linux it can't touch the first one's window.
+#[cfg(not(windows))]
+const DOOR: &str = "open.socket";
+
+/// Brings this window to the front whenever the app is opened again.
+#[cfg(not(windows))]
+pub fn answer(folder: &Path, ctx: eframe::egui::Context) {
+    use eframe::egui::{UserAttentionType, ViewportCommand};
+    let door = folder.join(DOOR);
+    // Left over from the last time. Nobody else can be using it, because this one has the claim.
+    let _ = fs::remove_file(&door);
+    let Ok(knocks) = std::os::unix::net::UnixListener::bind(door) else {
+        return;
+    };
+    thread::spawn(move || {
+        for _ in knocks.incoming().flatten() {
+            ctx.send_viewport_cmd(ViewportCommand::Minimized(false));
+            ctx.send_viewport_cmd(ViewportCommand::Focus);
+            // Some desktops only let a window ask for attention.
+            let attention = UserAttentionType::Informational;
+            ctx.send_viewport_cmd(ViewportCommand::RequestUserAttention(attention));
+            ctx.request_repaint();
+        }
+    });
+}
+
+#[cfg(not(windows))]
+fn show_window(folder: &Path) -> bool {
+    std::os::unix::net::UnixStream::connect(folder.join(DOOR)).is_ok()
+}
+
+#[cfg(windows)]
+fn show_window(_folder: &Path) -> bool {
+    use windows_sys::{
+        Win32::UI::WindowsAndMessaging::{
+            FindWindowW, IsIconic, SW_RESTORE, SetForegroundWindow, ShowWindow,
+        },
+        core::w,
+    };
+
     // The first name is what winit calls its windows, so a folder called VidHoard doesn't match.
     // SAFETY: both names are constants that end with a zero, and the window is only passed on.
     unsafe {
@@ -72,6 +104,12 @@ mod tests {
         let first = try_claim(&folder);
         assert!(first.is_some());
         assert!(try_claim(&folder).is_none());
+        #[cfg(not(windows))]
+        {
+            assert!(!show_window(&folder), "nobody answers yet");
+            answer(&folder, eframe::egui::Context::default());
+            assert!(claim(&folder).is_none(), "the first one was told");
+        }
         drop(first);
         assert!(try_claim(&folder).is_some());
         fs::remove_dir_all(folder).unwrap();
