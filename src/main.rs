@@ -606,6 +606,9 @@ struct App {
     delete: Delete,
     /// Where "Paste" gets the text. Tests have their own.
     clipboard: fn() -> Option<String>,
+    /// Whether it's the one for audio, and where the answer comes from.
+    #[cfg(not(windows))]
+    choosing_folder: Option<(bool, std::sync::mpsc::Receiver<Option<PathBuf>>)>,
     /// Whether the Downloads tab was on screen, so its files are checked when it comes back.
     was_looking: bool,
     was_busy: bool,
@@ -649,6 +652,8 @@ impl App {
             pictures: Pictures::default(),
             delete: recycle::recycle,
             clipboard: copied_text,
+            #[cfg(not(windows))]
+            choosing_folder: None,
             was_looking: false,
             was_busy: false,
             tools: Arc::default(),
@@ -1596,7 +1601,7 @@ impl App {
             ui.horizontal(|ui| {
                 ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                     if ui.button(t("Change…")).clicked() {
-                        self.choose_folder(audio);
+                        self.choose_folder(audio, ui.ctx());
                     }
                     ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                         self.save_to(ui, audio);
@@ -1616,7 +1621,7 @@ impl App {
                     self.add_links(audio);
                 }
                 if ui.button(t("Change…")).clicked() {
-                    self.choose_folder(audio);
+                    self.choose_folder(audio, ui.ctx());
                 }
                 ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
                     self.save_to(ui, audio);
@@ -1631,16 +1636,48 @@ impl App {
         ui.add(Label::new(folder).truncate());
     }
 
-    fn choose_folder(&mut self, audio: bool) {
+    #[cfg_attr(windows, expect(unused_variables))]
+    fn choose_folder(&mut self, audio: bool, ctx: &egui::Context) {
         let dialog = rfd::FileDialog::new()
             .set_title(t("Choose where to save downloads"))
             .set_directory(self.settings.folder_for(audio));
-        if let Some(folder) = dialog.pick_folder() {
-            if audio && self.settings.separate_audio_folder {
-                self.settings.audio_folder = folder;
-            } else {
-                self.settings.folder = folder;
-            }
+        #[cfg(windows)]
+        self.use_folder(audio, dialog.pick_folder());
+        // The window would stop answering meanwhile, and Linux desktops then offer to end the app.
+        #[cfg(not(windows))]
+        if self.choosing_folder.is_none() {
+            let (sender, answer) = std::sync::mpsc::channel();
+            self.choosing_folder = Some((audio, answer));
+            let ctx = ctx.clone();
+            thread::spawn(move || {
+                let _ = sender.send(dialog.pick_folder());
+                ctx.request_repaint();
+            });
+        }
+    }
+
+    /// Uses the folder once someone has chosen one.
+    #[cfg(not(windows))]
+    fn take_chosen_folder(&mut self) {
+        let Some((audio, answer)) = &self.choosing_folder else {
+            return;
+        };
+        let (audio, folder) = match answer.try_recv() {
+            Err(std::sync::mpsc::TryRecvError::Empty) => return,
+            answer => (*audio, answer.unwrap_or_default()),
+        };
+        self.choosing_folder = None;
+        self.use_folder(audio, folder);
+    }
+
+    fn use_folder(&mut self, audio: bool, folder: Option<PathBuf>) {
+        let Some(folder) = folder else {
+            return;
+        };
+        if audio && self.settings.separate_audio_folder {
+            self.settings.audio_folder = folder;
+        } else {
+            self.settings.folder = folder;
         }
     }
 
@@ -2082,7 +2119,7 @@ impl App {
             .to_string_lossy()
             .into_owned();
         if button_setting(ui, title, &folder, t("Change…")) {
-            self.choose_folder(audio);
+            self.choose_folder(audio, ui.ctx());
         }
     }
 
@@ -2567,6 +2604,8 @@ impl eframe::App for App {
             // Nobody expects to hear a video they can't see.
             clip.stop();
         }
+        #[cfg(not(windows))]
+        self.take_chosen_folder();
         self.sort_out();
         self.start_updates(ctx);
         self.start_waiting_jobs(ctx);

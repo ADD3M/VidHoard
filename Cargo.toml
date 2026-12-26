@@ -21,6 +21,8 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_
 
 # What comes with Windows, but not with every Linux.
 [target.'cfg(not(windows))'.dependencies]
+# Without this, "Paste" finds nothing on KDE's newer kind of screen (Wayland).
+arboard = { version = "3.7.0", default-features = false, features = ["wayland-data-control"] }
 libc = "0.2"
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
