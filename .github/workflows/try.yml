@@ -1,0 +1,69 @@
+name: Try
+on:
+  push:
+    branches: [try-linux]
+permissions:
+  contents: write
+defaults:
+  run:
+    shell: bash
+jobs:
+  old:
+    runs-on: ubuntu-22.04
+    env:
+      CARGO_INCREMENTAL: 0
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+      CARGO_PROFILE_RELEASE_STRIP: "true"
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -qq --no-install-recommends libasound2-dev libxkbcommon-x11-0 squashfs-tools > /dev/null
+          sed -i 's/^version = "1.3.0"/version = "1.2.9"/' Cargo.toml; cargo build --release && assets/linux/appimage.sh target/release/vidhoard
+      - uses: actions/upload-artifact@v6
+        with: {name: old, path: VidHoard.AppImage, retention-days: 1}
+  update:
+    needs: old
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: {name: old}
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -qq --no-install-recommends xvfb openbox wmctrl imagemagick libegl1 libgl1-mesa-dri mesa-vulkan-drivers at-spi2-core gir1.2-atspi-2.0 python3-gi libglib2.0-bin fuse3 > /dev/null
+          timeout 240 dbus-run-session -- bash .github/try/update.sh > ~/update.txt 2>&1; mv ~/update.txt ~/out/
+      - if: always()
+        run: &send |
+          cd ~/out && git init -q . && git add -A && git -c user.name=try -c user.email=try@localhost commit -qm out && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/try/${{ github.job }}${{ matrix.on }}
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {on: -gnome-26, os: ubuntu-26.04, name: gnome}
+          - {on: -gnome-24, os: ubuntu-24.04, name: gnome}
+          - {on: -kde-26, os: ubuntu-26.04, name: kde}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo apt-get update -qq
+          common="wl-clipboard ffmpeg pulseaudio-utils pipewire-pulse pipewire-alsa wireplumber at-spi2-core gir1.2-atspi-2.0 python3-gi libglib2.0-bin fuse3 dbus-user-session dbus-bin xdg-utils desktop-file-utils libegl1 libgl1-mesa-dri mesa-vulkan-drivers xwayland fonts-noto-cjk"
+          if [ ${{ matrix.name }} = gnome ]; then more="gnome-shell nautilus xdg-desktop-portal-gnome xdg-desktop-portal-gtk yaru-theme-gtk adwaita-icon-theme"; else more="kwin-wayland plasma-workspace dolphin xdg-desktop-portal-kde kde-spectacle kio breeze"; fi
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -yqq --no-install-recommends $common $more > ~/apt.txt 2>&1 || tail -5 ~/apt.txt
+          mkdir -p ~/out; timeout 420 bash .github/try/desktop.sh ${{ matrix.name }} > ~/out/desktop.txt 2>&1; tail -5 ~/apt.txt > ~/out/apt.txt
+      - if: always()
+        run: *send
+  sites:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: mkdir -p ~/out; bash .github/try/sites.sh > ~/out/sites.txt 2>&1
+      - if: always()
+        run: *send
+  systems:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: timeout 400 bash .github/try/tools.sh
+      - if: always()
+        run: *send
