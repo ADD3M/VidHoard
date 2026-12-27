@@ -3372,6 +3372,26 @@ ru: Движущаяся полоса загрузки больше не наг�
 ja: 動く進行状況バーが、グラフィックカードやプロセッサに負担をかけ続けることはなくなりました。
 zh: 移动的进度条不再持续占用显卡和处理器。
 
+It works better on Linux
+de: Läuft besser unter Linux
+es: Funciona mejor en Linux
+fr: Fonctionne mieux sous Linux
+it: Funziona meglio su Linux
+pt: Funciona melhor no Linux
+ru: Лучше работает в Linux
+ja: Linuxでより快適に
+zh: 在 Linux 上运行得更好
+
+The window keeps working while you choose a folder, and the first start now works on more Linux systems. On Windows, nothing changes.
+de: Das Fenster reagiert weiter, während du einen Ordner auswählst, und der erste Start klappt jetzt auf mehr Linux-Systemen. Unter Windows ändert sich nichts.
+es: La ventana sigue respondiendo mientras eliges una carpeta, y el primer inicio ahora funciona en más sistemas Linux. En Windows no cambia nada.
+fr: La fenêtre continue de répondre pendant que vous choisissez un dossier, et le premier démarrage fonctionne désormais sur davantage de systèmes Linux. Rien ne change sous Windows.
+it: La finestra continua a rispondere mentre scegli una cartella, e il primo avvio ora funziona su più sistemi Linux. Su Windows non cambia nulla.
+pt: A janela continua respondendo enquanto você escolhe uma pasta, e a primeira abertura agora funciona em mais sistemas Linux. No Windows, nada muda.
+ru: Окно продолжает отвечать, пока вы выбираете папку, а первый запуск теперь работает на большем числе систем Linux. В Windows ничего не меняется.
+ja: フォルダーを選んでいる間もウィンドウが動き続け、初回の起動もより多くのLinuxで動くようになりました。Windowsでは何も変わりません。
+zh: 选择文件夹时窗口不再停止响应，首次启动也能在更多 Linux 系统上正常进行。在 Windows 上没有任何变化。
+
 VidHoard for Linux
 de: VidHoard für Linux
 es: VidHoard para Linux

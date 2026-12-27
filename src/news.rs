@@ -9,6 +9,13 @@ type Change = (&'static str, &'static str);
 /// Newest version first. `the_newest_version_has_news` makes sure none is forgotten.
 pub const NEWS: &[(&str, &[Change])] = &[
     (
+        "1.3.1",
+        &[(
+            "It works better on Linux",
+            "The window keeps working while you choose a folder, and the first start now works on more Linux systems. On Windows, nothing changes.",
+        )],
+    ),
+    (
         "1.3.0",
         &[(
             "VidHoard for Linux",
