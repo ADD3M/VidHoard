@@ -228,6 +228,17 @@ fn words_in_tables() -> impl Iterator<Item = &'static str> {
     .filter(same)
 }
 
+/// On Wayland, the desktop says when to draw. If the graphics driver queues the pictures as well,
+/// the window stays a step behind on GNOME 50 without a monitor, such as over remote desktop.
+/// eframe avoids that queue only when it draws with OpenGL.
+#[cfg(not(windows))]
+fn without_queue(mut options: eframe::NativeOptions) -> eframe::NativeOptions {
+    if std::env::var_os("WAYLAND_DISPLAY").is_some_and(|name| !name.is_empty()) {
+        options.wgpu_options.surface.present_mode = eframe::wgpu::PresentMode::AutoNoVsync;
+    }
+    options
+}
+
 fn main() -> eframe::Result {
     tools::add_to_path();
     let Some(only_window) = one_window::claim(&tools::app_folder()) else {
@@ -249,6 +260,8 @@ fn main() -> eframe::Result {
             .with_icon(icon),
         ..Default::default()
     };
+    #[cfg(not(windows))]
+    let options = without_queue(options);
     let result = eframe::run_native(
         APP_NAME,
         options,
