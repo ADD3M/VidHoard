@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Privacy and cookies: VidHoard</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="VidHoard collects nothing about you, and its website sets no cookies. Here is what it contacts, and what stays on your PC.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#063b31">
+<link rel="canonical" href="https://vidhoard.add3m.co.uk/privacy.html">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="font/hankengrotesk.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* The look of index.html, with only the parts this page needs. */
+@font-face{font-family:Hanken;src:url(font/hankengrotesk.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  color-scheme:light dark;
+  --field:light-dark(#063b31,#052c25);--on:#fff;--on-weak:#a9cdc2;--on-line:#ffffff29;
+  --mint:#4fd1b0;--mint-ink:#05231c;
+  --go:light-dark(#0b7a64,#4fd1b0);
+  --bg:light-dark(#fff,#111614);--tint:light-dark(#edf2f0,#171e1b);
+  --text:light-dark(#10211c,#e8efec);--weak:light-dark(#4a5c56,#a2b3ad);
+  --gap:clamp(56px,7vw,112px);--side:clamp(20px,5vw,80px);
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:71px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:400 18px/1.55 Hanken,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+::selection{background:var(--mint);color:var(--mint-ink)}
+h1,h2,h3,p,ul{margin:0;padding:0}
+h1,h2{font-weight:650;line-height:1.02;letter-spacing:-.034em;text-wrap:balance}
+h1{font-size:clamp(42px,5.7vw,96px)}
+h2{font-size:clamp(34px,4.1vw,60px)}
+h3{font-size:22px;font-weight:650;line-height:1.25;letter-spacing:-.012em}
+p,ul{max-width:62ch;text-wrap:pretty}
+a{color:inherit;text-underline-offset:.2em;text-decoration-thickness:1px}
+main section a:hover{color:var(--go)}
+:focus-visible{outline:3px solid var(--go);outline-offset:3px;border-radius:6px}
+.field :focus-visible{outline-color:#fff}
+.wrap{max-width:1600px;margin-inline:auto;padding-inline:var(--side)}
+.field{background:var(--field);color:var(--on)}
+.tint{background:var(--tint)}
+
+header{position:sticky;top:0;z-index:5}
+header .wrap{display:flex;align-items:center;gap:32px;height:72px}
+.name{display:flex;align-items:center;gap:11px;margin-right:auto;font-weight:650;font-size:20px;letter-spacing:-.02em;text-decoration:none}
+.name img{display:block}
+nav{display:flex;flex-wrap:wrap;gap:0 30px}
+nav a{display:inline-flex;align-items:center;min-height:44px;font-size:17px;font-weight:500;text-decoration:none}
+nav a:hover{text-decoration:underline}
+
+.top{padding-block:clamp(28px,3.2vw,52px) clamp(48px,5vw,80px)}
+.top p{margin-top:24px;font-size:clamp(19px,1.5vw,22px);line-height:1.5;color:#d9ebe5}
+.top .date{margin-top:14px;font-size:16px;color:var(--on-weak)}
+
+section{padding-block:var(--gap)}
+section .wrap{display:grid;gap:36px clamp(40px,6vw,104px);align-items:start}
+section h3:not(:first-child){margin-top:44px}
+section h3+*{margin-top:10px}
+section p+p,section p+ul,section ul+p{margin-top:14px}
+section p,section ul{color:var(--weak)}
+section b{color:var(--text);font-weight:650}
+ul{padding-left:22px}
+li+li{margin-top:10px}
+code{font:inherit;color:var(--text);overflow-wrap:anywhere}
+
+footer .wrap{padding-block:32px 40px}
+@media(min-width:960px){section .wrap{grid-template-columns:5fr 7fr}}
+@media(max-width:700px){
+  body{font-size:17px}
+  header nav{display:none}
+  header .wrap{height:64px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header class="field">
+  <div class="wrap">
+    <a class="name" href="./"><img src="img/icon.png" width="32" height="32" alt="">VidHoard</a>
+    <nav aria-label="Main">
+      <a href="./#features">Features</a>
+      <a href="./#first-start">First start</a>
+      <a href="./#questions">Questions</a>
+      <a href="https://github.com/ADD3M/VidHoard">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<div class="field top">
+  <div class="wrap">
+    <h1>Privacy and cookies</h1>
+    <p>VidHoard collects nothing about you. There's no account, no adverts and no tracking, in the app or on this website.</p>
+    <p class="date">Last changed on 27 December 2026</p>
+  </div>
+</div>
+
+<section id="privacy">
+  <div class="wrap">
+    <h2>Privacy policy</h2>
+    <div>
+      <h3>Who this is from</h3>
+      <p>ADD3M makes VidHoard and this website. This policy covers both.</p>
+
+      <h3>When you visit this website</h3>
+      <p>The website doesn't count, record or follow its visitors, and it loads nothing from other websites.</p>
+      <p>GitHub hosts it. Any host sees your IP address when you open a page, and GitHub <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection">keeps a record of it</a> for security. ADD3M can't see that record. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub's privacy statement</a> says what it does with it.</p>
+
+      <h3>When you download VidHoard</h3>
+      <p>The Download button gets the app from GitHub. GitHub shows how many times each version was downloaded, but not who downloaded it.</p>
+
+      <h3>What the app contacts</h3>
+      <p>The app sends nothing to ADD3M. To do its work, it contacts:</p>
+      <ul>
+        <li><b>The sites you download from.</b> The app asks about a video as soon as you paste its link, to show you a preview. A site sees your IP address, just as it does when you watch in a browser.</li>
+        <li><b>GitHub</b>, to get the tools it needs (yt-dlp, FFmpeg and Deno) and to look for updates. You can turn off <b>Look for updates when the app opens</b> under Settings → General.</li>
+        <li><b>SponsorBlock</b>, only if you turn on <b>Cut out parts of YouTube videos</b>. It asks which parts to leave out.</li>
+      </ul>
+
+      <h3>What stays on your PC</h3>
+      <p>The app keeps your settings, your list of downloads with small pictures, and a log of what it did. It doesn't send them anywhere.</p>
+      <p>When it opens, it checks whether you've copied a link, so that it can offer to use it. You can turn off <b>Offer links I've copied</b> under Settings → General.</p>
+      <p>To remove all of this, close the app and delete the folders <code>%APPDATA%\VidHoard</code> and <code>%LOCALAPPDATA%\VidHoard</code>. On Linux, it's <code>~/.local/share/vidhoard</code>. Your saved videos and music stay where they are.</p>
+
+      <h3>When you report a problem</h3>
+      <p>Reports go on GitHub, where anyone can read them. The app fills in its version, your system's version, its tools and the last errors. Nothing is sent until you press the button on that page, so you can read and change it first.</p>
+      <p>If you add the log, have a look at it before you send it. It leaves out full links and your user folder, but an error can show which video it was about. You can edit your report later, or ask there for it to be deleted.</p>
+
+      <h3>Your rights</h3>
+      <p>In many countries, including the UK and those in the EU, you can ask to see, correct or delete what someone holds about you. ADD3M only has what you post in a public report. For what GitHub or a video site holds, ask them.</p>
+      <p>If you're unhappy with how your information is handled, you can complain to your country's data protection authority. In the UK, that's the <a href="https://ico.org.uk/make-a-complaint/">Information Commissioner's Office</a>.</p>
+
+      <h3>Questions and changes</h3>
+      <p>You can <a href="https://github.com/ADD3M/VidHoard/issues">ask on GitHub</a>. Anyone can read what you write there, so leave out anything private.</p>
+      <p>If this policy changes, the new one appears here with a new date. <a href="https://github.com/ADD3M/VidHoard/commits/main/website/privacy.html">Every earlier version</a> stays public.</p>
+    </div>
+  </div>
+</section>
+
+<section class="tint" id="cookies">
+  <div class="wrap">
+    <h2>Cookie policy</h2>
+    <div>
+      <h3>This website sets no cookies</h3>
+      <p>Cookies are small notes that a website leaves in your browser. This website leaves none, and uses nothing similar. That's why it doesn't ask you to accept any.</p>
+
+      <h3>GitHub sets its own</h3>
+      <p>When you press Download or follow a link to GitHub, GitHub sets cookies in your browser. One of them remembers whether you're signed in there, and some last a year. <a href="https://docs.github.com/en/site-policy/privacy-policies/github-cookies">GitHub's page about cookies</a> explains them. This website can't read or change them.</p>
+      <p>You can block or delete cookies in your browser's settings. This website and the download work without them.</p>
+
+      <h3>The app uses cookies only if you ask</h3>
+      <p>Some videos need you to be signed in. If you choose a browser next to <b>Use my sign-in from</b> under Settings → Downloads, the app reads that browser's cookies on your PC, so that sites know it's you. Each site gets only its own cookies, and ADD3M gets none.</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="field">
+  <div class="wrap">
+    <nav aria-label="More">
+      <a href="./">Get VidHoard</a>
+      <a href="#privacy">Privacy policy</a>
+      <a href="#cookies">Cookie policy</a>
+      <a href="https://github.com/ADD3M/VidHoard/blob/main/LICENSE">Licence (MIT)</a>
+      <a href="https://github.com/ADD3M/VidHoard">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
