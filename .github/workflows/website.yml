@@ -1,4 +1,4 @@
-# Puts the website folder online at https://vidhoard.add3m.co.uk. The address itself is set on GitHub, under Settings → Pages.
+# Puts the website folder online at https://vidhoard.co.uk. The address itself is set on GitHub, under Settings → Pages.
 name: Website
 
 on:
