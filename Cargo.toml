@@ -22,6 +22,7 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_System_
 # What comes with Windows, but not with every Linux.
 [target.'cfg(not(windows))'.dependencies]
 libc = "0.2"
+lzma-rust2 = { version = "0.27.0", default-features = false, features = ["std", "xz", "optimization"] }
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 ureq = { version = "3.6", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 zip = { version = "9", default-features = false, features = ["deflate-flate2"] }

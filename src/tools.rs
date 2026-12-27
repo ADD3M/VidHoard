@@ -150,17 +150,17 @@ pub fn fetch(folder: &Path, program: &str, on_progress: impl Fn(f32)) -> Result<
     if url.ends_with(".exe") {
         fs::rename(part.join("download"), exe).map_err(text)?;
     } else {
-        #[cfg(not(windows))]
-        let zip = url
-            .ends_with(".zip")
-            .then(|| unzip(&part, &exe))
-            .transpose()?;
         #[cfg(windows)]
-        let zip = None::<()>;
-        if zip.is_none() {
+        {
             let arguments: Vec<&str> = ["-xf", "download"].iter().chain(*unpack).copied().collect();
             let _busy = BUSY.lock().unwrap();
             run(&part, "tar", &arguments, &|| ())?;
+        }
+        #[cfg(not(windows))]
+        if url.ends_with(".zip") {
+            unzip(&part, &exe)?;
+        } else {
+            untar(&part, unpack)?;
         }
         fs::remove_file(part.join("download")).map_err(text)?;
     }
@@ -310,6 +310,31 @@ fn unzip(part: &Path, exe: &Path) -> Result<(), String> {
     unpacked.map_err(|error| error.to_string())?;
     let _ = fs::rename(part.join("yt-dlp_linux"), exe);
     Ok(())
+}
+
+/// Unpacks "download", a `.tar.xz`, in the folder `part`. `tar` alone would need the program `xz`,
+/// and not every Linux has that.
+#[cfg(not(windows))]
+fn untar(part: &Path, arguments: &[&str]) -> Result<(), String> {
+    let text = |error: io::Error| error.to_string();
+    let file = fs::File::open(part.join("download")).map_err(text)?;
+    let mut tar = hidden_command("tar")
+        .arg("-x")
+        .args(arguments)
+        .current_dir(part)
+        .stdin(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|error| format!("tar: {error}"))?;
+    let mut unpacked = lzma_rust2::XzReader::new(io::BufReader::new(file), true);
+    // `tar` may stop reading before the end, and it notices itself when something is missing.
+    let _ = io::copy(&mut unpacked, &mut tar.stdin.take().unwrap());
+    let output = tar.wait_with_output().map_err(text)?;
+    if output.status.success() {
+        Ok(())
+    } else {
+        Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
+    }
 }
 
 /// The version of the newest release on a GitHub project's page, such as "1.2.0".
