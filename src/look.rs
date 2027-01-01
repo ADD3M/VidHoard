@@ -407,6 +407,22 @@ pub fn primary_button(ui: &mut Ui, text: &str) -> Response {
     )
 }
 
+/// Makes the sidebar smaller or bigger. Its arrows point to where the sidebar's edge goes.
+pub fn sidebar_button(ui: &mut Ui, size: Vec2, small: bool, name: &str) -> Response {
+    let p = palette(ui);
+    // The usual shade can't be seen on the light sidebar.
+    let button = Button::new(()).fill(p.control_hover).min_size(size);
+    let response = ui.add(button).on_hover_text(name);
+    response.widget_info(|| WidgetInfo::labeled(Role::Button, true, name));
+    let way = if small { 1.0 } else { -1.0 };
+    for x in [-3.0, 3.0] {
+        let tip = response.rect.center() + vec2(x + way * 2.0, 0.0);
+        let arrow = [-4.5, 0.0, 4.5].map(|y: f32| tip + vec2(-way * y.abs(), y));
+        ui.painter().line(arrow.to_vec(), Stroke::new(1.5, p.text));
+    }
+    response
+}
+
 /// A row of buttons where exactly one is chosen. Returns whether the choice changed.
 pub fn chips<T, C>(ui: &mut Ui, title: &str, current: &mut T, choices: &[(C, &str)]) -> bool
 where

@@ -2788,6 +2788,26 @@ zh: 保留我的设置
 
 # -- Updates --
 
+Make the sidebar smaller
+de: Seitenleiste verkleinern
+es: Reducir la barra lateral
+fr: Réduire la barre latérale
+it: Riduci la barra laterale
+pt: Reduzir a barra lateral
+ru: Свернуть боковую панель
+ja: サイドバーを折りたたむ
+zh: 收起侧边栏
+
+Make the sidebar bigger
+de: Seitenleiste vergrößern
+es: Ampliar la barra lateral
+fr: Agrandir la barre latérale
+it: Ingrandisci la barra laterale
+pt: Ampliar a barra lateral
+ru: Развернуть боковую панель
+ja: サイドバーを広げる
+zh: 展开侧边栏
+
 Look for updates
 de: Nach Updates suchen
 es: Buscar actualizaciones

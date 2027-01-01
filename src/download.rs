@@ -55,6 +55,8 @@ pub struct Settings {
     pub theme: egui::ThemePreference,
     pub accent: String,
     pub text_size: f32,
+    /// Only the symbols of the tabs, even if there's room for their names.
+    pub small_sidebar: bool,
 
     pub resolution: String,
     pub frame_rate: String,
@@ -104,6 +106,7 @@ impl Default for Settings {
             theme: egui::ThemePreference::System,
             accent: "mint".into(),
             text_size: 1.0,
+            small_sidebar: false,
             resolution: "res:1080".into(),
             frame_rate: "fps".into(),
             container: "mp4".into(),

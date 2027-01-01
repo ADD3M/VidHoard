@@ -1085,16 +1085,17 @@ impl App {
     fn show(&mut self, ui: &mut Ui) {
         let p = palette(ui);
         let small = ui.available_width() < SMALL_WINDOW;
+        let small_sidebar = small || self.settings.small_sidebar;
         Panel::left("tabs")
-            .exact_size(if small { 64.0 } else { 224.0 })
+            .exact_size(if small_sidebar { 64.0 } else { 224.0 })
             .resizable(false)
             .show_separator_line(false)
             .frame(
                 Frame::new()
                     .fill(p.sidebar)
-                    .inner_margin(if small { 10 } else { 12 }),
+                    .inner_margin(if small_sidebar { 10 } else { 12 }),
             )
-            .show(ui, |ui| self.sidebar(ui, small));
+            .show(ui, |ui| self.sidebar(ui, small_sidebar, !small));
 
         // On a big screen the page is in the middle, and not so wide that it's hard to read.
         let edge =
@@ -1147,7 +1148,8 @@ impl App {
         }
     }
 
-    fn sidebar(&mut self, ui: &mut Ui, small: bool) {
+    /// `room` says whether the window is big enough for the names of the tabs.
+    fn sidebar(&mut self, ui: &mut Ui, small: bool, room: bool) {
         // First, because the tabs get the room that's left.
         Panel::bottom("updates")
             .frame(Frame::new().inner_margin(Margin {
@@ -1158,14 +1160,29 @@ impl App {
         let p = palette(ui);
         let icon = Image::new(&look::app_icon(ui.ctx())).fit_to_exact_size(vec2(28.0, 28.0));
         ui.add_space(6.0);
-        if small {
+        let resized = if small {
             ui.vertical_centered(|ui| ui.add(icon));
+            let name = t("Make the sidebar bigger");
+            let size = vec2(ui.available_width(), 32.0);
+            room && {
+                ui.add_space(4.0);
+                look::sidebar_button(ui, size, small, name).clicked()
+            }
         } else {
             ui.horizontal(|ui| {
                 ui.add_space(SIDEBAR_INSET);
                 ui.add(icon);
                 ui.label(strong(APP_NAME).size(18.0));
-            });
+                let name = t("Make the sidebar smaller");
+                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+                    look::sidebar_button(ui, vec2(36.0, 32.0), small, name).clicked()
+                })
+                .inner
+            })
+            .inner
+        };
+        if resized {
+            self.settings.small_sidebar = !small;
         }
         ui.add_space(12.0);
         ui.spacing_mut().item_spacing.y = 4.0;
@@ -3759,6 +3776,26 @@ mod tests {
                 }
             }
         }
+    }
+
+    #[test]
+    fn the_sidebar_can_be_made_smaller() {
+        let mut ui = harness(Settings::default(), Memory::default());
+        let (smaller, bigger) = ("Make the sidebar smaller", "Make the sidebar bigger");
+        let tab = |ui: &Harness<App>| ui.get_by_label("Audio").rect().width();
+        let wide = tab(&ui);
+        click(&mut ui, smaller);
+        assert!(ui.state().settings.small_sidebar && tab(&ui) < 60.0);
+        assert!(ui.query_by_label(smaller).is_none());
+        // The tabs still work.
+        click(&mut ui, "Audio");
+        assert!(ui.state().tab == Tab::Audio);
+        click(&mut ui, bigger);
+        assert!(!ui.state().settings.small_sidebar && tab(&ui) == wide);
+        // A small window has no room for the names, so there's nothing to choose.
+        ui.set_size(MIN_SIZE.into());
+        ui.run();
+        assert!(ui.query_by_label(smaller).is_none() && ui.query_by_label(bigger).is_none());
     }
 
     #[test]
