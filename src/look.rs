@@ -352,18 +352,22 @@ pub fn app_icon(ctx: &egui::Context) -> TextureHandle {
     icon
 }
 
-/// A small number in a circle, on the corner of something.
+/// A small number in a circle, on top of something.
 pub fn badge(ui: &Ui, middle: Pos2, number: usize) {
     let p = palette(ui);
-    let text = if number > 9 {
-        "9+".to_owned()
+    let text = if number > 99 {
+        "99+".to_owned()
     } else {
         number.to_string()
     };
-    ui.painter().circle_filled(middle, 9.0, p.accent);
     let font = FontId::new(11.0, bold());
-    ui.painter()
-        .text(middle, Align2::CENTER_CENTER, text, font, p.on_accent);
+    let text = ui.painter().layout_no_wrap(text, font, p.on_accent);
+    // A circle for one digit, and wider for more.
+    let size = vec2((text.size().x + 8.0).max(18.0), 18.0);
+    let place = Rect::from_center_size(middle, size);
+    ui.painter().rect_filled(place, 9, p.accent);
+    let corner = Align2::CENTER_CENTER.align_size_within_rect(text.size(), place);
+    ui.painter().galley(corner.min, text, p.on_accent);
 }
 
 /// Holds the place of something that's on its way, and gently changes its shade meanwhile.

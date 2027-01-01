@@ -29,10 +29,10 @@ use download::{
     parse_links, video_of, write_time,
 };
 use eframe::egui::{
-    self, Align, Button, CentralPanel, Event, Frame, Id, Image, Label, Layout, Margin, Modal,
-    OpenUrl, Panel, Rect, RichText, Role, ScrollArea, Sense, Spinner, Stroke, StrokeKind, TextEdit,
-    ThemePreference, Ui, UserAttentionType, Vec2, ViewportBuilder, ViewportCommand, WidgetInfo,
-    vec2,
+    self, Align, AtomExt as _, Button, CentralPanel, Event, Frame, Id, Image, Label, Layout,
+    Margin, Modal, OpenUrl, Panel, Rect, RichText, Role, ScrollArea, Sense, Spinner, Stroke,
+    StrokeKind, TextEdit, ThemePreference, Ui, UserAttentionType, Vec2, ViewportBuilder,
+    ViewportCommand, WidgetInfo, vec2,
 };
 use languages::t;
 use look::{
@@ -46,6 +46,8 @@ const APP_NAME: &str = "VidHoard";
 const MIN_SIZE: [f32; 2] = [480.0, 400.0];
 /// Below this width, the tabs on the left are only symbols.
 const SMALL_WINDOW: f32 = 840.0;
+/// Everything in the sidebar starts this far in, so the symbols and words line up.
+const SIDEBAR_INSET: f32 = 10.0;
 /// The same for every tab, so nothing jumps sideways when changing between them.
 const WIDEST_PAGE: f32 = 1800.0;
 /// The Downloads tab gets as many columns as fit, if each is at least this wide.
@@ -1084,13 +1086,13 @@ impl App {
         let p = palette(ui);
         let small = ui.available_width() < SMALL_WINDOW;
         Panel::left("tabs")
-            .exact_size(if small { 64.0 } else { 216.0 })
+            .exact_size(if small { 64.0 } else { 224.0 })
             .resizable(false)
             .show_separator_line(false)
             .frame(
                 Frame::new()
                     .fill(p.sidebar)
-                    .inner_margin(if small { 10 } else { 16 }),
+                    .inner_margin(if small { 10 } else { 12 }),
             )
             .show(ui, |ui| self.sidebar(ui, small));
 
@@ -1148,43 +1150,74 @@ impl App {
     fn sidebar(&mut self, ui: &mut Ui, small: bool) {
         // First, because the tabs get the room that's left.
         Panel::bottom("updates")
-            .show_separator_line(false)
-            .frame(Frame::new())
+            .frame(Frame::new().inner_margin(Margin {
+                top: 10,
+                ..Margin::ZERO
+            }))
             .show(ui, |ui| self.update_corner(ui, small));
+        let p = palette(ui);
+        let icon = Image::new(&look::app_icon(ui.ctx())).fit_to_exact_size(vec2(28.0, 28.0));
         ui.add_space(6.0);
+        if small {
+            ui.vertical_centered(|ui| ui.add(icon));
+        } else {
+            ui.horizontal(|ui| {
+                ui.add_space(SIDEBAR_INSET);
+                ui.add(icon);
+                ui.label(strong(APP_NAME).size(18.0));
+            });
+        }
+        ui.add_space(12.0);
+        ui.spacing_mut().item_spacing.y = 4.0;
         if !small {
-            ui.label(strong(APP_NAME).size(18.0));
-            ui.add_space(14.0);
+            ui.spacing_mut().button_padding.x = SIDEBAR_INSET;
         }
         let active = self.active_jobs();
-        let downloads = match active {
-            0 => t("Downloads").to_owned(),
-            n => format!("{} ({n})", t("Downloads")),
-        };
         for (tab, icon, label) in [
             (Tab::Video, look::VIDEO, t("Video")),
             (Tab::Audio, look::AUDIO, t("Audio")),
-            (Tab::Downloads, look::DOWNLOAD, downloads.as_str()),
+            (Tab::Downloads, look::DOWNLOAD, t("Downloads")),
             (Tab::Settings, look::SETTINGS, t("Settings")),
         ] {
             let chosen = self.tab == tab;
-            let size = vec2(ui.available_width(), 40.0);
-            let clicked = if small {
-                let button = Button::selectable(chosen, look::symbol(icon)).min_size(size);
-                let response = ui.add(button).on_hover_text(label);
-                response.widget_info(|| WidgetInfo::selected(Role::Button, true, chosen, label));
-                if tab == Tab::Downloads && active > 0 {
-                    look::badge(ui, response.rect.right_top() + vec2(-9.0, 10.0), active);
-                }
-                response.clicked()
-            } else {
-                let button = Button::selectable(chosen, (look::symbol(icon), label)).min_size(size);
-                // Left-aligned text; a plain `add` would centre it.
-                ui.with_layout(Layout::top_down_justified(Align::Min), |ui| ui.add(button))
-                    .inner
-                    .clicked()
+            let count = if tab == Tab::Downloads { active } else { 0 };
+            // For screen readers. On screen, the number is in a badge.
+            let name = match count {
+                0 => label.to_owned(),
+                n => format!("{label} ({n})"),
             };
-            if clicked {
+            let size = vec2(ui.available_width(), 40.0);
+            let symbol = look::symbol(icon).color(if chosen { p.accent } else { p.weak });
+            let button = if small {
+                Button::selectable(chosen, symbol)
+            } else {
+                let words = if chosen { strong(label) } else { label.into() };
+                Button::selectable(chosen, (symbol, words.color(p.text))).gap(SIDEBAR_INSET)
+            };
+            let button = if chosen {
+                button.fill(p.sidebar.lerp_to_gamma(p.accent, 0.2))
+            } else {
+                button
+            };
+            let response = if small {
+                ui.add(button.min_size(size)).on_hover_text(&name)
+            } else {
+                // Left-aligned text; a plain `add` would centre it.
+                ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
+                    ui.add(button.min_size(size))
+                })
+                .inner
+            };
+            response.widget_info(|| WidgetInfo::selected(Role::Button, true, chosen, &name));
+            if count > 0 {
+                let place = if small {
+                    response.rect.right_top() + vec2(-9.0, 10.0)
+                } else {
+                    response.rect.right_center() - vec2(20.0, 0.0)
+                };
+                look::badge(ui, place, count);
+            }
+            if response.clicked() {
                 self.tab = tab;
             }
         }
@@ -1282,6 +1315,10 @@ impl App {
             (version.as_str(), result, t("Look for updates"))
         };
         let wants_attention = button == t("Update now") || button == t("Do it now");
+        let mut symbol = look::symbol(look::UPDATE);
+        if !wants_attention {
+            symbol = symbol.weak();
+        }
 
         let clicked = if small {
             let lines = [button, title, details];
@@ -1296,7 +1333,7 @@ impl App {
                 response.on_hover_text(label);
                 false
             } else {
-                let symbol = Button::selectable(wants_attention, look::symbol(look::UPDATE));
+                let symbol = Button::selectable(wants_attention, symbol);
                 let response = ui.add(symbol.min_size(size));
                 response.widget_info(|| WidgetInfo::labeled(Role::Button, true, button));
                 if response.hovered() && !updates.result.is_empty() {
@@ -1309,47 +1346,60 @@ impl App {
             }
         } else {
             ui.spacing_mut().item_spacing.y = 6.0;
-            if wants_attention || updates.progress.is_some() || !self.to_update.is_empty() {
-                ui.label(strong(title));
-            } else {
-                ui.horizontal_wrapped(|ui| {
-                    hint(ui, title);
-                    if !busy && ui.link(RichText::new(t("What's new")).small()).clicked() {
-                        // Those of this version, which someone may have closed too fast.
-                        self.news_since = Some(news::before_this());
-                    }
-                });
-            }
-            // In a very low window, the tabs need the room.
-            let room = ui.ctx().content_rect().height() > 480.0;
-            if !details.is_empty() {
-                let details = Label::new(RichText::new(details).small().weak());
-                ui.add(if room { details } else { details.truncate() });
-            }
-            if updates
-                .found
-                .iter()
-                .any(|(program, _)| *program == APP_NAME)
-                && button == t("Update now")
-                && ui.link(RichText::new(t("What's new")).small()).clicked()
-            {
-                open_releases(ui);
-            }
+            let inset = Margin::symmetric(SIDEBAR_INSET as i8, 0);
+            Frame::new().inner_margin(inset).show(ui, |ui| {
+                if wants_attention || updates.progress.is_some() || !self.to_update.is_empty() {
+                    ui.label(strong(title));
+                } else {
+                    ui.horizontal_wrapped(|ui| {
+                        hint(ui, title);
+                        if !busy && ui.link(RichText::new(t("What's new")).small()).clicked() {
+                            // Those of this version, which someone may have closed too fast.
+                            self.news_since = Some(news::before_this());
+                        }
+                    });
+                }
+                // In a very low window, the tabs need the room.
+                let room = ui.ctx().content_rect().height() > 480.0;
+                if !details.is_empty() {
+                    let details = Label::new(RichText::new(details).small().weak());
+                    ui.add(if room { details } else { details.truncate() });
+                }
+                if updates
+                    .found
+                    .iter()
+                    .any(|(program, _)| *program == APP_NAME)
+                    && button == t("Update now")
+                    && ui.link(RichText::new(t("What's new")).small()).clicked()
+                {
+                    open_releases(ui);
+                }
+                if updates.progress.is_some() {
+                    look::progress(ui, updates.progress);
+                }
+            });
             if updates.progress.is_some() {
-                look::progress(ui, updates.progress);
                 false
             } else {
+                // Like a tab, but smaller, until there's something to do.
                 let size = vec2(ui.available_width(), 36.0);
-                let button = Button::selectable(wants_attention, button).min_size(size);
-                let button = if wants_attention {
-                    button
-                } else {
-                    // The usual shade can't be seen on the light sidebar.
-                    button.fill(palette(ui).control_hover)
-                };
-                ui.spacing_mut().button_padding.x = 8.0;
-                ui.vertical_centered(|ui| ui.add_enabled(!busy, button).clicked())
-                    .inner
+                ui.spacing_mut().button_padding.x = SIDEBAR_INSET;
+                let mut words = RichText::new(button);
+                if !wants_attention {
+                    words = words.small();
+                }
+                // Otherwise the symbol would make room for long words, and not the words themselves.
+                let atoms = (symbol, words.atom_shrink(true));
+                let row = Button::selectable(wants_attention, atoms)
+                    .gap(SIDEBAR_INSET)
+                    .min_size(size);
+                let response = ui
+                    .with_layout(Layout::top_down_justified(Align::Min), |ui| {
+                        ui.add_enabled(!busy, row)
+                    })
+                    .inner;
+                response.widget_info(|| WidgetInfo::labeled(Role::Button, !busy, button));
+                response.clicked()
             }
         };
         if !clicked {
