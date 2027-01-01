@@ -3392,6 +3392,36 @@ ru: Движущаяся полоса загрузки больше не наг�
 ja: 動く進行状況バーが、グラフィックカードやプロセッサに負担をかけ続けることはなくなりました。
 zh: 移动的进度条不再持续占用显卡和处理器。
 
+A fresh look for the sidebar
+de: Eine aufgefrischte Seitenleiste
+es: Un aire nuevo para la barra lateral
+fr: Une barre latérale rafraîchie
+it: Un nuovo look per la barra laterale
+pt: Um visual novo para a barra lateral
+ru: Обновлённый вид боковой панели
+ja: サイドバーの見た目を一新
+zh: 侧边栏焕然一新
+
+The tabs on the left are calmer and easier to read. A small number shows how many downloads are running or waiting.
+de: Die Bereiche links sind ruhiger und besser lesbar. Eine kleine Zahl zeigt, wie viele Downloads laufen oder warten.
+es: Las pestañas de la izquierda son más discretas y fáciles de leer. Un pequeño número indica cuántas descargas están en curso o en espera.
+fr: Les onglets à gauche sont plus discrets et plus faciles à lire. Un petit nombre indique combien de téléchargements sont en cours ou en attente.
+it: Le schede a sinistra sono più discrete e più facili da leggere. Un piccolo numero indica quanti download sono in corso o in attesa.
+pt: As abas à esquerda estão mais discretas e fáceis de ler. Um pequeno número mostra quantos downloads estão em andamento ou esperando.
+ru: Вкладки слева стали спокойнее, и их легче читать. Маленькое число показывает, сколько загрузок идёт или ожидает.
+ja: 左側のタブが落ち着いた見た目になり、読みやすくなりました。小さな数字は、実行中と待機中のダウンロードの数です。
+zh: 左侧的标签更简洁、更易读。小数字显示有多少个下载正在进行或等待中。
+
+The button with two arrows at the top leaves only the symbols, so your downloads get more room. Press it again to bring the names back.
+de: Die Schaltfläche mit den zwei Pfeilen oben lässt nur die Symbole stehen, so haben deine Downloads mehr Platz. Drücke sie noch einmal, um die Namen zurückzuholen.
+es: El botón con dos flechas de arriba deja solo los símbolos, así tus descargas tienen más espacio. Púlsalo otra vez para recuperar los nombres.
+fr: Le bouton avec deux flèches en haut ne laisse que les symboles, ce qui donne plus de place à vos téléchargements. Appuyez à nouveau dessus pour retrouver les noms.
+it: Il pulsante con due frecce in alto lascia solo i simboli, così i tuoi download hanno più spazio. Premilo di nuovo per far tornare i nomi.
+pt: O botão com duas setas no topo deixa só os símbolos, e seus downloads ganham mais espaço. Pressione-o de novo para trazer os nomes de volta.
+ru: Кнопка с двумя стрелками вверху оставляет только значки, и загрузкам достаётся больше места. Нажмите её ещё раз, чтобы вернуть названия.
+ja: 上にある二重矢印のボタンを押すと記号だけになり、ダウンロードの表示が広くなります。もう一度押すと名前が戻ります。
+zh: 顶部的双箭头按钮会只保留图标，让下载内容有更多空间。再按一次即可恢复名称。
+
 It works better on Linux
 de: Läuft besser unter Linux
 es: Funciona mejor en Linux

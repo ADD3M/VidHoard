@@ -9,6 +9,19 @@ type Change = (&'static str, &'static str);
 /// Newest version first. `the_newest_version_has_news` makes sure none is forgotten.
 pub const NEWS: &[(&str, &[Change])] = &[
     (
+        "1.4.0",
+        &[
+            (
+                "A fresh look for the sidebar",
+                "The tabs on the left are calmer and easier to read. A small number shows how many downloads are running or waiting.",
+            ),
+            (
+                "Make the sidebar smaller",
+                "The button with two arrows at the top leaves only the symbols, so your downloads get more room. Press it again to bring the names back.",
+            ),
+        ],
+    ),
+    (
         "1.3.1",
         &[(
             "It works better on Linux",
